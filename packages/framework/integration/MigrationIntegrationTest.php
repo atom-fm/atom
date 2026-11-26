@@ -29,6 +29,25 @@ final class MigrationIntegrationTest extends TestCase
     }
 
     #[DataProvider("databases")]
+    public function testSchemaInspectorDistinguishesTablesFromViews(DatabaseDriverInterface $driver): void
+    {
+        $connection = new DatabaseConnection($driver);
+        $inspector = $driver->schemaInspector($connection);
+        $connection->execute("CREATE TABLE atom_inspector_table (id INTEGER)");
+        try {
+            $connection->execute("CREATE VIEW atom_inspector_view AS SELECT id FROM atom_inspector_table");
+            try {
+                self::assertTrue($inspector->hasTable("atom_inspector_table"));
+                self::assertFalse($inspector->hasTable("atom_inspector_view"));
+            } finally {
+                $connection->execute("DROP VIEW atom_inspector_view");
+            }
+        } finally {
+            $connection->execute("DROP TABLE atom_inspector_table");
+        }
+    }
+
+    #[DataProvider("databases")]
     public function testAppliesAndRollsBackMigrationBatch(DatabaseDriverInterface $driver): void
     {
         $connection = new DatabaseConnection($driver);

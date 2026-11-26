@@ -16,7 +16,7 @@ final readonly class MySqlSchemaInspector implements SchemaInspectorInterface
     {
         return (int) $this->connection->scalar(
             "SELECT COUNT(*) FROM information_schema.tables
-             WHERE table_schema = DATABASE() AND table_name = :table",
+             WHERE table_schema = DATABASE() AND table_name = :table AND table_type <> 'VIEW'",
             [":table" => $table]
         ) > 0;
     }
