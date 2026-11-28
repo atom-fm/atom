@@ -49,7 +49,7 @@ jobs:
                   PACKAGE_SPLIT_TOKEN: ${{ secrets.PACKAGE_SPLIT_TOKEN }}
                   VERIFY_PACKAGIST_HOOKS: ${{ inputs.verify_packagist_hooks }}
               run: |
-                  for package in sql orm validation view di profiler mail console database framework components; do
+                  for package in sql orm validation view di profiler mail console database client framework components; do
                       target="$RUNNER_TEMP/$package"
                       git clone "https://x-access-token:${PACKAGE_SPLIT_TOKEN}@github.com/atom-fm/$package.git" "$target"
                       rsync -a --delete \
@@ -71,7 +71,7 @@ jobs:
                               git push origin HEAD:master
                           elif [ "$VERIFY_PACKAGIST_HOOKS" = true ] && [ "$GITHUB_REF" = refs/heads/master ]; then
                               case "$package" in
-                                  validation|view|di|profiler|mail|console|database)
+                                  validation|view|di|profiler|mail|console|database|client)
                                       git commit --allow-empty -m "Verify Packagist webhook from atom-fm/atom@${GITHUB_SHA::7}"
                                       git push origin HEAD:master
                                       ;;
