@@ -28,13 +28,13 @@
 <p>Class-based custom elements, light DOM, and morphdom. No build step.</p>
 <form>
     <label id="customer-label">Customer</label>
-    <atom-lookup name="customer" aria-label="Customer" aria-labelledby="customer-label" placeholder="Search customers…"></atom-lookup>
+    <atom-lookup name="customer" aria-label="Customer" aria-labelledby="customer-label" placeholder="Search customersâ€¦"></atom-lookup>
     <label id="date-label">Appointment</label>
     <atom-datepicker name="appointment" aria-label="Appointment" aria-labelledby="date-label"></atom-datepicker>
     <div><button type="submit">Read form values</button> <button type="reset">Reset</button></div>
 </form>
 <pre role="status" id="output">Choose a customer and date.</pre>
-<script src="../../../vendor/atom-fm/framework/src/Modules/Client/Resources/morphdom.js"></script>
+<script src="../../../vendor/atom-fm/client/resources/morphdom.js"></script>
 <script type="module">
     import "../../../src/Resources/atom-controls.js";
     document.querySelector("atom-lookup").options = [

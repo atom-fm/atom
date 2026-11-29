@@ -1,0 +1,63 @@
+<ShowcasePageHeader title="Image Labels" description="Pin short text or an icon to a corner of an image." />
+
+<div class="row row-cards">
+    <div class="col-12 col-md-6 col-xl-4">
+        <Card title="Basic" class="h-100">
+            <div class="img-labeled">
+                <img src="/activity-avatars/001m.jpg" class="rounded" width="128" height="128" alt="Sam Rivera">
+                <ImageLabel>Editor</ImageLabel>
+            </div>
+        </Card>
+    </div>
+    <div class="col-12 col-md-6 col-xl-4">
+        <Card title="With icons" class="h-100">
+            <Inline gap="sm">
+                <div class="img-labeled">
+                    <img src="/activity-avatars/001f.jpg" class="rounded" width="112" height="112" alt="Jamie Chen">
+                    <ImageLabel><Icon icon="lucide:play" aria-hidden="true" /> 1:24</ImageLabel>
+                </div>
+                <div class="img-labeled">
+                    <img src="/activity-avatars/002m.jpg" class="rounded" width="112" height="112" alt="Alex Morgan">
+                    <ImageLabel iconOnly>
+                        <Icon icon="lucide:star" aria-hidden="true" />
+                        <span class="visually-hidden">Featured contributor</span>
+                    </ImageLabel>
+                </div>
+            </Inline>
+        </Card>
+    </div>
+    <div class="col-12 col-md-6 col-xl-4">
+        <Card title="Colors" class="h-100">
+            <Inline gap="sm">
+                @foreach(['primary' => 'New', 'success' => 'Active', 'warning' => 'Away', 'danger' => 'Busy'] as $variant => $label)
+                    <div class="img-labeled">
+                        <img src="/activity-avatars/003f.jpg" class="rounded" width="80" height="80" alt="Taylor Park">
+                        <ImageLabel :variant="$variant" :text="$label" />
+                    </div>
+                @endforeach
+            </Inline>
+        </Card>
+    </div>
+    <div class="col-12 col-md-6">
+        <Card title="Positions" class="h-100">
+            <Inline gap="sm">
+                @foreach(['top-start' => 'Top start', 'top-end' => 'Top end', 'bottom-start' => 'Bottom start', 'bottom-end' => 'Bottom end'] as $position => $label)
+                    <div class="img-labeled">
+                        <img src="/activity-avatars/002f.jpg" class="rounded" width="96" height="96" alt="Priya Rao">
+                        <ImageLabel :position="$position" :text="$label" />
+                    </div>
+                @endforeach
+            </Inline>
+        </Card>
+    </div>
+    <div class="col-12 col-md-6">
+        <Card title="Multiple labels" class="h-100">
+            <div class="img-labeled">
+                <img src="/activity-avatars/003m.jpg" class="rounded" width="160" height="160" alt="Blair Jones">
+                <ImageLabel position="top-start" variant="danger">Live</ImageLabel>
+                <ImageLabel position="top-end"><Icon icon="lucide:lock" aria-hidden="true" /> Members</ImageLabel>
+                <ImageLabel><Icon icon="lucide:video" aria-hidden="true" /> 4K</ImageLabel>
+            </div>
+        </Card>
+    </div>
+</div>

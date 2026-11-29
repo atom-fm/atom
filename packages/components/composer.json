@@ -1,11 +1,22 @@
 {
     "name": "atom-fm/components",
     "type": "library",
-    "description": "Server-rendered UI components for Atom Framework",
+    "description": "Server-rendered PHP UI components for Atom View",
     "license": "MIT",
     "minimum-stability": "dev",
     "prefer-stable": true,
     "repositories": [
+        {
+            "type": "path",
+            "url": "../client",
+            "options": {
+                "symlink": true,
+                "versions": {
+                    "atom-fm/client": "0.1.x-dev"
+                },
+                "reference": "none"
+            }
+        },
         {
             "type": "path",
             "url": "../framework",
@@ -86,14 +97,12 @@
     ],
     "require": {
         "php": "^8.4",
-        "atom-fm/framework": "^0.2",
-        "atom-fm/validation": "^0.1",
-        "atom-fm/view": "^0.1",
-        "atom-fm/profiler": "^0.1"
+        "atom-fm/view": "^0.1"
     },
     "require-dev": {
         "phpunit/phpunit": "^11.0",
-        "phpstan/phpstan": "^2.2"
+        "phpstan/phpstan": "^2.2",
+        "atom-fm/framework": "^0.2"
     },
     "autoload": {
         "psr-4": {
@@ -117,5 +126,9 @@
         "branch-alias": {
             "dev-master": "0.2.x-dev"
         }
+    },
+    "suggest": {
+        "atom-fm/framework": "Enables Atom page actions, FormView integration, and framework-provided services.",
+        "atom-fm/profiler": "Records view.parse spans when FormView parses a form template."
     }
 }

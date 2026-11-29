@@ -1,0 +1,27 @@
+<ShowcasePageHeader title="Sparkline" description="Show a compact trend alongside a metric or compare it with an earlier period." />
+
+<div class="row row-cards">
+    <div class="col-12 col-md-6">
+        <Card title="Line" class="h-100">
+            <Sparkline :values="$this->visits" label="Visits increased from 14 to 45 over the last twelve days" />
+        </Card>
+    </div>
+    <div class="col-12 col-md-6">
+        <Card title="Area and comparison" class="h-100">
+            <Sparkline :values="$this->visits" :comparison="$this->previousVisits" area label="Visits rose to 45, compared with 32 in the previous period" />
+            <p class="text-secondary small mt-2 mb-0">The dashed line shows the previous period.</p>
+        </Card>
+    </div>
+    <div class="col-12 col-md-6">
+        <Card title="Bars" class="h-100">
+            <MiniBarChart :values="$this->orders" label="Daily orders ranged from 5 to 23" />
+        </Card>
+    </div>
+    <div class="col-12 col-md-6">
+        <Card title="In a metric card" class="h-100">
+            <Stats label="Visits" value="45" description="Most recent day">
+                <Stats.Details><Sparkline :values="$this->visits" area flush label="Twelve-day visits trend" /></Stats.Details>
+            </Stats>
+        </Card>
+    </div>
+</div>

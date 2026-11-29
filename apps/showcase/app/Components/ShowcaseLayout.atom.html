@@ -1,47 +1,92 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-bs-theme="dark">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{{ $this->title() }}</title>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@7.3.0/css/all.min.css">
     <ComponentsStyles />
-    <link rel="stylesheet" href="/style.css?v=18">
+    <link rel="stylesheet" href="/style.css?v=51">
 </head>
 <body>
     <a class="showcase-skip-link" href="#showcase-content">Skip to content</a>
-    <div class="showcase-shell">
+    <div class="showcase-shell" id="showcase-shell" atom:update-root>
         <aside class="showcase-sidebar">
-            <a class="showcase-brand" href="/" atom:navigate>Atom Showcase</a>
-            <nav class="showcase-nav" aria-label="Showcase navigation">
-                <a href="/" atom:navigate><Icon icon="lucide:layout-dashboard" /><span>Overview</span></a>
-                <span class="showcase-nav-label">Examples</span>
-                <a href="/examples/article-admin" atom:navigate><Icon icon="lucide:newspaper" /><span>Article Admin</span></a>
-                <a href="/examples/order-form" atom:navigate><Icon icon="lucide:clipboard-pen" /><span>Order Form</span></a>
-                <a href="/examples/support-desk" atom:navigate><Icon icon="lucide:inbox" /><span>Support Desk</span></a>
-                <span class="showcase-nav-label">Overlays</span>
-                <a href="/components/dialogs" atom:navigate><Icon icon="lucide:message-square-warning" /><span>Dialogs</span></a>
-                <a href="/components/notifications" atom:navigate><Icon icon="lucide:bell" /><span>Notifications</span></a>
-                <a href="/components/drawers" atom:navigate><Icon icon="lucide:panel-right-open" /><span>Drawers</span></a>
-                <span class="showcase-nav-label">Components</span>
-                <a href="/components/buttons" atom:navigate><Icon icon="lucide:mouse-pointer-click" /><span>Buttons</span></a>
-                <a href="/components/alerts" atom:navigate><Icon icon="lucide:circle-alert" /><span>Alerts</span></a>
-                <a href="/components/badges" atom:navigate><Icon icon="lucide:badge" /><span>Badges</span></a>
-                <a href="/components/feedback" atom:navigate><Icon icon="lucide:message-circle" /><span>Feedback</span></a>
-                <a href="/components/icons" atom:navigate><Icon icon="lucide:sparkles" /><span>Icons</span></a>
-                <a href="/components/forms" atom:navigate><Icon icon="lucide:clipboard-pen" /><span>Forms</span></a>
-                <a href="/components/surfaces" atom:navigate><Icon icon="lucide:panel-top" /><span>Surfaces</span></a>
-                <a href="/components/data" atom:navigate><Icon icon="lucide:table-2" /><span>Data</span></a>
-                <a href="/components/navigation" atom:navigate><Icon icon="lucide:route" /><span>Navigation</span></a>
-                <a href="/components/pagination" atom:navigate><Icon icon="lucide:list-ordered" /><span>Pagination</span></a>
-                <a href="/components/tabs" atom:navigate><Icon icon="lucide:notebook-tabs" /><span>Tabs</span></a>
-                <a href="/components/layout" atom:navigate><Icon icon="lucide:panels-top-left" /><span>Layout</span></a>
-                <a href="/components/composition" atom:navigate><Icon icon="lucide:blocks" /><span>Composition</span></a>
-                <a href="/components/actions" atom:navigate><Icon icon="lucide:bolt" /><span>Actions</span></a>
-            </nav>
+            <a class="showcase-brand" href="/" atom:navigate>
+                <span class="showcase-brand-icon"><Icon icon="lucide:atom" aria-hidden="true" /></span>
+                <span>Atom <span class="showcase-brand-label">Components</span></span>
+            </a>
+            <Sidebar label="Component catalogue" current="auto">
+                <SidebarGroup>
+                    <SidebarItem href="/" icon="lucide:layout-dashboard" atom:navigate>Overview</SidebarItem>
+                </SidebarGroup>
+                <SidebarGroup label="Examples">
+                    <SidebarItem href="/examples/dashboard" icon="lucide:chart-bar" atom:navigate>Dashboard</SidebarItem>
+                    <SidebarItem href="/examples/article-admin" icon="lucide:newspaper" atom:navigate>Article Admin</SidebarItem>
+                    <SidebarItem href="/examples/support-desk" icon="lucide:inbox" atom:navigate>Support Desk</SidebarItem>
+                    <SidebarItem href="/examples/account" icon="lucide:user-round" atom:navigate>Account</SidebarItem>
+                    <SidebarItem href="/examples/error-pages" icon="lucide:triangle-alert" atom:navigate>Error Pages</SidebarItem>
+                </SidebarGroup>
+                <SidebarGroup label="Foundations">
+                    <SidebarItem href="/components/typography" icon="lucide:type" atom:navigate>Typography</SidebarItem>
+                    <SidebarItem href="/components/colors" icon="lucide:palette" atom:navigate>Colors</SidebarItem>
+                    <SidebarItem href="/components/icons" icon="lucide:sparkles" atom:navigate>Icons</SidebarItem>
+                </SidebarGroup>
+                <SidebarGroup label="Interface">
+                    <SidebarItem href="/components/all-elements" icon="lucide:layout-grid" atom:navigate>All Elements</SidebarItem>
+                    <SidebarItem href="/components/accordion" icon="lucide:chevrons-up-down" atom:navigate>Accordion</SidebarItem>
+                    <SidebarItem href="/components/alerts" icon="lucide:circle-alert" atom:navigate>Alerts</SidebarItem>
+                    <SidebarItem href="/components/avatars" icon="lucide:user-round" atom:navigate>Avatars</SidebarItem>
+                    <SidebarItem href="/components/badges" icon="lucide:badge" atom:navigate>Badges</SidebarItem>
+                    <SidebarItem href="/components/buttons" icon="lucide:mouse-pointer-click" atom:navigate>Buttons</SidebarItem>
+                    <SidebarItem href="/components/surfaces" icon="lucide:panel-top" atom:navigate>Surfaces</SidebarItem>
+                    <SidebarItem href="/components/carousel" icon="lucide:images" atom:navigate>Carousel</SidebarItem>
+                    <SidebarItem href="/components/clipboard" icon="lucide:clipboard" atom:navigate>Clipboard</SidebarItem>
+                    <SidebarItem href="/components/confetti" icon="lucide:party-popper" atom:navigate>Confetti</SidebarItem>
+                    <SidebarItem href="/components/data-grid" icon="lucide:grid-2x2" atom:navigate>Data Grid</SidebarItem>
+                    <SidebarItem href="/components/dropdowns" icon="lucide:list-collapse" atom:navigate>Dropdowns</SidebarItem>
+                    <SidebarItem href="/components/hover-gallery" icon="lucide:gallery-horizontal" atom:navigate>Hover Gallery</SidebarItem>
+                    <SidebarItem href="/components/icon-lists" icon="lucide:list-checks" atom:navigate>Icon Lists</SidebarItem>
+                    <SidebarItem href="/components/image-labels" icon="lucide:image" atom:navigate>Image Labels</SidebarItem>
+                    <SidebarItem href="/components/legend" icon="lucide:list" atom:navigate>Legend</SidebarItem>
+                    <SidebarItem href="/components/lists" icon="lucide:list-ordered" atom:navigate>Lists</SidebarItem>
+                    <SidebarItem href="/components/modals" icon="lucide:panels-top-left" atom:navigate>Modals</SidebarItem>
+                    <SidebarItem href="/components/mockup-browser" icon="lucide:app-window" atom:navigate>Mockup Browser</SidebarItem>
+                    <SidebarItem href="/components/prose" icon="lucide:align-left" atom:navigate>Prose</SidebarItem>
+                    <SidebarItem href="/components/navigation" icon="lucide:route" atom:navigate>Navigation</SidebarItem>
+                    <SidebarItem href="/components/nav-overflow" icon="lucide:ellipsis" atom:navigate>Nav Overflow</SidebarItem>
+                    <SidebarItem href="/components/drawers" icon="lucide:panel-right-open" atom:navigate>Drawers</SidebarItem>
+                    <SidebarItem href="/components/pagination" icon="lucide:list-ordered" atom:navigate>Pagination</SidebarItem>
+                    <SidebarItem href="/components/password-strength" icon="lucide:shield-check" atom:navigate>Password Strength</SidebarItem>
+                    <SidebarItem href="/components/patterns" icon="lucide:grid-3x3" atom:navigate>Patterns</SidebarItem>
+                    <SidebarItem href="/components/placeholder" icon="lucide:panels-top-left" atom:navigate>Placeholder</SidebarItem>
+                    <SidebarItem href="/components/progress" icon="lucide:activity" atom:navigate>Progress</SidebarItem>
+                    <SidebarItem href="/components/segmented-control" icon="lucide:columns-3" atom:navigate>Segmented Control</SidebarItem>
+                    <SidebarItem href="/components/scroll-spy" icon="lucide:list-tree" atom:navigate>Scroll Spy</SidebarItem>
+                    <SidebarItem href="/components/shape" icon="lucide:shapes" atom:navigate>Shape</SidebarItem>
+                    <SidebarItem href="/components/signal" icon="lucide:signal" atom:navigate>Signal</SidebarItem>
+                    <SidebarItem href="/components/social-icons" icon="lucide:share-2" atom:navigate>Social Icons</SidebarItem>
+                    <SidebarItem href="/components/sparkline" icon="lucide:chart-line" atom:navigate>Sparkline</SidebarItem>
+                    <SidebarItem href="/components/stars-rating" icon="lucide:star" atom:navigate>Stars Rating</SidebarItem>
+                    <SidebarItem href="/components/steps" icon="lucide:list-start" atom:navigate>Steps</SidebarItem>
+                    <SidebarItem href="/components/number-input" icon="lucide:hash" atom:navigate>Number Input</SidebarItem>
+                    <SidebarItem href="/components/tables" icon="lucide:table-2" atom:navigate>Tables</SidebarItem>
+                    <SidebarItem href="/components/tabs" icon="lucide:notebook-tabs" atom:navigate>Tabs</SidebarItem>
+                    <SidebarItem href="/components/switch-icons" icon="lucide:toggle-left" atom:navigate>Switch Icons</SidebarItem>
+                    <SidebarItem href="/components/tags" icon="lucide:tags" atom:navigate>Tags</SidebarItem>
+                    <SidebarItem href="/components/text-shimmer" icon="lucide:sparkles" atom:navigate>Text Shimmer</SidebarItem>
+                    <SidebarItem href="/components/notifications" icon="lucide:bell" atom:navigate>Notifications</SidebarItem>
+                    <SidebarItem href="/components/tracking" icon="lucide:activity" atom:navigate>Tracking</SidebarItem>
+                </SidebarGroup>
+                <SidebarGroup label="Other components">
+                    <SidebarItem href="/components/form-binding" icon="lucide:clipboard-pen" atom:navigate>Form Binding</SidebarItem>
+                    <SidebarItem href="/components/form-elements" icon="lucide:list-checks" atom:navigate>Form Elements</SidebarItem>
+                    <SidebarItem href="/components/layout" icon="lucide:panels-top-left" atom:navigate>Layout</SidebarItem>
+                </SidebarGroup>
+            </Sidebar>
         </aside>
 
-        <main id="showcase-content" tabindex="-1" atom:update-root>
+        <main id="showcase-content" tabindex="-1">
             <div class="showcase-main" data-width="{{ $this->contentWidth() }}">
                 {{ $context->fragmentHtml($this->content) }}
             </div>
@@ -49,6 +94,8 @@
     </div>
     <ClientScripts morphdom />
     <ComponentsScripts />
+    <script type="module" src="/dashboard-tooltips.js"></script>
+    <script type="module" src="/authentication-preview.js"></script>
     <script src="/atom/dev/resources/reload.js" data-interval="1000"></script>
 </body>
 </html>

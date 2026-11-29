@@ -12,6 +12,8 @@ use Atom\View\Html;
 
 final class SnackBar implements ComponentInterface
 {
+    use NotificationRendering;
+
     public ?Fragment $content = null;
     public ?Fragment $actions = null;
     public ?Page $page;
@@ -37,30 +39,16 @@ final class SnackBar implements ComponentInterface
             "data-position" => $this->position,
             "atom:transition" => true,
         ], Html::tag("div", Html::mergeAttributes([
-            "class" => Html::classes("atom-snackbar", $this->class),
-            "data-variant" => $this->variant,
+            "class" => Html::classes("atom-snackbar toast show w-100 d-flex align-items-center justify-content-between", match ($this->variant) {
+                "success", "info", "warning", "danger" => "bg-" . $this->variant . " text-" . $this->variant . "-fg",
+                default => "bg-dark text-dark-fg",
+            }, $this->class),
             "role" => $this->role,
-        ], $this->attributes->all()), $this->body()));
-    }
-
-    private function body(): string
-    {
-        $content = Html::tag("div", ["class" => "atom-snackbar__message"], $this->message());
-
-        if ($this->actions !== null) {
-            $content .= Html::tag("div", ["class" => "atom-snackbar__actions"], $this->actions->render());
-        }
-
-        return $content;
-    }
-
-    private function message(): string
-    {
-        if ($this->content !== null) {
-            return $this->content->renderOr(Html::escape($this->text));
-        }
-
-        return Html::escape($this->text);
+        ], $this->attributes->all()), $this->renderBody(
+            $this->message(),
+            "toast-body",
+            "atom-snackbar__actions d-flex flex-wrap align-items-center gap-2 p-2",
+        )));
     }
 
     private function bindFlash(): void
@@ -79,26 +67,9 @@ final class SnackBar implements ComponentInterface
         $this->variant = $page->flashVariant();
     }
 
-    private function shouldShow(): bool
-    {
-        if ($this->show !== null) {
-            return $this->show;
-        }
-
-        if ($this->hasExplicitContent()) {
-            return true;
-        }
-
-        return $this->page()?->hasFlash() === true;
-    }
-
     private function hasExplicitContent(): bool
     {
         return $this->text !== "" || $this->content !== null;
     }
 
-    private function page(): ?Page
-    {
-        return isset($this->page) ? $this->page : null;
-    }
 }

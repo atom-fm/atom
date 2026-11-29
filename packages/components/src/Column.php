@@ -35,12 +35,7 @@ final class Column implements ComponentInterface
             : $label;
 
         return Html::tag("th", [
-            "class" => Html::classes("atom-table__heading", [
-                "atom-table__heading--actions" => $this->isActionsColumn(),
-                "is-sortable" => $sortKey !== "",
-                "is-sorted" => $isSorted,
-            ], $this->class),
-            "data-align" => $this->align !== "" ? $this->align : ($this->isActionsColumn() ? "end" : null),
+            "class" => $this->cellClass() ?: null,
             "aria-sort" => $isSorted ? ($this->normalizedDirection($direction) === "desc" ? "descending" : "ascending") : null,
         ], $content);
     }
@@ -57,11 +52,18 @@ final class Column implements ComponentInterface
         ];
 
         return Html::tag("td", Html::mergeAttributes([
-            "class" => Html::classes("atom-table__cell", [
-                "atom-table__cell--actions" => $this->isActionsColumn(),
-            ], $this->class),
-            "data-align" => $this->align === "" && $this->isActionsColumn() ? "end" : $this->align,
+            "class" => $this->cellClass(),
         ], $this->attributes->all()), $this->cellContent($value, $variables));
+    }
+
+    private function cellClass(): string
+    {
+        return Html::classes(match ($this->align) {
+            "start" => "text-start",
+            "center" => "text-center",
+            "end" => "text-end",
+            default => $this->isActionsColumn() ? "text-end" : "",
+        }, $this->isActionsColumn() ? "w-1 text-nowrap" : "", $this->class);
     }
 
     private function isActionsColumn(): bool

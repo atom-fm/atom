@@ -1,0 +1,22 @@
+<ShowcasePageHeader title="Accordion" description="Expand a section to see its contents. Each example keeps one section open at a time." />
+
+<div class="row row-cards">
+    @foreach($this->examples as $example)
+        <div class="col-12 col-md-6">
+            <Card :title="$example['title']" :bodyClass="$example['id'] === 'flush' ? 'p-0' : ''">
+                <Accordion :id="'accordion-' . $example['id']" :class="$example['class']">
+                    @foreach($this->panels as $index => $panel)
+                        <AccordionItem :title="$panel['title']" :open="$index === 0" :toggle="$example['id'] === 'plus' ? 'plus' : ''">
+                            <AccordionItem.Icon>
+                                @if($example['id'] === 'icons')
+                                    <Icon :icon="$panel['icon']" />
+                                @endif
+                            </AccordionItem.Icon>
+                            {{ $panel['body'] }}
+                        </AccordionItem>
+                    @endforeach
+                </Accordion>
+            </Card>
+        </div>
+    @endforeach
+</div>

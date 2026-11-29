@@ -20,7 +20,7 @@ final class FormSection implements ComponentInterface
     public function render(): string
     {
         return Html::tag("section", Html::mergeAttributes([
-            "class" => Html::classes("atom-form-section", $this->class),
+            "class" => Html::classes("atom-form-section d-grid gap-3", $this->class),
         ], $this->attributes->all()), $this->header() . ($this->content?->render() ?? ""));
     }
 
@@ -33,13 +33,13 @@ final class FormSection implements ComponentInterface
         $content = "";
 
         if ($this->title !== "") {
-            $content .= Html::tag("h3", ["class" => "atom-form-section__title"], Html::escape($this->title));
+            $content .= Html::tag("h3", ["class" => "h3 mb-0"], Html::escape($this->title));
         }
 
         if ($this->description !== "") {
-            $content .= Html::tag("p", ["class" => "atom-form-section__description"], Html::escape($this->description));
+            $content .= Html::tag("p", ["class" => "text-secondary mb-0"], Html::escape($this->description));
         }
 
-        return Html::tag("header", ["class" => "atom-form-section__header"], $content);
+        return Html::tag("header", ["class" => "d-grid gap-1"], $content);
     }
 }

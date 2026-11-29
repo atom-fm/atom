@@ -24,10 +24,7 @@ final class Toolbar implements ComponentInterface
     public function render(): string
     {
         return Html::tag("div", Html::mergeAttributes([
-            "class" => Html::classes("atom-toolbar", $this->class),
-            "data-gap" => $this->gap,
-            "data-align" => $this->align,
-            "data-justify" => $this->justify,
+            "class" => Html::classes("atom-toolbar btn-toolbar", LayoutClasses::flow($this->gap, $this->align, $this->justify), $this->class),
             "data-appearance" => $this->appearance,
         ], $this->attributes->all()), $this->content());
     }

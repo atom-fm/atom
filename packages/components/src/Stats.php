@@ -14,11 +14,17 @@ use Atom\View\Icons\IconRegistry;
 final class Stats implements ComponentInterface
 {
     public Fragment|string|null $icon = null;
+    public ?Fragment $details = null;
+    public bool $detailsFlush = false;
+    public bool $detailsCenter = false;
+    public ?Fragment $actions = null;
     public AttributeBag $attributes;
     public string $label = "";
     public string $value = "";
     public string $description = "";
     public string $trend = "";
+    public string $trendVariant = "success";
+    public bool $compact = false;
     public string $href = "";
     public string $class = "";
 
@@ -31,18 +37,35 @@ final class Stats implements ComponentInterface
 
     public function render(): string
     {
-        $content = Html::tag("div", ["class" => "atom-stats__main"], $this->main());
+        $main = Html::tag("div", [
+            "class" => Html::classes($this->compact ? "flex-grow-1" : "d-grid gap-1", [
+                "flex-grow-1" => $this->actions !== null && $this->href === "",
+            ]),
+        ], $this->main());
         $icon = $this->icon();
-        if ($icon !== "") {
-            $content .= Html::tag("div", ["class" => "atom-stats__icon"], $icon);
-        }
+        $icon = $icon === "" ? "" : Html::tag("div", ["class" => "flex-shrink-0"], $icon);
+        $content = $this->compact ? $icon . $main : $main . $icon;
 
         $tag = $this->href === "" ? "article" : "a";
+        $centerDetails = $this->details !== null && $this->detailsCenter;
+        $body = Html::tag("div", ["class" => Html::classes(
+            "card-body d-flex",
+            $this->compact || $this->details === null ? "align-items-center" : "align-items-start",
+            "justify-content-between gap-3",
+            ["flex-grow-0" => $centerDetails],
+        )], $content);
+        if ($this->details !== null) {
+            $detailsClass = Html::classes(
+                $this->detailsFlush ? "" : ($centerDetails ? "p-3" : "px-3 pb-3"),
+                ["d-flex flex-grow-1 align-items-center justify-content-center" => $centerDetails],
+            );
+            $body .= Html::tag("div", ["class" => $detailsClass ?: null], $this->details->render());
+        }
 
         return Html::tag($tag, Html::mergeAttributes([
             "href" => $tag === "a" ? $this->href : null,
-            "class" => Html::classes("atom-stats", $this->class),
-        ], $this->attributes->all()), $content);
+            "class" => Html::classes("card", ["card-sm" => $this->compact, "text-reset text-decoration-none" => $tag === "a"], $this->class),
+        ], $this->attributes->all()), $body);
     }
 
     private function icon(): string
@@ -61,32 +84,39 @@ final class Stats implements ComponentInterface
     private function main(): string
     {
         $content = "";
+        $value = "";
 
-        if ($this->label !== "") {
-            $content .= Html::tag("div", ["class" => "atom-stats__label"], Html::escape($this->label));
-        }
+        if ($this->compact) {
+            $headline = trim($this->value . " " . $this->label);
+            if ($headline !== "") {
+                $value = Html::tag("div", ["class" => "fw-medium"], Html::escape($headline));
+            }
+        } else {
+            $label = $this->label === "" ? "" : Html::tag("div", ["class" => "subheader"], Html::escape($this->label));
+            if ($this->actions !== null && $this->href === "") {
+                $actions = Html::tag("div", ["class" => "flex-shrink-0 ms-auto"], $this->actions->render());
+                $label = Html::tag("div", ["class" => "d-flex align-items-center justify-content-between gap-1"], $label . $actions);
+            }
+            $content .= $label;
 
-        if ($this->value !== "") {
-            $content .= Html::tag("div", ["class" => "atom-stats__value"], Html::escape($this->value));
-        }
-
-        if ($this->description !== "" || $this->trend !== "") {
-            $content .= Html::tag("div", ["class" => "atom-stats__meta"], $this->meta());
-        }
-
-        return $content;
-    }
-
-    private function meta(): string
-    {
-        $content = "";
-
-        if ($this->description !== "") {
-            $content .= Html::tag("span", ["class" => "atom-stats__description"], Html::escape($this->description));
+            if ($this->value !== "") {
+                $value = Html::tag("div", ["class" => "h1 mb-0"], Html::escape($this->value));
+            }
         }
 
         if ($this->trend !== "") {
-            $content .= Html::tag("span", ["class" => "atom-stats__trend"], Html::escape($this->trend));
+            $color = match ($this->trendVariant) {
+                "danger" => "text-danger-emphasis",
+                "neutral" => "text-secondary",
+                default => "text-success-emphasis",
+            };
+            $trend = Html::tag("span", ["class" => $color . " fw-semibold"], Html::escape($this->trend));
+            $value = Html::tag("div", ["class" => "d-flex flex-wrap align-items-baseline gap-2"], $value . $trend);
+        }
+        $content .= $value;
+
+        if ($this->description !== "") {
+            $content .= Html::tag("div", ["class" => "text-secondary"], Html::tag("span", [], Html::escape($this->description)));
         }
 
         return $content;

@@ -41,8 +41,18 @@ final class Icon implements ComponentInterface
 
     public function render(): string
     {
+        $variant = match ($this->variant) {
+            "primary", "secondary", "success", "info", "warning", "danger" => $this->variant,
+            default => "",
+        };
+
         return Html::tag("span", Html::mergeAttributes([
-            "class" => Html::classes("atom-icon", $this->class),
+            "class" => Html::classes(
+                "atom-icon icon",
+                $variant === "" ? "" : "text-" . $variant . "-emphasis",
+                $variant !== "" && $this->appearance === "soft" ? "bg-" . $variant . "-subtle" : "",
+                $this->class,
+            ),
             "data-variant" => $this->variant,
             "data-appearance" => $this->appearance,
             "data-size" => $this->size,

@@ -11,6 +11,8 @@ use Atom\View\Html;
 
 final class Dialog implements ComponentInterface
 {
+    use OverlayHeader;
+
     public ?Fragment $content = null;
     public ?Fragment $actions = null;
     public ?DialogModel $model = null;
@@ -36,9 +38,10 @@ final class Dialog implements ComponentInterface
         $labelId = $this->labelId();
         $descriptionId = $this->descriptionId();
         $content = Html::tag("section", Html::mergeAttributes([
-            "class" => Html::classes("atom-dialog", $this->class),
+            "class" => Html::classes("atom-dialog modal-content", $this->class),
             "role" => "dialog",
             "aria-modal" => "true",
+            "tabindex" => "-1",
             "aria-labelledby" => $this->title === "" ? null : $labelId,
             "aria-describedby" => $this->description === "" ? null : $descriptionId,
             "aria-label" => $this->title === "" ? $this->label : null,
@@ -46,53 +49,25 @@ final class Dialog implements ComponentInterface
         ], $this->attributes->all()), $this->body($labelId, $descriptionId));
 
         return Html::tag("div", [
-            "class" => "atom-dialog-backdrop",
+            "class" => "atom-dialog-backdrop modal",
             "atom:transition" => true,
         ], $content);
     }
 
     private function body(string $labelId, string $descriptionId): string
     {
-        $content = "";
+        $content = $this->renderHeader(
+            $labelId,
+            $descriptionId,
+            "modal-header align-items-start gap-2",
+            "modal-title",
+            "btn-close flex-shrink-0",
+        );
 
-        if ($this->title !== "" || $this->description !== "" || $this->closable) {
-            $content .= Html::tag("header", ["class" => "atom-dialog__header"], $this->header($labelId, $descriptionId));
-        }
-
-        $content .= Html::tag("div", ["class" => "atom-dialog__body"], $this->content?->render() ?? "");
+        $content .= Html::tag("div", ["class" => "modal-body"], $this->content?->render() ?? "");
 
         if ($this->actions !== null) {
-            $content .= Html::tag("footer", ["class" => "atom-dialog__actions"], $this->actions->render());
-        }
-
-        return $content;
-    }
-
-    private function header(string $labelId, string $descriptionId): string
-    {
-        $content = "";
-
-        $text = "";
-
-        if ($this->title !== "") {
-            $text .= Html::tag("h2", ["id" => $labelId, "class" => "atom-dialog__title"], Html::escape($this->title));
-        }
-
-        if ($this->description !== "") {
-            $text .= Html::tag("p", ["id" => $descriptionId, "class" => "atom-dialog__description"], Html::escape($this->description));
-        }
-
-        if ($text !== "") {
-            $content .= Html::tag("div", ["class" => "atom-dialog__heading"], $text);
-        }
-
-        if ($this->closable) {
-            $content .= Html::tag("button", [
-                "type" => "button",
-                "class" => "atom-dialog__close",
-                "aria-label" => $this->closeLabel,
-                "atom:action" => $this->closeAction,
-            ], "&times;");
+            $content .= Html::tag("footer", ["class" => "modal-footer"], $this->actions->render());
         }
 
         return $content;

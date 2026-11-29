@@ -1,0 +1,39 @@
+<ShowcasePageHeader title="Carousel" description="Browse related slides with arrows or jump directly to a slide with indicators." />
+
+<div class="row row-cards">
+    <div class="col-12 col-md-6">
+        <Card title="Previous and next controls" class="h-100">
+            <Carousel :slides="$this->reportSlides" label="Report preview" :indicators="false" />
+        </Card>
+    </div>
+    <div class="col-12 col-md-6">
+        <Card title="Controls and slide indicators" class="h-100">
+            <Carousel :slides="$this->reportSlides" label="Report sections" />
+        </Card>
+    </div>
+    <div class="col-12 col-md-6">
+        <Card title="Dot indicators" class="h-100">
+            <Carousel :slides="$this->reportSlides" label="Report by topic" :controls="false" indicatorDots />
+        </Card>
+    </div>
+    <div class="col-12 col-md-6">
+        <Card title="Vertical dot indicators" class="h-100">
+            <Carousel :slides="$this->reportSlides" label="Report topics with vertical indicators" :controls="false" indicatorDots verticalIndicators />
+        </Card>
+    </div>
+    <div class="col-12 col-md-6">
+        <Card title="Photo captions" class="h-100">
+            <Carousel :slides="$this->contributors" label="Report contributors" :indicators="false" />
+        </Card>
+    </div>
+    <div class="col-12 col-md-6">
+        <Card title="Thumbnail indicators" class="h-100">
+            <Carousel :slides="$this->contributors" label="Choose a contributor by photo" :controls="false" :captions="false" indicatorThumbnails />
+        </Card>
+    </div>
+    <div class="col-12 col-md-6">
+        <Card title="Vertical thumbnail indicators" class="h-100">
+            <Carousel :slides="$this->contributors" label="Choose a contributor with vertical thumbnails" :controls="false" :captions="false" indicatorThumbnails verticalIndicators />
+        </Card>
+    </div>
+</div>

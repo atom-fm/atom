@@ -141,7 +141,7 @@ Use the optional asset components from an `.atom.html` layout when the Client an
 
 `ClientScripts` always loads the Atom runtime. Set `morphdom` to also load MorphDOM and the Atom adapter. Both asset components accept a custom `resource-path`; their default paths match the module defaults.
 
-`Avatar` renders an image when `src` is provided and otherwise derives up to two initials from `name`. `StatusDot` requires a `label` when its meaning is not also written next to it. `Details` uses native `<details>` disclosure behavior and does not require JavaScript.
+`Avatar` renders an image when `src` is provided. Without a photo, it renders its child content, such as an `Icon`, or falls back to initials. Give custom content an accessible name with `name` or `alt`. `StatusDot` requires a `label` when its meaning is not also written next to it. `Details` uses native `<details>` disclosure behavior and does not require JavaScript.
 
 ## Pagination with Page URI state
 
@@ -199,6 +199,121 @@ The registered prefix works anywhere a Components module component accepts an ic
 The core framework does not bundle any named icon catalogue. Using an unregistered prefix produces an explicit error.
 
 Use `Badge` for compact status or metadata, and `Tag` for pill-shaped classification labels. `Divider` supports `horizontal` and `vertical` orientations.
+
+Place `Ribbon` inside a `Card` or another positioned container. Supply `text` or fragment content and choose a `variant` for its color. Use `top` to pin the ribbon to the top edge. `Ribbon` forwards HTML attributes to its root element.
+
+Use `<Flag flag="ba" label="Bosnia and Herzegovina" />` and `<PaymentIcon payment="visa" label="Visa" />` for the bundled Tabler flag and payment sets. Both accept `size` and custom HTML attributes. Add `dark` to a payment icon to use its dark asset. Supply a `label` when the image conveys information, or omit it when adjacent text already gives the same name.
+
+Compose `Timeline` from `TimelineItem` children, in the order you want them displayed. Each item accepts a `title`, optional `description`, visible `time`, and machine-readable `datetime`. Set `icon` and `variant` for the marker, or use `TimelineItem.Icon` for custom marker content. Put links, badges, or other details inside the item. Set `simple` on the timeline for the full-width layout without markers. Both components forward custom HTML attributes.
+
+`Card` accepts `body-class` for layout utilities on its body, such as `p-0` for edge-to-edge content.
+
+Use `Dropdown` with a unique `id` and `dropdown-item` buttons or links as children. It uses a native popover to open beyond scrollable containers. Set `appearance="plain"` for a borderless trigger, such as a date-range selector. Buttons can use `atom:action`, and links can use `atom:navigate`. Custom HTML attributes such as `aria-label` and `data-*` go on the trigger. With `ComponentsScripts` loaded, activating an item closes the popover.
+
+`SegmentedControl` renders native radio buttons styled with Tabler's segmented navigation. Provide a unique `id`, a form field `name`, and `:options` with `value` and `label` entries. Set `value` for the selected option and optionally `change` to invoke an Atom action.
+
+`Steps` accepts an ordered `:items` list of labels and a one-based `active` step. Enable `numbers` for numbered markers or `vertical` for a stacked layout.
+
+Wrap a focusable trigger in `Tooltip` and give its `aria-describedby` the same value as the tooltip's unique `id`. Set `text` and optionally `placement` to `top`, `right`, `bottom`, or `left`. Load `ComponentsScripts` for hover, keyboard focus, and Escape dismissal.
+
+Give `Accordion` a unique `id` and add `AccordionItem` children with a `title` and body content. Enable `open` on the item that should start expanded. The browser keeps one item open at a time unless you enable `multiple` on the accordion.
+
+Set the accordion's `class` to `accordion-flush`, `accordion-tabs`, or `accordion-inverted` for Tabler's layout variants. Use `toggle="plus"` on an item to switch its toggle icon, or `AccordionItem.Icon` to place a decorative icon next to its title.
+
+Give each `Collapse` panel a unique `id` and put its contents inside. Set `open` to start expanded. Set `CollapseTrigger`'s `targets` to one panel ID or a space-separated list of IDs, and load `ComponentsScripts`. A multi-panel trigger opens all its panels when any are closed and closes them when all are open.
+
+Pass `Carousel` a list of slides with a `title` and optional `description`, `image`, and `alt`. Give the carousel an accessible `label` and load `ComponentsScripts` to enable navigation. Previous and next wrap around, and indicators jump directly to a slide. Use `:controls="false"` or `:indicators="false"` to hide either set of buttons.
+
+Use `indicatorDots` for dots or `indicatorThumbnails` when every slide has an image. Add `verticalIndicators` to place the indicators along the side. Set `:captions="false"` to hide the caption overlay on photo slides.
+
+Use `CopyButton` with a literal `value` or a `target` element ID. It copies the current value of a field or the text of another element. Load `ComponentsScripts` and serve the page in a secure context for browser clipboard access. Set `delay` in milliseconds to change how long feedback stays visible. For an icon-only button, provide descriptive `text` and use the `CopyButton.Icon` and `CopyButton.SuccessIcon` slots.
+
+Use `ConfettiTrigger` with `ComponentsScripts` to show confetti when the button is activated. Set `count`, `duration` in milliseconds, or `colors` as a comma-separated palette. Confetti respects the user's reduced-motion preference.
+
+Use `DataGrid` with `DataGridItem` children to show labeled details as a description list. Give each item a `label` and either a plain-text `value` or child content such as a link or badge. Use `horizontal` to place labels beside values and `columns` from 1 to 4 to set a fixed column count.
+
+Pass `HoverGallery` an `images` list with `src` and `alt` for each image. Set `label` to name the gallery and enable `indicators` to show which image is displayed on hover-capable devices. Use the `--tblr-hover-gallery-aspect-ratio` CSS property to adjust the shape. The gallery supports keyboard focus and touch swiping.
+
+Place `ImageLabel` alongside an image inside an `img-labeled` wrapper. Use `position` to choose a corner and `variant` to set a theme color. Pass text or an icon as child content. For an icon-only label, set `iconOnly` and include text with the `visually-hidden` class to convey its meaning.
+
+Use `Legend` with `color` and `text` for a labeled marker. Add a `value`, an optional `unit`, or `size="lg"` to emphasize the value. Group items with `legend-list` and add `legend-list-vertical` to stack them. Use `ChartLegend` to render a set of series with optional visibility toggles.
+
+Put a screenshot or page content inside `MockupBrowser` to frame it with browser chrome. Set `url` for decorative address text, add `MockupBrowser.AddressIcon` for an icon, or use `size="sm"` for a shorter toolbar. Use `bodyClass` for body spacing and Tabler's `--tblr-mockup-browser-*` properties to customize the frame.
+
+Wrap rich text in `Prose` to apply Tabler's typography and spacing to headings, paragraphs, quotes, lists, code, tables, and figures. Pass trusted template content or sanitize externally supplied HTML before rendering it.
+
+Use `NavOverflow` with a unique `id` and an `items` list containing `label`, `href`, and optional `active`, `disabled`, and `keep` flags. Load `ComponentsScripts` to move links that do not fit into a native More popover. Set `keep` on items that should get first claim on available space and `appearance="tabs"` to use tab styling.
+
+Set `striped` on `Progress` for a striped fill, or `animated` to animate the stripes. `Drawer` accepts `position="top"` and `position="bottom"` alongside the side placements, and `floating` adds space around the panel.
+
+Use `ScrollSpy` with a list of section `id` and `label` pairs and matching IDs in its content. Constrain the content height to make it scrollable and load `ComponentsScripts` to highlight the current section.
+
+Pass `Tracking` a unique `id` and `entries` with a status `label` and optional theme `variant`. Set `squares` for square blocks. Load `ComponentsScripts` for tooltips on hover and keyboard focus.
+
+Use `NumberInput` as a form field with optional `min`, `max`, and `step`. With `ComponentsScripts`, its step buttons use the browser's native number stepping and emit normal input and change events.
+
+Use `TextShimmer` for short loading messages and add `loader` for a spinner. Use `PasswordStrength` with a `target` field ID and `ComponentsScripts` for a client-side estimate based on length and distinct characters. Keep password validation on the server.
+
+Use `Signal` with `bars` from 2 to 5 and `level` for how many bars are filled. Give it a `label` to describe what the level means.
+
+Use `SwitchIcon` with an accessible `label` and the `SwitchIcon.OffIcon` and `SwitchIcon.OnIcon` slots. Load `ComponentsScripts` for local toggling or supply an `atom:action` and bind `pressed` to page state. Set `transition` for the animation or `loading` for a disabled loading state.
+
+Use `:numbered="false"` on `Pagination` to show only the previous and next controls. Set `previousDescription` and `nextDescription` to display the adjacent page names.
+
+`Button` accepts Tabler's theme and extended palette names as `variant` values. Use `appearance="ghost"` for a borderless treatment or `shape="pill"` for pill-shaped corners.
+
+Use `Shape` to give an icon a tinted tile. Set `size` and `variant` to adjust the tile. Use `BackgroundPattern` to apply a repeating background to a container, with optional `size` and `color`.
+
+Use `Card.HeaderActions` for controls beside a card's title. Use `Card.Actions` for controls in the footer.
+
+Use `animation="wave"` or `animation="none"` on `Skeleton` to change its default glow. `StarRating` accepts `size="sm"` or `size="lg"` and a theme `variant`.
+
+Set `floating` on a plain `TextField` or a single `SelectField` to float its label. Set `counter` on `TextAreaField` and load `ComponentsScripts` for a live count that shows the maximum when `maxlength` is set. Use `multiple` on `SelectField` with an array of values or an array-valued model property.
+
+Use `SelectGroup` for Tabler-styled native radios or checkboxes. Supply options with `value` and `text` and optional `icon` and `disabled` properties. Set `multiple` for checkboxes that submit an array and `pills` for rounded options.
+
+Set `mask` on a text, search, or telephone `TextField` and load `ComponentsScripts` to format digits as the user types or pastes. Use `0` for each digit and punctuation for separators, as in `00/00/0000`. The submitted string includes the separators. Supply prefilled values in the desired format and validate submitted values on the server.
+
+
+With `ComponentsScripts`, dialogs and drawers move keyboard focus inside on open and return it to the opener on close. Escape runs the close action when the overlay has a close button.
+
+Use `Alert.Actions` for a link or button related to an alert. Set `appearance="important"` or `appearance="minor"` to change its emphasis. Set `dismissible` and load `ComponentsScripts` to let users close an alert.
+
+Use `Blockquote` around one or more paragraphs of quoted content. Set `attribution` for the speaker and `source` for the title of the work. With either prop, the component places the attribution in a caption outside the quotation. Custom HTML attributes apply to the `blockquote` element.
+
+Use `List flush` for a Tabler list group that sits against the edges of a card. Flush groups show row dividers by default. Use `active` on a `ListItem` to mark it as current and `disabled` to style it as unavailable and suppress its title link.
+
+Use `AvatarList` to group `Avatar` components. Add `stacked` for overlapping avatars and `size` to set the group size. Set `animated` on `StatusDot` for a pulsing indicator that respects reduced-motion preferences.
+
+Use `EmptyState.Illustration` for an image or icon above the empty-state title. Set `icon` on `TextField` for a trailing icon, add `iconStart` for leading placement, or set `loading` to show a spinner.
+
+Pass plain source text to `CodeBlock` through `code`. Set `language` for a language class on the inner code element.
+
+`Popover` uses a native popover for content that opens on demand. Give it a unique `id`, set the trigger `text`, and put the popover body inside. An optional `title` labels the panel. Set `placement` to `top`, `right`, `bottom`, or `left`. An explicit close button can use the same `popovertarget` with `popovertargetaction="hide"`.
+
+`StarRating` renders a native radio group. Set its field `name` and `label`, and optionally set `max` for the number of stars. Use `change` to invoke an Atom action when the rating changes.
+
+`RangeSlider` renders a single native Tabler range input. Set its field `name` and `label`, and configure `min`, `max`, and `step` as needed. Both controls can read their value from page or form state or accept an explicit `value`.
+
+Pass `Progress` a nonempty `:segments` list of entries with a numeric `value` and an optional `color` to render a segmented bar. Each segment uses the same `max` and color names as a single bar. Segments render in order up to the maximum, and the track reports the total used. Use `aria-describedby` to link the bar to a visible legend.
+
+Use `Stats.Details` to render supporting content below a metric, such as a progress bar. The trend sits beside the value, with the description below. Set `trend-variant` to `success`, `danger`, or `neutral` to choose a tone independently of the trend text. When `Stats` has an `href`, its details are part of the link and should contain only non-interactive content.
+
+Use `Stats.Actions` to put a date-range dropdown or another action next to the label on a regular, unlinked stat card.
+
+Set `details-flush` on `Stats` to remove the padding around `Stats.Details`. Pair it with `<Sparkline flush>` to extend the plot to both sides of the card. Use `details-center` to center a gauge or other detail in the space below the metric.
+
+Use `<Stats compact value="78" label="Orders" description="32 shipped" icon="lucide:shopping-cart" />` for a compact tile. The icon leads, the value and label share a headline, and the description appears below. Use `Stats.Icon` for custom icon markup.
+
+`Sparkline` accepts a list of numbers via `:values` and an optional dashed `:comparison` series. Enable `area` to fill beneath the main line and `flush` to extend the plot to both horizontal edges. Set `height` to adjust the chart proportions relative to its 240-unit width. Give it a `label` that summarizes the trend. `RadialGauge` accepts a percentage via `value` and includes that percentage in its accessible label. Both charts render on the server, use Tabler theme colors, and accept custom HTML attributes.
+
+`MiniBarChart` takes a `:values` list of nonnegative numbers and scales the bars to the highest value. Supply a `label` that describes the series. It renders on the server and forwards custom HTML attributes to its SVG.
+
+Pass `StackedBarChart` an ordered `:series` list with a `label`, a Tabler `color` name, and numeric `values` for each series. `ChartLegend` accepts the same series list. Pass both components the same `:hidden` list of zero-based series indexes. With an `action` such as `toggleTraffic({series})`, the legend renders buttons and substitutes the clicked series index. Both components forward custom HTML attributes. Set `show-axes` and `show-grid` independently. Supply `:x-labels` in bar order and set `max` for a fixed vertical scale.
+
+Enable `tooltip-data` on `StackedBarChart` to expose the labels and visible series as JSON in `data-chart-tooltip`. Each segment carries a `data-chart-index` for looking up its point.
+
+`WorldTrafficMap` accepts `:values` keyed by two-letter country code, for example `["US" => 1000, "DE" => 800, "BR" => 0]`. Missing countries use the no-data color. The scale defaults to the highest supplied value. Set `max` to keep it fixed across datasets. Use `label` for the map's accessible name and `legend-label` for the visible scale heading. Load `ComponentsScripts` for hover tooltips. The geometry comes from public-domain Natural Earth data via Tabler 1.7.5.
 
 Tables provide padded rows, neutral content links with visible keyboard focus, and a full-width toolbar area for either native forms or `Form`. A toolbar inside `Table.Toolbar` uses a plain surface by default; set its `appearance` explicitly to retain a boxed treatment. Use `Toolbar.Start` for fields and `Toolbar.End` for grouped commands. Sections inherit the toolbar's alignment and wrap on narrow screens without page-specific CSS. Use `Badge appearance="outline"` when table statuses need a visible boundary; plain badges remain the default elsewhere.
 
@@ -793,3 +908,9 @@ php atom styles:build --output=@public/assets/components.css
 ```
 
 Framework applications register the build command through `Atom\Modules\ComponentStyles\ComponentStylesServices`. The command uses the same scanner and composer and atomically writes `@public/assets/components.css`. Rebuild during deployment and update your asset version when the content changes. CSS must be UTF-8, use root-relative or absolute `url(...)` references, and contain no `@import` or `@charset` declarations; unsupported declarations or relative URLs produce build errors rather than broken asset references. Styles are concatenated without minification.
+
+### Field models from other frameworks
+
+Controls based on `FieldEntry`, including `TextField` and `TextAreaField`, read bound values from the model first and fall back to the page. Either object can supply an `errors()` method returning a bag with `has(string $field)` and `first(string $field)`. The model's result takes precedence, including an empty bag. An array model can supply field values alone.
+
+`FieldErrors::from($source)` returns the original compatible bag or null. Atom validation results and Laravel message bags both expose these operations. The reusable `StructuralType::matches($object, $interface)` checks public instance method names, accepted argument counts, and compatible parameter declarations (identical types, mixed, or untyped). It checks the callable shape; callers handle returned values. The object may implement the interface explicitly or supply its methods independently.

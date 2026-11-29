@@ -1,0 +1,91 @@
+<ShowcasePageHeader title="Form Elements" description="Compare individual form controls and how they compose." />
+
+<div class="row row-cards">
+    <div class="col-12 col-md-6">
+        <Card title="Floating labels" class="h-100">
+            <Stack gap="md">
+                <TextField name="reportEmail" type="email" label="Delivery email" floating />
+                <TextField name="exportPassword" type="password" label="Export password" floating />
+                <SelectField name="previewFormat" label="Preview format" :options="$this->formats" value="pdf" floating />
+            </Stack>
+        </Card>
+    </div>
+    <div class="col-12 col-md-6">
+        <Card title="Textarea counters" class="h-100">
+            <Stack gap="md">
+                <TextAreaField name="summary" label="Summary" value="Weekly sales and traffic highlights." rows="3" maxlength="100" counter />
+                <TextAreaField name="notes" label="Notes" rows="3" counter />
+            </Stack>
+        </Card>
+    </div>
+    <div class="col-12 col-md-6">
+        <Card title="Multiple selections" class="h-100">
+            <Stack gap="md">
+                <SelectField name="exportFormats" label="Export formats" :options="$this->formats" :value="['pdf', 'csv']" size="4" multiple
+                    help="Select one or more formats. Excel is unavailable in this workspace." />
+                <SelectField name="archivedFormats" label="Archived formats" :options="$this->formats" :value="['markdown']" size="2" multiple disabled />
+            </Stack>
+        </Card>
+    </div>
+    <div class="col-12 col-md-6">
+        <Card title="Input groups with actions" class="h-100">
+            <Stack gap="md">
+                <Form submit="searchReports">
+                    <div>
+                        <label for="query" class="form-label">Search sample reports</label>
+                        <InputGroup>
+                            <TextInput name="query" type="search" placeholder="Try sales" />
+                            <Button type="submit" variant="primary">Search</Button>
+                        </InputGroup>
+                    </div>
+                    @if($this->matches !== null)
+                        <p class="text-secondary mb-0" role="status">Matching reports: {{ $this->matches }}</p>
+                    @endif
+                </Form>
+                <div>
+                    <label for="reportFilter" class="form-label">Filter text</label>
+                    <InputGroup class="input-group-flat">
+                        <TextInput name="reportFilter" placeholder="Keywords" />
+                        <InputGroup.Suffix>
+                            <Dropdown id="form-elements-scope" :text="$this->scope" aria-label="Choose report scope" appearance="plain">
+                                @foreach(['All reports', 'Published', 'Drafts'] as $scope)
+                                    <button type="button" :class="$scope === $this->scope ? 'dropdown-item active' : 'dropdown-item'"
+                                        :aria-current="$scope === $this->scope ? 'true' : null" atom:action="selectScope('{{ $scope }}')">{{ $scope }}</button>
+                                @endforeach
+                            </Dropdown>
+                        </InputGroup.Suffix>
+                    </InputGroup>
+                </div>
+            </Stack>
+        </Card>
+    </div>
+    <div class="col-12 col-md-6">
+        <Card title="Select groups" class="h-100">
+            <Stack gap="md">
+                <SelectGroup name="groupFormats" label="Report formats" :options="$this->formats" :value="['pdf', 'csv']" multiple />
+                <SelectGroup name="reportVisibility" label="Report visibility" :options="[
+                    ['value' => 'private', 'text' => 'Private', 'icon' => 'lock'],
+                    ['value' => 'public', 'text' => 'Public', 'icon' => 'world']
+                ]" value="private" pills />
+            </Stack>
+        </Card>
+    </div>
+    <div class="col-12 col-md-6">
+        <Card title="Input masks" class="h-100">
+            <div class="row g-3">
+                <div class="col-12 col-sm-6">
+                    <TextField name="maskedDate" label="Date" mask="00/00/0000" help="MM/DD/YYYY" />
+                </div>
+                <div class="col-12 col-sm-6">
+                    <TextField name="maskedTime" label="Time" mask="00:00:00" help="HH:MM:SS" />
+                </div>
+                <div class="col-12 col-sm-6">
+                    <TextField name="maskedPhone" label="Phone" type="tel" mask="(000) 000-0000" />
+                </div>
+                <div class="col-12 col-sm-6">
+                    <TextField name="maskedZip" label="ZIP code" mask="00000-0000" />
+                </div>
+            </div>
+        </Card>
+    </div>
+</div>

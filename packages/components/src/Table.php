@@ -31,10 +31,10 @@ final class Table implements ComponentInterface
 
     public function render(): string
     {
-        $table = Html::tag("div", ["class" => "atom-table-wrap"], Html::tag(
+        $table = Html::tag("div", ["class" => "atom-table-wrap table-responsive"], Html::tag(
             "table",
             Html::mergeAttributes([
-                "class" => Html::classes("atom-table", $this->class),
+                "class" => Html::classes("table table-vcenter mb-0", $this->class),
             ], $this->attributes->all()),
             $this->head() . $this->body()
         ));

@@ -4,29 +4,32 @@ declare(strict_types=1);
 
 namespace Atom\Components;
 
-use Atom\Page\Page;
+use Atom\View\Component\AttributeBag;
+use Atom\View\Component\FromContext;
 use Atom\View\Html;
 use Atom\View\Component\ComponentInterface;
 
 final class FieldError implements ComponentInterface
 {
-    public Page $page;
+    #[FromContext("page")]
+    public ?object $page = null;
+    public AttributeBag $attributes;
     public string $name;
     public ?string $id = null;
-    public string $class = "atom-field-error";
+    public string $class = "invalid-feedback d-block";
 
     public function render(): string
     {
-        $message = $this->page->errors()->first($this->name);
-        if ($message === null) {
+        $message = FieldErrors::from($this->page)?->first($this->name);
+        if ($message === null || $message === "") {
             return "";
         }
 
-        $id = $this->id ?? str_replace([".", "[", "]"], "-", $this->name) . "-error";
+        $id = $this->id ?? FieldId::fromName($this->name) . "-error";
 
-        return Html::tag("p", [
+        return Html::tag("p", Html::mergeAttributes([
             "id" => $id,
             "class" => $this->class,
-        ], Html::escape($message));
+        ], isset($this->attributes) ? $this->attributes->all() : []), Html::escape($message));
     }
 }

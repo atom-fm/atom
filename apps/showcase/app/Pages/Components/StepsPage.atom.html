@@ -1,0 +1,30 @@
+<ShowcasePageHeader title="Steps" description="Show where someone is in a workflow and which stages are complete." />
+
+<div class="row row-cards">
+    <div class="col-12 col-md-6">
+        <Card title="Horizontal" class="h-100">
+            <Steps :items="$this->steps" active="2" label="Report workflow" />
+        </Card>
+    </div>
+    <div class="col-12 col-md-6">
+        <Card title="Horizontal counter" class="h-100">
+            <Stack gap="md">
+                <Steps :items="$this->steps" :active="$this->currentStep" numbers label="Publishing progress" />
+                <Inline gap="sm">
+                    <Button :disabled="$this->currentStep === 1" atom:action="changeStep({{ $this->currentStep - 1 }})">Previous step</Button>
+                    <Button variant="primary" :disabled="$this->currentStep === count($this->steps)" atom:action="changeStep({{ $this->currentStep + 1 }})">Next step</Button>
+                </Inline>
+            </Stack>
+        </Card>
+    </div>
+    <div class="col-12 col-md-6">
+        <Card title="Vertical" class="h-100">
+            <Steps :items="$this->steps" active="2" label="Vertical report workflow" vertical />
+        </Card>
+    </div>
+    <div class="col-12 col-md-6">
+        <Card title="Vertical counter" class="h-100">
+            <Steps :items="$this->steps" :active="$this->currentStep" label="Vertical publishing progress" vertical numbers />
+        </Card>
+    </div>
+</div>

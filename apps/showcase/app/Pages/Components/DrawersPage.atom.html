@@ -44,4 +44,30 @@
             </Drawer.Actions>
         </Drawer>
     </ComponentExample>
+    <Card title="Edge placements">
+        <Stack gap="md">
+            <div>
+                <h3 class="h4">Docked</h3>
+                <Inline gap="sm">
+                    @foreach(['start', 'end', 'top', 'bottom'] as $edge)
+                        <Button atom:action="openEdge('{{ $edge }}')">Open {{ $edge }} drawer</Button>
+                    @endforeach
+                </Inline>
+            </div>
+            <div>
+                <h3 class="h4">Floating</h3>
+                <Inline gap="sm">
+                    @foreach(['start', 'end', 'top', 'bottom'] as $edge)
+                        <Button appearance="outline" atom:action="openEdge('{{ $edge }}', true)">Open floating {{ $edge }} drawer</Button>
+                    @endforeach
+                </Inline>
+            </div>
+        </Stack>
+        <Drawer :model="$this->edgeDrawer" :position="$this->edgeDrawer->value ?? 'end'" :floating="$this->floatingEdge" title="Delivery schedule" closeAction="edgeDrawer.close()">
+            <p class="mb-0">The weekly report is delivered on Monday morning.</p>
+            <Drawer.Actions>
+                <Button variant="primary" atom:action="edgeDrawer.close()">Done</Button>
+            </Drawer.Actions>
+        </Drawer>
+    </Card>
 </Stack>

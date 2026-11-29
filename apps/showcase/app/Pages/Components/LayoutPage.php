@@ -12,7 +12,7 @@ use Showcase\Pages\AppPage;
 #[PageRoute("/components/layout", name: "showcase.components.layout")]
 final class LayoutPage extends AppPage
 {
-    public string $title = "Layout - Atom Showcase";
+    public string $title = "Layout - Atom Components";
 
     #[State]
     public SidePanelModel $editor;

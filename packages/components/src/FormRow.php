@@ -20,9 +20,8 @@ final class FormRow implements ComponentInterface
     public function render(): string
     {
         return Html::tag("div", Html::mergeAttributes([
-            "class" => Html::classes("atom-form-row", $this->class),
+            "class" => Html::classes("atom-form-row d-grid", LayoutClasses::gap($this->gap, allowExtraSmall: false), $this->class),
             "data-columns" => $this->columns,
-            "data-gap" => $this->gap,
         ], $this->attributes->all()), $this->content?->render() ?? "");
     }
 }

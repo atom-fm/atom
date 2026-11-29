@@ -25,6 +25,7 @@ final class Alert implements ComponentInterface
     public string $icon = "";
     public string $role = "status";
     public string $class = "";
+    public bool $dismissible = false;
 
     public function __construct(
         private ?Paths $paths = null,
@@ -35,13 +36,39 @@ final class Alert implements ComponentInterface
 
     public function render(): string
     {
+        $variant = match ($this->variant) {
+            "primary", "secondary", "success", "info", "warning", "danger" => $this->variant,
+            default => "secondary",
+        };
+
         return Html::tag("div", Html::mergeAttributes([
-            "class" => Html::classes("atom-alert", $this->class),
+            "class" => Html::classes(
+                "alert",
+                "alert-" . $variant,
+                match ($this->appearance) {
+                    "outline", "ghost", "soft" => "",
+                    "minor" => "alert-minor",
+                    default => "alert-important text-" . $variant . "-fg",
+                },
+                ["alert-dismissible" => $this->dismissible],
+                $this->class,
+            ),
             "data-variant" => $this->variant,
             "data-appearance" => $this->appearance,
             "data-size" => $this->size,
             "role" => $this->role,
-        ], $this->attributes->all()), $this->body());
+            "data-atom-dismissible-alert" => $this->dismissible,
+        ], $this->attributes->all()), $this->body() . $this->dismissButton());
+    }
+
+    private function dismissButton(): string
+    {
+        return $this->dismissible ? Html::tag("button", [
+            "type" => "button",
+            "class" => "btn-close",
+            "aria-label" => "Dismiss alert",
+            "data-atom-alert-dismiss" => true,
+        ]) : "";
     }
 
     private function body(): string
@@ -65,7 +92,7 @@ final class Alert implements ComponentInterface
         $content = "";
 
         if ($this->title !== "") {
-            $content .= Html::tag("strong", ["class" => "atom-alert__title"], Html::escape($this->title));
+            $content .= Html::tag("strong", ["class" => "atom-alert__title alert-heading"], Html::escape($this->title));
         }
 
         if ($this->description !== "") {

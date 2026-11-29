@@ -1,43 +1,64 @@
-<ShowcasePageHeader title="Alerts" description="Alerts communicate status, warnings, and short contextual messages." badge="Primitive" />
+<ShowcasePageHeader title="Alerts" description="Show the result of an action or tell users when something needs their attention." badge="Primitive" />
 
 <Stack gap="md">
-    <ComponentExample title="Basic alerts" description="Use semantic variants for common status messages.">
+    <ComponentExample title="Basic">
         <Stack gap="sm">
-            <Alert variant="neutral" icon="lucide:info">Neutral alert</Alert>
-            <Alert variant="info" icon="lucide:circle-alert">Info alert</Alert>
-            <Alert variant="success" icon="lucide:circle-check">Success alert</Alert>
-            <Alert variant="warning" icon="lucide:triangle-alert">Warning alert</Alert>
-            <Alert variant="danger" icon="lucide:circle-x">Danger alert</Alert>
+            <Alert variant="danger" title="The report could not be published" icon="lucide:circle-x" />
+            <Alert variant="warning" title="Some fields need your attention" icon="lucide:triangle-alert" />
+            <Alert variant="success" title="Your changes were saved" icon="lucide:circle-check" />
+            <Alert variant="info" title="The next report runs on Monday" icon="lucide:info" />
+            <Alert variant="neutral" title="This report is a draft" />
         </Stack>
     </ComponentExample>
 
-    <ComponentExample title="Appearances" description="Use solid, soft, outline, or ghost treatments depending on emphasis.">
-        <Stack gap="sm">
-            <Alert variant="success" appearance="">Solid alert</Alert>
-            <Alert variant="success" appearance="soft">Soft alert</Alert>
-            <Alert variant="success" appearance="outline">Outline alert</Alert>
-            <Alert variant="success" appearance="ghost">Ghost alert</Alert>
-        </Stack>
-    </ComponentExample>
-
-    <ComponentExample title="Title and description" description="Title and description give the alert a richer information shape.">
-        <Alert title="You have 10 messages" description="Open your inbox when you have a moment." variant="info" icon="lucide:mail" />
-    </ComponentExample>
-
-    <ComponentExample title="Actions" description="Actions are passed as a named fragment.">
-        <Alert title="Review changes" description="This article has unpublished edits." variant="warning" appearance="outline" icon="lucide:git-pull-request-arrow">
+    <ComponentExample title="With action">
+        <Alert variant="warning" title="The report is missing required information" icon="lucide:triangle-alert">
             <Alert.Actions>
-                <Button size="sm" appearance="soft">Review</Button>
-                <Button size="sm" variant="ghost">Dismiss</Button>
+                <a href="#alert-details" class="alert-action">See requirements</a>
             </Alert.Actions>
         </Alert>
     </ComponentExample>
 
-    <ComponentExample title="Sizes" description="Alerts support sm, default, and lg sizes.">
+    <ComponentExample title="Dismissible">
         <Stack gap="sm">
-            <Alert size="sm" variant="info">Small alert</Alert>
-            <Alert variant="info">Default alert</Alert>
-            <Alert size="lg" variant="info">Large alert</Alert>
+            <Alert variant="success" title="The report is ready to share" icon="lucide:circle-check" dismissible />
+            <Alert variant="info" title="The export will be available for 24 hours" icon="lucide:info" dismissible />
+        </Stack>
+    </ComponentExample>
+
+    <section id="alert-details" aria-label="With a description">
+        <ComponentExample title="With a description">
+            <Stack gap="sm">
+                <Alert variant="danger" title="The report is missing two fields" icon="lucide:circle-x">
+                    <ul class="alert-list mb-0">
+                        <li>Report owner</li>
+                        <li>Reporting period</li>
+                    </ul>
+                </Alert>
+                <Alert variant="info" title="The report is queued" description="You’ll receive a notification when the export is ready." icon="lucide:info" />
+            </Stack>
+        </ComponentExample>
+    </section>
+
+    <ComponentExample title="Important">
+        <Stack gap="sm">
+            <Alert variant="danger" appearance="important" title="The export failed" description="The source data is unavailable." dismissible />
+            <Alert variant="success" appearance="important" title="The report was published" />
+        </Stack>
+    </ComponentExample>
+
+    <ComponentExample title="Minor">
+        <Stack gap="sm">
+            <Alert variant="warning" appearance="minor" title="The dates are approximate" icon="lucide:triangle-alert" />
+            <Alert variant="info" appearance="minor" title="All timestamps use your local time zone" icon="lucide:info" />
+        </Stack>
+    </ComponentExample>
+
+    <ComponentExample title="Appearances and sizes">
+        <Stack gap="sm">
+            <Alert variant="success" appearance="soft" size="sm">Small soft alert</Alert>
+            <Alert variant="success" appearance="outline">Outline alert</Alert>
+            <Alert variant="success" appearance="ghost" size="lg">Large ghost alert</Alert>
         </Stack>
     </ComponentExample>
 </Stack>

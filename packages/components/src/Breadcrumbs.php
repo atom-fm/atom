@@ -24,14 +24,14 @@ final class Breadcrumbs implements ComponentInterface
     {
         $items = "";
         foreach ($this->items as $item) {
-            $items .= Html::tag("li", ["class" => "atom-breadcrumbs__item"], $item->render());
+            $items .= Html::tag("li", ["class" => "breadcrumb-item"], $item->render());
         }
 
         $items .= $this->content?->render() ?? "";
 
         return Html::tag("nav", Html::mergeAttributes([
-            "class" => Html::classes("atom-breadcrumbs", $this->class),
+            "class" => $this->class,
             "aria-label" => $this->label,
-        ], $this->attributes->all()), Html::tag("ol", ["class" => "atom-breadcrumbs__list"], $items));
+        ], $this->attributes->all()), Html::tag("ol", ["class" => "breadcrumb"], $items));
     }
 }

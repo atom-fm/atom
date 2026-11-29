@@ -1,0 +1,557 @@
+<ShowcasePageHeader title="All Elements" description="Explore typography, form controls, navigation, tables, and feedback." />
+
+<Stack gap="md">
+    <TypographyExamples />
+
+    <Card id="buttons">
+        <h2 class="card-title">Buttons</h2>
+        <div class="row g-4">
+            <div class="col-12 col-lg-6">
+                <h3 class="h4">Variants</h3>
+                <Inline gap="sm" align="center">
+                    <Button>Default</Button>
+                    <Button variant="primary">Primary</Button>
+                    <Button variant="success" icon="lucide:check">Success</Button>
+                    <Button variant="warning">Warning</Button>
+                    <Button variant="danger">Danger</Button>
+                    <Button variant="info" appearance="outline">Info</Button>
+                    <Button variant="ghost">Ghost</Button>
+                </Inline>
+            </div>
+            <div class="col-12 col-lg-6">
+                <h3 class="h4">Sizes and states</h3>
+                <Inline gap="sm" align="center">
+                    <Button size="sm">Small</Button>
+                    <Button>Default</Button>
+                    <Button size="lg">Large</Button>
+                    <Button shape="square" icon="lucide:star" aria-label="Favorite example" />
+                    <Button disabled>Disabled</Button>
+                    <Button variant="primary" loading>Saving</Button>
+                </Inline>
+            </div>
+        </div>
+    </Card>
+
+    <section id="cards" aria-labelledby="all-elements-cards-heading">
+        <h2 id="all-elements-cards-heading" class="h3">Cards</h2>
+        <div class="row g-4">
+            <div class="col-12 col-md-6">
+                <Card title="Simple card" class="h-100">
+                    <p class="mb-0">Weekly sales reports refresh every Monday morning.</p>
+                </Card>
+            </div>
+            <div class="col-12 col-md-6">
+                <Card title="Card with footer" class="h-100">
+                    <p class="mb-0">Review the weekly sales report before sharing it.</p>
+                    <Card.Actions>
+                        <Button href="#collapse" variant="link">Report formats</Button>
+                        <Button variant="primary" class="ms-auto" atom:action="previewDialog.open()">Preview report</Button>
+                    </Card.Actions>
+                </Card>
+            </div>
+        </div>
+    </section>
+
+    <Card id="forms">
+        <h2 class="card-title">Forms</h2>
+        <Form id="all-elements-preferences" submit="savePreferences">
+            <FormRow>
+                <TextField label="Display name" name="displayName" required maxlength="80" autocomplete="name" />
+                <SelectField label="Contact method" name="contact" :options="$this->contactOptions" />
+            </FormRow>
+            <CheckField label="Send me product updates" name="updates" />
+            <FormActions>
+                <Button type="submit" variant="primary">Save preferences</Button>
+            </FormActions>
+        </Form>
+    </Card>
+
+    <Card id="navigation">
+        <h2 class="card-title">Navigation</h2>
+        <Stack gap="md">
+            <Breadcrumbs label="Example breadcrumb">
+                <Breadcrumb href="/">Showcase</Breadcrumb>
+                <Breadcrumb>All Elements</Breadcrumb>
+            </Breadcrumbs>
+            <Tabs label="Example views" :model="$this->views" action="views.select('{name}')">
+                <Tab name="overview" label="Overview">Project overview</Tab>
+                <Tab name="activity" label="Activity">Recent project activity</Tab>
+                <Tab name="settings" label="Settings">Project settings</Tab>
+            </Tabs>
+            <Pagination :page="$this->samplePage" total="5" label="Example pages" action="changeSamplePage({page})" />
+        </Stack>
+    </Card>
+
+    <Card id="segmented-navigation">
+        <h2 class="card-title">Segmented navigation</h2>
+        <div class="row g-4">
+            <div class="col-12 col-md-6">
+                <h3 class="h4">Text</h3>
+                <Tabs label="Report sections" class="nav-segmented me-auto" :model="$this->reportSections" action="reportSections.select('{name}')">
+                    <Tab name="summary" label="Summary">Revenue and orders for the current period.</Tab>
+                    <Tab name="activity" label="Activity">Recent changes to the report.</Tab>
+                    <Tab name="notes" label="Notes">Context to include when sharing the report.</Tab>
+                </Tabs>
+            </div>
+            <div class="col-12 col-md-6">
+                <h3 class="h4">Icons</h3>
+                <Tabs label="Report layouts" class="nav-segmented me-auto" :model="$this->reportLayouts" action="reportLayouts.select('{name}')">
+                    <Tab name="list" label=" " icon="lucide:list" class="gap-0" aria-label="List view">List view groups reports by date.</Tab>
+                    <Tab name="grid" label=" " icon="lucide:layout-grid" class="gap-0" aria-label="Grid view">Grid view shows a preview for each report.</Tab>
+                </Tabs>
+            </div>
+            <div class="col-12 col-md-6">
+                <h3 class="h4">Emoji</h3>
+                <Tabs label="Calendar periods" class="nav-segmented me-auto" :model="$this->calendarPeriods" action="calendarPeriods.select('{name}')">
+                    <Tab name="day" label="📅" aria-label="Day view">Appointments scheduled for today.</Tab>
+                    <Tab name="month" label="🗓️" aria-label="Month view">Appointments scheduled this month.</Tab>
+                </Tabs>
+            </div>
+            <div class="col-12 col-md-6">
+                <h3 class="h4">Icons and text</h3>
+                <Tabs label="Report sources" class="nav-segmented me-auto" :model="$this->reportSources" action="reportSources.select('{name}')">
+                    <Tab name="sales" label="Sales" icon="lucide:chart-bar">Revenue and order data.</Tab>
+                    <Tab name="traffic" label="Traffic" icon="lucide:globe">Visits and referral data.</Tab>
+                </Tabs>
+            </div>
+        </div>
+    </Card>
+
+    <Card id="feedback">
+        <h2 class="card-title">Feedback</h2>
+        <div class="row g-4">
+            <div class="col-12 col-lg-6">
+                <Stack gap="sm">
+                    <Alert variant="success" title="Report published" icon="lucide:circle-check" />
+                    <Alert variant="warning" title="Review required" description="Check the figures before sharing the report." icon="lucide:triangle-alert" />
+                </Stack>
+            </div>
+            <div class="col-12 col-lg-6">
+                <Stack gap="md">
+                    <Progress label="Uploading report" value="68" showValue />
+                    <Inline gap="sm" align="center">
+                        <Spinner size="sm" label="Loading results" />
+                        <span class="text-secondary">Loading results</span>
+                    </Inline>
+                    <Stack gap="sm">
+                        <Skeleton width="45%" />
+                        <Skeleton />
+                        <Skeleton width="75%" />
+                    </Stack>
+                </Stack>
+            </div>
+        </div>
+    </Card>
+
+    <Card id="segmented-controls">
+        <h2 class="card-title">Segmented controls</h2>
+        <Stack gap="sm">
+            <Inline>
+                <SegmentedControl id="example-density" name="density" label="Display density" :options="$this->densityOptions" :value="$this->density" change="selectDensity()" />
+            </Inline>
+            <div role="status" class="text-secondary">Display density: {{ ucfirst($this->density) }}</div>
+        </Stack>
+    </Card>
+
+    <Card id="steps">
+        <h2 class="card-title">Steps</h2>
+        <Stack gap="md">
+            <Steps :items="$this->steps" :active="$this->currentStep" numbers label="Publishing progress" />
+            <Inline gap="sm">
+                <Button :disabled="$this->currentStep === 1" atom:action="changeStep({{ $this->currentStep - 1 }})">Previous step</Button>
+                <Button variant="primary" :disabled="$this->currentStep === count($this->steps)" atom:action="changeStep({{ $this->currentStep + 1 }})">Next step</Button>
+            </Inline>
+        </Stack>
+    </Card>
+
+    <Card id="tooltips">
+        <h2 class="card-title">Tooltips</h2>
+        <Inline gap="sm">
+            <Tooltip id="tooltip-top" text="Tooltip on top"><Button aria-describedby="tooltip-top">Top</Button></Tooltip>
+            <Tooltip id="tooltip-right" placement="right" text="Tooltip on the right"><Button aria-describedby="tooltip-right">Right</Button></Tooltip>
+            <Tooltip id="tooltip-bottom" placement="bottom" text="Tooltip below"><Button aria-describedby="tooltip-bottom">Bottom</Button></Tooltip>
+            <Tooltip id="tooltip-left" placement="left" text="Tooltip on the left"><Button aria-describedby="tooltip-left">Left</Button></Tooltip>
+        </Inline>
+    </Card>
+
+    <Card id="accordions">
+        <h2 class="card-title">Accordions</h2>
+        <Accordion id="example-accordion">
+            <AccordionItem title="Report contents" open>
+                The report includes revenue, conversion rates, and new subscriptions.
+            </AccordionItem>
+            <AccordionItem title="Sharing">
+                Share the report with your workspace or export a copy.
+            </AccordionItem>
+            <AccordionItem title="Update frequency">
+                Metrics refresh every morning.
+            </AccordionItem>
+        </Accordion>
+    </Card>
+
+    <Card id="popovers">
+        <h2 class="card-title">Popovers</h2>
+        <Inline gap="sm">
+            <Popover id="popover-report" text="Report details" title="Reporting period">
+                <p class="mb-2">This report covers the last 30 days.</p>
+                <Button size="sm" popovertarget="popover-report" popovertargetaction="hide">Close details</Button>
+            </Popover>
+            <Popover id="popover-sharing" text="Sharing options" title="Workspace access" placement="top">
+                Workspace members can view this report.
+            </Popover>
+        </Inline>
+    </Card>
+
+    <Card id="dropdowns">
+        <h2 class="card-title">Dropdowns</h2>
+        <ReportDropdownExamples :days="$this->reportDays" :format="$this->exportFormat" />
+    </Card>
+
+    <Card id="ratings-and-sliders">
+        <h2 class="card-title">Ratings and sliders</h2>
+        <div class="row g-4">
+            <div class="col-12 col-lg-6">
+                <StarRating label="Report rating" name="exampleRating" change="updatePreviewControls()" />
+                <div class="text-secondary" role="status">{{ $this->exampleRating }} of 5 stars</div>
+            </div>
+            <div class="col-12 col-lg-6">
+                <RangeSlider label="Preview volume" name="exampleVolume" min="0" max="100" step="5" atom:change="updatePreviewControls()" />
+                <div class="text-secondary" role="status">Volume: {{ $this->exampleVolume }}%</div>
+            </div>
+        </div>
+    </Card>
+
+    <Card id="tags-and-ribbons">
+        <h2 class="card-title">Tags and ribbons</h2>
+        <Stack gap="md">
+            <div>
+                <h3 class="h4">Tags</h3>
+                <Inline gap="sm">
+                    <Tag variant="primary"><Icon icon="lucide:star" aria-hidden="true" /> Featured</Tag>
+                    <Tag variant="success">Published</Tag>
+                    <Tag variant="warning">Needs review</Tag>
+                </Inline>
+            </div>
+            <div>
+                <h3 class="h4">Ribbons</h3>
+                <div class="row g-3">
+                    <div class="col-12 col-sm-6">
+                        <Card class="h-100" body-class="pe-5">
+                            <Ribbon variant="success">New</Ribbon>
+                            <h4 class="mb-1">Report templates</h4>
+                            <p class="text-secondary mb-0">Start from a ready-made report.</p>
+                        </Card>
+                    </div>
+                    <div class="col-12 col-sm-6">
+                        <Card class="h-100" body-class="pe-5">
+                            <Ribbon variant="danger" top text="Sale" />
+                            <h4 class="mb-1">Team plan</h4>
+                            <p class="text-secondary mb-0">Save on annual billing.</p>
+                        </Card>
+                    </div>
+                </div>
+            </div>
+        </Stack>
+    </Card>
+
+    <Card id="flags-and-payments">
+        <h2 class="card-title">Flags and payment icons</h2>
+        <div class="row g-4">
+            <div class="col-12 col-lg-6">
+                <h3 class="h4">Flags</h3>
+                <Inline gap="sm">
+                    <Flag flag="us" label="United States" />
+                    <Flag flag="gb" label="United Kingdom" />
+                    <Flag flag="de" label="Germany" />
+                    <Flag flag="fr" label="France" />
+                    <Flag flag="ba" label="Bosnia and Herzegovina" />
+                    <Flag flag="pl" label="Poland" />
+                    <Flag flag="ca" label="Canada" />
+                </Inline>
+            </div>
+            <div class="col-12 col-lg-6">
+                <h3 class="h4">Payment icons</h3>
+                <Inline gap="sm">
+                    <PaymentIcon payment="visa" label="Visa" />
+                    <PaymentIcon payment="mastercard" label="Mastercard" />
+                    <PaymentIcon payment="americanexpress" label="American Express" />
+                    <PaymentIcon payment="paypal" label="PayPal" />
+                    <PaymentIcon payment="applepay" label="Apple Pay" />
+                    <PaymentIcon payment="google-pay" label="Google Pay" />
+                </Inline>
+            </div>
+        </div>
+    </Card>
+
+    <Card id="timeline">
+        <h2 class="card-title">Timeline</h2>
+        <Timeline label="Report history">
+            <TimelineItem title="Report published" description="The June report is available to workspace members." time="Jun 24, 09:00" datetime="2026-06-24T09:00:00+02:00" icon="lucide:check" variant="success" />
+            <TimelineItem title="Review completed" description="The review team approved the figures and notes." time="Jun 23, 15:20" datetime="2026-06-23T15:20:00+02:00" icon="lucide:clipboard-check" variant="primary" />
+            <TimelineItem title="Draft created" time="Jun 23, 10:15" datetime="2026-06-23T10:15:00+02:00" icon="lucide:file-text">
+                <div class="mt-2"><Badge appearance="soft" variant="secondary">June report</Badge></div>
+            </TimelineItem>
+        </Timeline>
+    </Card>
+
+    <Card id="modals">
+        <h2 class="card-title">Modals</h2>
+        <Inline gap="sm">
+            <Button atom:action="previewDialog.open()">Open basic modal</Button>
+            <Button variant="success" appearance="outline" atom:action="successDialog.open()">Open success modal</Button>
+        </Inline>
+    </Card>
+
+    <Card id="button-groups">
+        <h2 class="card-title">Button groups and toolbars</h2>
+        <div class="row g-4">
+            <div class="col-12 col-md-6 col-lg-4">
+                <h3 class="h4">Horizontal group</h3>
+                <ButtonGroup aria-label="Horizontal button group">
+                    <Button appearance="outline">Left</Button>
+                    <Button appearance="outline">Middle</Button>
+                    <Button appearance="outline">Right</Button>
+                </ButtonGroup>
+            </div>
+            <div class="col-12 col-md-6 col-lg-4">
+                <h3 class="h4">Button toolbar</h3>
+                <Toolbar appearance="plain" justify="start" gap="sm" role="toolbar" aria-label="Example button toolbar">
+                    <ButtonGroup aria-label="First button group">
+                        <Button appearance="outline">1</Button>
+                        <Button appearance="outline">2</Button>
+                        <Button appearance="outline">3</Button>
+                    </ButtonGroup>
+                    <ButtonGroup aria-label="Second button group">
+                        <Button appearance="outline">4</Button>
+                        <Button appearance="outline">5</Button>
+                    </ButtonGroup>
+                </Toolbar>
+            </div>
+            <div class="col-12 col-md-6 col-lg-4">
+                <h3 class="h4">Vertical group</h3>
+                <ButtonGroup orientation="vertical" aria-label="Vertical button group">
+                    <Button appearance="outline">Top</Button>
+                    <Button appearance="outline">Middle</Button>
+                    <Button appearance="outline">Bottom</Button>
+                </ButtonGroup>
+            </div>
+        </div>
+    </Card>
+
+    <Card id="collapse">
+        <h2 class="card-title">Collapse</h2>
+        <div class="row g-4">
+            <div class="col-12 col-lg-6">
+                <h3 class="h4">Single panel</h3>
+                <Stack gap="sm">
+                    <Inline><CollapseTrigger targets="collapse-report-details" text="Toggle report details" /></Inline>
+                    <Collapse id="collapse-report-details">
+                        <Card>Reports refresh every morning after the latest data is available.</Card>
+                    </Collapse>
+                </Stack>
+            </div>
+            <div class="col-12 col-lg-6">
+                <h3 class="h4">Multiple panels</h3>
+                <Stack gap="sm">
+                    <Inline gap="sm">
+                        <CollapseTrigger targets="collapse-data-sources" text="Toggle sources" />
+                        <CollapseTrigger targets="collapse-export-formats" text="Toggle formats" />
+                        <CollapseTrigger targets="collapse-data-sources collapse-export-formats" text="Toggle both" />
+                    </Inline>
+                    <Collapse id="collapse-data-sources">
+                        <Card>Data sources include orders and subscriptions.</Card>
+                    </Collapse>
+                    <Collapse id="collapse-export-formats">
+                        <Card>Reports are available as CSV and PDF.</Card>
+                    </Collapse>
+                </Stack>
+            </div>
+        </div>
+    </Card>
+    <Card id="carousels">
+        <h2 class="card-title">Carousel</h2>
+        <div class="row g-4">
+            <div class="col-12 col-lg-6">
+                <h3 class="h4">Previous and next controls</h3>
+                <Carousel :slides="$this->reportSlides" label="Report preview" :indicators="false" />
+            </div>
+            <div class="col-12 col-lg-6">
+                <h3 class="h4">Controls and slide indicators</h3>
+                <Carousel :slides="$this->reportSlides" label="Report sections" />
+            </div>
+        </div>
+    </Card>
+    <ListExamples />
+
+    <Card id="status-elements">
+        <h2 class="card-title">Status indicators</h2>
+        <Inline gap="md">
+            <span><StatusDot variant="success" /> Healthy</span>
+            <span><StatusDot variant="warning" /> Delayed</span>
+            <span><StatusDot variant="danger" /> Offline</span>
+            <span><StatusDot variant="info" animated /> Synchronizing</span>
+        </Inline>
+    </Card>
+
+    <Card id="icons">
+        <h2 class="card-title">Icons</h2>
+        <Stack gap="md">
+            <div>
+                <h3 class="h4">Common icons</h3>
+                <Inline gap="md">
+                    <Icon icon="lucide:house" role="img" aria-label="Home" />
+                    <Icon icon="lucide:user" role="img" aria-label="User" />
+                    <Icon icon="lucide:settings" role="img" aria-label="Settings" />
+                    <Icon icon="lucide:heart" role="img" aria-label="Heart" />
+                    <Icon icon="lucide:star" role="img" aria-label="Star" />
+                    <Icon icon="lucide:bell" role="img" aria-label="Bell" />
+                    <Icon icon="lucide:mail" role="img" aria-label="Mail" />
+                    <Icon icon="lucide:phone" role="img" aria-label="Phone" />
+                    <Icon icon="lucide:calendar" role="img" aria-label="Calendar" />
+                    <Icon icon="lucide:clock" role="img" aria-label="Clock" />
+                    <Icon icon="lucide:map-pin" role="img" aria-label="Location" />
+                    <Icon icon="lucide:camera" role="img" aria-label="Camera" />
+                    <Icon icon="lucide:plus" role="img" aria-label="Add" />
+                    <Icon icon="lucide:minus" role="img" aria-label="Remove" />
+                    <Icon icon="lucide:pencil" role="img" aria-label="Edit" />
+                    <Icon icon="lucide:trash" role="img" aria-label="Delete" />
+                    <Icon icon="lucide:download" role="img" aria-label="Download" />
+                    <Icon icon="lucide:upload" role="img" aria-label="Upload" />
+                    <Icon icon="lucide:search" role="img" aria-label="Search" />
+                    <Icon icon="lucide:list-filter" role="img" aria-label="Filter" />
+                    <Icon icon="lucide:refresh-cw" role="img" aria-label="Refresh" />
+                    <Icon icon="lucide:share-2" role="img" aria-label="Share" />
+                    <Icon icon="lucide:copy" role="img" aria-label="Copy" />
+                    <Icon icon="lucide:external-link" role="img" aria-label="External link" />
+                </Inline>
+            </div>
+            <div>
+                <h3 class="h4">Status icons</h3>
+                <Inline gap="md">
+                    <Icon icon="lucide:check" variant="primary" role="img" aria-label="Check" />
+                    <Icon icon="lucide:circle-check" variant="success" role="img" aria-label="Success" />
+                    <Icon icon="lucide:triangle-alert" variant="warning" role="img" aria-label="Warning" />
+                    <Icon icon="lucide:circle-alert" variant="danger" role="img" aria-label="Error" />
+                </Inline>
+            </div>
+        </Stack>
+    </Card>
+
+    <Card id="avatar-list">
+        <h2 class="card-title">Avatars</h2>
+        <div class="row g-4">
+            <div class="col-12 col-md-6">
+                <h3 class="h4">Sizes</h3>
+                <AvatarList aria-label="Avatar sizes">
+                    <Avatar name="Jordan Diaz" size="sm" />
+                    <Avatar name="Jamie Chen" />
+                    <Avatar name="Blair Jones" size="lg" />
+                    <Avatar name="Alex Morgan" size="xl" />
+                </AvatarList>
+            </div>
+            <div class="col-12 col-md-6">
+                <h3 class="h4">Shapes and colors</h3>
+                <AvatarList aria-label="Avatar shapes and colors">
+                    <Avatar name="Riley Davis" shape="square" />
+                    <Avatar name="Priya Rao" class="bg-primary-lt" />
+                    <Avatar name="Sam Chen" class="bg-success-lt" />
+                </AvatarList>
+            </div>
+            <div class="col-12 col-md-6">
+                <h3 class="h4">Icons and status</h3>
+                <AvatarList aria-label="Icon and status avatars">
+                    <Avatar name="Guest"><Icon icon="lucide:user" aria-hidden="true" /></Avatar>
+                    <Avatar name="Favorite" class="bg-warning-lt"><Icon icon="lucide:star" aria-hidden="true" /></Avatar>
+                    <Avatar name="Sasha Torres, online" class="overflow-visible">
+                        <span>ST</span>
+                        <span class="badge bg-success" aria-hidden="true"></span>
+                    </Avatar>
+                </AvatarList>
+            </div>
+            <div class="col-12 col-md-6">
+                <h3 class="h4">Stacked contributors</h3>
+                <AvatarList stacked aria-label="Report contributors">
+                    <Avatar name="Sam Rivera" src="/activity-avatars/001m.jpg" />
+                    <Avatar name="Jamie Chen" src="/activity-avatars/001f.jpg" />
+                    <Avatar name="Alex Morgan" />
+                </AvatarList>
+            </div>
+        </div>
+    </Card>
+
+    <Card id="empty-state">
+        <h2 class="card-title">Empty state</h2>
+        <EmptyState title="No reports yet" description="Choose a format to preview your first report.">
+            <EmptyState.Illustration><Icon icon="lucide:inbox" class="text-secondary" aria-hidden="true" /></EmptyState.Illustration>
+            <EmptyState.Actions>
+                <Button href="#collapse" variant="primary">Explore report formats</Button>
+            </EmptyState.Actions>
+        </EmptyState>
+    </Card>
+
+    <Card id="enhanced-forms">
+        <h2 class="card-title">Enhanced forms</h2>
+        <div class="row g-3">
+            <div class="col-12 col-md-6">
+                <TextField name="report-search" label="Search reports" type="search" icon="lucide:search" iconStart placeholder="Search reports" />
+            </div>
+            <div class="col-12 col-md-6">
+                <TextField name="report-preview" label="Report preview" placeholder="Loading report" loading readonly />
+            </div>
+        </div>
+    </Card>
+
+    <Card id="tables" title="Table">
+        <ReportContributorsTable />
+    </Card>
+
+    <Card id="content-elements">
+        <h2 class="card-title">Content elements</h2>
+        <div class="row g-4">
+            <div class="col-12 col-md-6">
+                <h3 class="h4">Blockquote</h3>
+                <Blockquote>
+                    <p class="mb-0">Keep each report focused on a decision the reader can make.</p>
+                </Blockquote>
+            </div>
+            <div class="col-12 col-md-6">
+                <h3 class="h4">Blockquote with attribution</h3>
+                <Blockquote attribution="Sam Rivera" source="Reporting Guide">
+                    <p class="mb-0">Include the date range so readers can compare reports over time.</p>
+                </Blockquote>
+            </div>
+        </div>
+        <div class="mt-4">
+            <h3 class="h4">Inline elements</h3>
+            <p class="mb-0">Open <code>weekly-sales.csv</code>, review the <mark>revenue total</mark>, and press <kbd>Ctrl</kbd> + <kbd>S</kbd> to save your changes.</p>
+        </div>
+    </Card>
+    <section id="composition" aria-labelledby="composition-heading">
+        <h2 id="composition-heading" class="h3">Composition</h2>
+        <Stack gap="sm">
+            <ComponentExample :showSource="false" title="TemplateFragment" description="ComponentExample renders a TemplateFragment as a live preview.">
+                <Panel title="Preview">
+                    <p>This panel is rendered from a TemplateFragment.</p>
+                </Panel>
+            </ComponentExample>
+            <ComponentExample :showSource="false" title="Details" description="Details uses native disclosure behavior and works without JavaScript.">
+                <Stack gap="sm">
+                    <Details summary="What does Atom render?" open>
+                        <p>Atom renders server-side HTML and hydrates only the interactions an application needs.</p>
+                    </Details>
+                    <Details summary="Can I customize this component?">
+                        <p>Yes. Pass classes or attributes, or replace the framework component registration.</p>
+                    </Details>
+                </Stack>
+            </ComponentExample>
+        </Stack>
+    </section>
+</Stack>
+
+<Toast>
+    <Toast.Actions>
+        <Button size="sm" variant="ghost" atom:action="clearFlash()">Dismiss</Button>
+    </Toast.Actions>
+</Toast>
+
+<ReportModalExamples :previewDialog="$this->previewDialog" :successDialog="$this->successDialog" />

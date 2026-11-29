@@ -1,0 +1,61 @@
+<ShowcasePageHeader title="Prose" description="Style long-form content with consistent typography, spacing, and tables." />
+
+<div class="row justify-content-center">
+    <div class="col-12 col-xl-10">
+        <Card class="card-lg">
+            <Prose>
+                <h2>Writing a weekly report</h2>
+                <p class="lead">A weekly report should help readers understand what changed and decide what to do next.</p>
+                <p>Start with the <strong>most important change</strong>. Add <em>context</em> for readers who missed the previous report, and highlight <mark>figures that need a follow-up</mark>. Use the <a href="#report-formats">format guide</a> when it’s time to share.</p>
+                <blockquote>
+                    <p>Give each number enough context to explain why it matters.</p>
+                </blockquote>
+
+                <h3>Build the report</h3>
+                <ol>
+                    <li>Choose a date range and confirm the reporting time zone.</li>
+                    <li>Group the key metrics by topic.
+                        <ul>
+                            <li>Sales and subscriptions</li>
+                            <li>Visitors and traffic sources</li>
+                        </ul>
+                    </li>
+                    <li>Check the summary before exporting.</li>
+                </ol>
+
+                <h3>Terms to know</h3>
+                <dl>
+                    <dt>Reporting period</dt>
+                    <dd>The dates included in the report.</dd>
+                    <dt>Conversion rate</dt>
+                    <dd>The share of visitors who complete the action being measured.</dd>
+                </dl>
+
+                <h3>Save the report</h3>
+                <p>Save draft files as <code>weekly-report.md</code>. Use <Kbd>Ctrl</Kbd> + <Kbd>S</Kbd> to save changes as you work.</p>
+                <pre><code>Period: November 16–22, 2026
+Owner: Reporting team
+Status: Ready for review</code></pre>
+
+                <hr>
+
+                <h3 id="report-formats">Report formats</h3>
+                <table>
+                    <thead>
+                        <tr><th scope="col">Format</th><th scope="col">Best for</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><td>PDF</td><td>Sharing a fixed snapshot</td></tr>
+                        <tr><td>CSV</td><td>Exploring the data in a spreadsheet</td></tr>
+                        <tr><td>Markdown</td><td>Keeping an editable draft</td></tr>
+                    </tbody>
+                </table>
+
+                <figure>
+                    <img src="/mockup-dashboard.jpg" alt="Atom dashboard with sales and traffic metrics">
+                    <figcaption>The dashboard provides context for changes in sales and traffic.</figcaption>
+                </figure>
+            </Prose>
+        </Card>
+    </div>
+</div>

@@ -1,0 +1,30 @@
+<ShowcasePageHeader title="Segmented Control" description="Choose one option from a small set of visible choices." />
+
+<div class="row row-cards">
+    <div class="col-12 col-md-6">
+        <Card title="Horizontal" class="h-100">
+            <Inline>
+                <SegmentedControl id="density-basic" name="density-basic" label="Display density" :options="$this->density" value="comfortable" />
+            </Inline>
+        </Card>
+    </div>
+    <div class="col-12 col-md-6">
+        <Card title="Vertical" class="h-100">
+            <Inline>
+                <SegmentedControl id="density-vertical" name="density-vertical" label="Print density" :options="$this->density" value="compact" vertical />
+            </Inline>
+        </Card>
+    </div>
+    <div class="col-12 col-md-6">
+        <Card title="With a disabled option" class="h-100">
+            <Inline>
+                <SegmentedControl id="format-disabled" name="format-disabled" label="Export format" :options="$this->formats" value="pdf" />
+            </Inline>
+        </Card>
+    </div>
+    <div class="col-12 col-md-6">
+        <Card title="Full width" class="h-100">
+            <SegmentedControl id="format-full" name="format-full" label="Preview format" :options="$this->formats" value="csv" class="w-100" />
+        </Card>
+    </div>
+</div>

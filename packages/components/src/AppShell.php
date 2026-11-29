@@ -37,10 +37,10 @@ final class AppShell implements ComponentInterface
         }
 
         $main .= Html::tag("main", ["class" => "atom-app-shell__main"], $this->content?->render() ?? "");
-        $content .= Html::tag("div", ["class" => "atom-app-shell__content"], $main);
+        $content .= Html::tag("div", ["class" => "atom-app-shell__content page-wrapper"], $main);
 
         return Html::tag("div", Html::mergeAttributes([
-            "class" => Html::classes("atom-app-shell", $this->class),
+            "class" => Html::classes("atom-app-shell card", $this->class),
         ], $this->attributes->all()), $content);
     }
 
@@ -50,6 +50,6 @@ final class AppShell implements ComponentInterface
             return $this->header->render();
         }
 
-        return Html::tag("h1", ["class" => "atom-app-shell__title"], Html::escape($this->title));
+        return Html::tag("h1", ["class" => "page-title"], Html::escape($this->title));
     }
 }

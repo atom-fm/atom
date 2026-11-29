@@ -10,5 +10,5 @@ use Showcase\Pages\AppPage;
 #[PageRoute("/components/alerts", name: "showcase.components.alerts")]
 final class AlertsPage extends AppPage
 {
-    public string $title = "Alerts - Atom Showcase";
+    public string $title = "Alerts - Atom Components";
 }

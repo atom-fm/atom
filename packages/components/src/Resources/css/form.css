@@ -67,8 +67,8 @@
     line-height: 1.25;
 }
 
-.atom-field:has(> :is(.atom-input, .atom-textarea, .atom-select, .atom-file-input):required) > .atom-field-label::after,
-.atom-field:has(> .atom-input-group :is(.atom-input, .atom-file-input):required) > .atom-field-label::after {
+.atom-field:has(> :is(.atom-input, .atom-textarea, .atom-select, .atom-file-input):required) > :is(.atom-field-label, .form-label)::after,
+.atom-field:has(> .atom-input-group :is(.atom-input, .atom-file-input):required) > :is(.atom-field-label, .form-label)::after {
     content: " *";
     color: var(--atom-color-danger);
 }
@@ -590,4 +590,58 @@
 .atom-validation-summary ul {
     margin: 0;
     padding-left: 18px;
+}
+
+.input-group > .atom-password-reveal {
+    display: none;
+}
+
+.atom-components-enhanced .input-group > .atom-password-reveal {
+    display: inline-flex;
+}
+
+label:has(> :is(.form-control, .form-select):required) > .form-label::after,
+.atom-password-field:has(input:required) > .form-label::after {
+    content: " *";
+    color: var(--tblr-danger);
+}
+
+.atom-star-rating__options label {
+    padding-inline: 0.25rem;
+    color: var(--tblr-secondary-color);
+    font-size: var(--atom-star-rating-size, 1.5rem);
+    line-height: 1.5;
+    cursor: pointer;
+}
+
+.atom-star-rating-sm {
+    --atom-star-rating-size: 1.125rem;
+}
+
+.atom-star-rating-lg {
+    --atom-star-rating-size: 2rem;
+}
+
+.atom-star-rating__options label:has(~ input:checked),
+.atom-star-rating__options input:checked + label {
+    color: var(--atom-star-rating-color, var(--tblr-yellow));
+}
+
+.atom-star-rating__options:has(input:not(:disabled) + label:hover) label {
+    color: var(--tblr-secondary-color);
+}
+
+.atom-star-rating__options:has(label:hover) label:has(~ input:not(:disabled) + label:hover),
+.atom-star-rating__options:has(label:hover) input:not(:disabled) + label:hover {
+    color: var(--atom-star-rating-color, var(--tblr-yellow));
+}
+
+.atom-star-rating__options input:focus-visible + label {
+    outline: 2px solid var(--tblr-primary);
+    border-radius: var(--tblr-border-radius);
+}
+
+.atom-star-rating__options input:disabled + label {
+    opacity: 0.6;
+    cursor: not-allowed;
 }

@@ -105,3 +105,15 @@
     background: var(--atom-badge-bg);
     color: var(--atom-badge-solid-fg);
 }
+
+.badge.atom-badge-xs {
+    --tblr-badge-font-size: 0.625rem;
+    --tblr-badge-padding-x: 0.25rem;
+    --tblr-badge-padding-y: 0.0625rem;
+}
+
+.badge.atom-badge-xl {
+    --tblr-badge-font-size: 1.125rem;
+    --tblr-badge-padding-x: 0.625rem;
+    --tblr-badge-padding-y: 0.3125rem;
+}

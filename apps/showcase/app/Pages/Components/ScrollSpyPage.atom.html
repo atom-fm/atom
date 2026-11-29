@@ -1,0 +1,14 @@
+<ShowcasePageHeader title="Scroll Spy" description="Highlight the current section as readers scroll through a document." />
+
+<Card title="Report guide">
+    <ScrollSpy :sections="$this->sections" label="Report guide sections" bodyClass="border rounded p-3">
+        <div class="prose" style="height: 16rem">
+            @foreach($this->sections as $section)
+                <section :id="$section['id']" style="min-height: 9rem">
+                    <h2>{{ $section['label'] }}</h2>
+                    <p>{{ $section['description'] }}</p>
+                </section>
+            @endforeach
+        </div>
+    </ScrollSpy>
+</Card>

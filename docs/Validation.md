@@ -204,6 +204,3 @@ When a DTO action calls `Validator::for()->validate($input)`, `messages()` retur
 Page forms use the same attribute on their model properties. Call `$this->validate()` in the form action before saving. A field named `address[postalCode]` displays the error for `address.postalCode`.
 
 Each level of nesting requires its own `#[ValidateNested]`. A null or uninitialized nested property is skipped. Add `#[Required]` to that property if an object must be present.
-
-The Showcase order form at `/examples/order-form` demonstrates errors at `address.postalCode` and `address.unit.number`. After saving an order, the update form submits only `address[unit][number]` and keeps the other fields from the saved order.
-

@@ -1,0 +1,16 @@
+<Table :class="$this->tableClass" :aria-label="$this->label" :items="$this->members" as="member">
+    <Column label="Name" field="name">
+        @if($this->avatars)
+            <Inline gap="sm" align="center">
+                <Avatar :src="$member['avatar']" :name="$member['name']" size="sm" aria-hidden="true" />
+                <span>{{ $member['name'] }}</span>
+            </Inline>
+        @else
+            {{ $member['name'] }}
+        @endif
+    </Column>
+    <Column label="Email" field="email" />
+    <Column label="Status" field="status">
+        <Badge :text="$member['status']" :variant="$member['variant']" />
+    </Column>
+</Table>

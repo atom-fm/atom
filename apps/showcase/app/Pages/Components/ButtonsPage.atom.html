@@ -1,9 +1,9 @@
-<ShowcasePageHeader title="Buttons" description="Buttons can render as native buttons or anchors, with variants kept as styling data." badge="Framework component" />
+<ShowcasePageHeader title="Buttons" description="Buttons can render as native buttons or anchors, with Tabler styles." badge="Framework component" />
 
 <Stack gap="md">
-    <ComponentExample title="Variants" description="Button variants are exposed as data attributes so styling can stay in CSS.">
+    <ComponentExample title="Variants" description="Choose a variant to indicate the purpose of an action.">
         <Inline gap="sm">
-            <Button>Neutral</Button>
+            <Button>Default</Button>
             <Button variant="primary">Primary</Button>
             <Button variant="secondary">Secondary</Button>
             <Button variant="ghost">Ghost</Button>
@@ -71,4 +71,26 @@
             </FormActions>
         </Form>
     </ComponentExample>
+    <Card title="Theme colors and appearances">
+        <Stack gap="md">
+            @foreach(['Solid' => '', 'Outline' => 'outline', 'Ghost' => 'ghost'] as $title => $appearance)
+                <div>
+                    <h3 class="h4">{{ $title }}</h3>
+                    <Inline gap="sm">
+                        @foreach(['primary', 'secondary', 'success', 'info', 'warning', 'danger', 'light', 'dark'] as $variant)
+                            <Button :variant="$variant" :appearance="$appearance">{{ ucfirst($variant) }}</Button>
+                        @endforeach
+                    </Inline>
+                </div>
+            @endforeach
+        </Stack>
+    </Card>
+
+    <Card title="Extended colors">
+        <Inline gap="sm">
+            @foreach(['blue', 'azure', 'indigo', 'purple', 'pink', 'red', 'orange', 'yellow', 'lime', 'green', 'teal', 'cyan'] as $variant)
+                <Button :variant="$variant" shape="pill">{{ ucfirst($variant) }}</Button>
+            @endforeach
+        </Inline>
+    </Card>
 </Stack>

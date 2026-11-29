@@ -42,7 +42,17 @@ final class Button implements ComponentInterface
         $attributes = Html::mergeAttributes([
             "href" => $tag === "a" && !$disabled ? $this->href : null,
             "type" => $tag === "button" ? $this->type : null,
-            "class" => Html::classes("atom-button", $this->class),
+            "class" => Html::classes("btn", $this->variantClass(), match ($this->size) {
+                "sm" => "btn-sm",
+                "lg" => "btn-lg",
+                default => "",
+            }, match ($this->shape) {
+                "square" => "btn-icon btn-square",
+                "rounded" => "btn-icon",
+                "circle" => "btn-icon rounded-circle",
+                "pill" => "btn-pill",
+                default => "",
+            }, ["disabled" => $tag === "a" && $disabled], $this->class),
             "data-variant" => $this->variant,
             "data-appearance" => $this->appearance,
             "data-size" => $this->size,
@@ -55,6 +65,27 @@ final class Button implements ComponentInterface
         ], $this->attributes->all());
 
         return Html::tag($tag, $attributes, $this->content());
+    }
+
+    private function variantClass(): string
+    {
+        $variant = match ($this->variant) {
+            "primary", "secondary", "success", "danger", "warning", "info", "light", "dark",
+            "blue", "azure", "indigo", "purple", "pink", "red", "orange", "yellow", "lime", "green", "teal", "cyan" => $this->variant,
+            default => "secondary",
+        };
+
+        return match ($this->variant) {
+            "link" => "btn-link",
+            "link-danger" => "btn-link link-danger",
+            "ghost" => "btn-ghost-secondary",
+            default => match ($this->appearance) {
+                "outline" => "btn-outline-" . $variant,
+                "ghost" => "btn-ghost-" . $variant,
+                "soft" => "btn-ghost-" . $variant . " atom-button-soft",
+                default => in_array($this->variant, ["", "default"], true) ? "" : "btn-" . $variant,
+            },
+        };
     }
 
     private function content(): string

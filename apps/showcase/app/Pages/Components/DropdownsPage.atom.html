@@ -1,0 +1,45 @@
+<ShowcasePageHeader title="Dropdowns" description="Group actions, links, and selections in a menu that opens on demand." />
+
+<div class="row row-cards">
+    <div class="col-12 col-md-6" id="report-selectors">
+        <Card title="Report selectors" class="h-100">
+            <ReportDropdownExamples :days="$this->reportDays" :format="$this->exportFormat" />
+        </Card>
+    </div>
+    <div class="col-12 col-md-6">
+        <Card title="Headers and dividers" class="h-100">
+            <Dropdown id="report-sections-menu" text="Report sections">
+                <div class="dropdown-header">Report settings</div>
+                <a class="dropdown-item" href="#report-selectors">Period and export format</a>
+                <div class="dropdown-divider"></div>
+                <button type="button" class="dropdown-item disabled" disabled>Schedule delivery</button>
+            </Dropdown>
+        </Card>
+    </div>
+    <div class="col-12 col-md-6" id="report-status">
+        <Card title="Icons and badges" class="h-100">
+            <Dropdown id="report-status-items" text="Report status">
+                <a class="dropdown-item" href="#published-report">
+                    <Icon class="dropdown-item-icon" icon="lucide:circle-check" aria-hidden="true" />
+                    Published <Badge appearance="soft" variant="success" class="ms-auto">6</Badge>
+                </a>
+                <a class="dropdown-item" href="#draft-report">
+                    <Icon class="dropdown-item-icon" icon="lucide:file-text" aria-hidden="true" />
+                    Draft <Badge appearance="soft" variant="warning" class="ms-auto">2</Badge>
+                </a>
+            </Dropdown>
+            <ul class="list-unstyled mb-0 mt-3">
+                <li id="published-report">Published reports are ready to share.</li>
+                <li id="draft-report">Drafts can still be edited.</li>
+            </ul>
+        </Card>
+    </div>
+    <div class="col-12 col-md-6">
+        <Card title="Dark menu" class="h-100">
+            <Dropdown id="report-shortcuts-menu" text="Report shortcuts" menuClass="dropdown-menu-dark">
+                <a class="dropdown-item" href="#report-selectors">Report selectors</a>
+                <a class="dropdown-item" href="#report-status">Report status</a>
+            </Dropdown>
+        </Card>
+    </div>
+</div>

@@ -1,0 +1,23 @@
+<ShowcasePageHeader title="Social Icons" description="Pair recognizable brand icons with readable labels." />
+
+<Stack gap="md">
+    <Card title="Brand icons">
+        <ul class="list-icon list-icon-inline mb-0" role="list">
+            @foreach($this->brands as $brand)
+                <li><Icon :icon="'fa-brands fa-' . $brand['icon']" aria-hidden="true" /> <span>{{ $brand['name'] }}</span></li>
+            @endforeach
+        </ul>
+    </Card>
+    <Card title="Brand colors">
+        <Inline gap="md">
+            @foreach($this->brands as $brand)
+                <span class="d-inline-flex flex-column align-items-center gap-1">
+                    <Avatar shape="square" :class="'bg-' . $brand['color'] . ' text-' . $brand['color'] . '-fg'" aria-hidden="true">
+                        <Icon :icon="'fa-brands fa-' . $brand['icon']" aria-hidden="true" />
+                    </Avatar>
+                    <span class="small">{{ $brand['name'] }}</span>
+                </span>
+            @endforeach
+        </Inline>
+    </Card>
+</Stack>

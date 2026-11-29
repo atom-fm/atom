@@ -19,7 +19,7 @@ final class RadioField extends FieldEntry
     {
         $legend = $this->label === ""
             ? ""
-            : Html::tag("legend", ["class" => "atom-field-label"], Html::escape($this->label));
+            : Html::tag("legend", ["class" => "form-label"], Html::escape($this->label));
 
         $content = $legend;
         $content .= Html::tag("div", [
@@ -29,7 +29,7 @@ final class RadioField extends FieldEntry
         $content .= $this->help() . $this->error();
 
         return Html::tag("fieldset", [
-            "class" => "atom-field atom-radio-field",
+            "class" => "d-block",
             "aria-describedby" => $this->describedBy(),
         ], $content);
     }
@@ -46,8 +46,8 @@ final class RadioField extends FieldEntry
         $index = 0;
 
         foreach ($this->options as $key => $option) {
-            $value = $this->optionPart($option, $this->optionValue, $key);
-            $text = $this->optionPart($option, $this->optionText, $value);
+            $value = FieldOption::part($option, $this->optionValue, $key);
+            $text = FieldOption::part($option, $this->optionText, $value);
             $id = $this->fieldId() . "-" . $index++;
 
             $input = Html::voidTag("input", Html::mergeAttributes([
@@ -56,35 +56,17 @@ final class RadioField extends FieldEntry
                 "name" => $this->name,
                 "value" => $value,
                 "checked" => (string) $value === $selected,
-                "class" => Html::classes("atom-radio", $this->fieldClass()),
-                "aria-invalid" => $this->hasError() ? "true" : null,
-                "aria-describedby" => $this->describedBy(),
+                "class" => Html::classes("form-check-input", $this->fieldClass()),
+                ...$this->validationAttributes(),
             ], $this->attributes->all()));
 
             $html .= Html::tag("label", [
-                "class" => "atom-radio-option",
+                "class" => "form-check",
                 "for" => $id,
-            ], $input . Html::tag("span", [], Html::escape($text)));
+            ], $input . Html::tag("span", ["class" => "form-check-label"], Html::escape($text)));
         }
 
         return $html;
-    }
-
-    private function optionPart(mixed $option, string $name, mixed $fallback): mixed
-    {
-        if (is_array($option) && array_key_exists($name, $option)) {
-            return $option[$name];
-        }
-
-        if (is_object($option) && isset($option->{$name})) {
-            return $option->{$name};
-        }
-
-        if (is_scalar($option) || $option === null) {
-            return $option;
-        }
-
-        return $fallback;
     }
 
     protected function fieldValue(): string

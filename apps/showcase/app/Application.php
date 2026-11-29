@@ -13,9 +13,16 @@ use Atom\Integration\View\ComponentModule;
 use Atom\Modules\DevReload\DevReloadModule;
 use Atom\Page\PageRegistry;
 use Atom\View\Component\ComponentRegistry;
+use Showcase\Components\AuthenticationPreview;
 use Showcase\Components\ComponentExample;
+use Showcase\Components\ErrorPreview;
+use Showcase\Components\ListExamples;
+use Showcase\Components\ReportContributorsTable;
+use Showcase\Components\ReportDropdownExamples;
+use Showcase\Components\ReportModalExamples;
 use Showcase\Components\ShowcasePageHeader;
 use Showcase\Components\SupportWorkspace;
+use Showcase\Components\TypographyExamples;
 
 final class Application extends \Atom\Application
 {
@@ -56,8 +63,15 @@ final class Application extends \Atom\Application
 
     protected function components(ComponentRegistry $components): void
     {
+        $components->register("AuthenticationPreview", AuthenticationPreview::class);
         $components->register("ComponentExample", ComponentExample::class);
+        $components->register("ErrorPreview", ErrorPreview::class);
+        $components->register("ListExamples", ListExamples::class);
+        $components->register("ReportContributorsTable", ReportContributorsTable::class);
+        $components->register("ReportDropdownExamples", ReportDropdownExamples::class);
+        $components->register("ReportModalExamples", ReportModalExamples::class);
         $components->register("ShowcasePageHeader", ShowcasePageHeader::class);
         $components->register("SupportWorkspace", SupportWorkspace::class);
+        $components->register("TypographyExamples", TypographyExamples::class);
     }
 }

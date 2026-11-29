@@ -27,7 +27,7 @@ final class SupportTicketPage extends AppPage
             }
 
             $this->ticket = $ticket;
-            $this->title = "Ticket #" . $id . " - Atom Showcase";
+            $this->title = "Ticket #" . $id . " - Atom Components";
             $this->statusVariant = Tickets::variant($ticket["status"]);
             $this->backUrl = Tickets::url(
                 $request->query()->string("query", ""),

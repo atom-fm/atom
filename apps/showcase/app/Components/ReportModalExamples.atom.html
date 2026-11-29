@@ -1,0 +1,21 @@
+<Dialog :model="$this->previewDialog" title="Report preview" closable closeAction="previewDialog.close()">
+    <p class="mb-0">Confirm that the report is ready to share.</p>
+    <Dialog.Actions>
+        <Button variant="ghost" atom:action="previewDialog.close()">Cancel</Button>
+        <Button variant="primary" atom:action="confirmPreview()">Confirm</Button>
+    </Dialog.Actions>
+</Dialog>
+
+<Dialog :model="$this->successDialog" size="sm" label="Success">
+    <div class="text-center py-3">
+        <Icon icon="lucide:circle-check" variant="success" class="fs-1 mb-2" aria-hidden="true" />
+        <h2 class="h3">Success!</h2>
+        <p class="text-secondary mb-0">The report is ready to share.</p>
+    </div>
+    <Dialog.Actions>
+        <div class="d-flex flex-wrap gap-2 w-100">
+            <Button class="flex-fill" atom:action="successDialog.close()">Cancel</Button>
+            <Button class="flex-fill" variant="success" atom:action="successDialog.close()">OK</Button>
+        </div>
+    </Dialog.Actions>
+</Dialog>

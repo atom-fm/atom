@@ -31,7 +31,7 @@ final class FormCsrfTest extends TestCase
 
         $html = $form->render();
 
-        $this->assertStringContainsString('<form method="post" atom:submit="save" class="atom-form">', $html);
+        $this->assertStringContainsString('<form method="post" atom:submit="save" class="atom-form d-grid gap-3">', $html);
         $this->assertStringContainsString(
             '<input type="hidden" name="_token" value="' . $tokens->token() . '">',
             $html

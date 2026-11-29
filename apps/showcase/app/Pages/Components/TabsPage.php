@@ -13,7 +13,7 @@ use Showcase\Pages\AppPage;
 #[PageRoute("/components/tabs", name: "showcase.components.tabs")]
 final class TabsPage extends AppPage
 {
-    public string $title = "Tabs - Atom Showcase";
+    public string $title = "Tabs - Atom Components";
 
     public string $tab = "overview";
 
@@ -26,11 +26,15 @@ final class TabsPage extends AppPage
     #[State]
     public TabsModel $badgeTabs;
 
+    #[State]
+    public TabsModel $reportTabs;
+
     public function __construct()
     {
         $this->localTabs = new TabsModel("preview");
         $this->iconTabs = new TabsModel("preview");
         $this->badgeTabs = new TabsModel("inbox");
+        $this->reportTabs = new TabsModel("summary");
     }
 
     public function get(Request $request): void

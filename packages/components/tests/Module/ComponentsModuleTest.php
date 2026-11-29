@@ -69,6 +69,7 @@ final class ComponentsModuleTest extends TestCase
         $this->assertSame(Skeleton::class, $components->get("Skeleton"));
         foreach ([
             "atom.css" => "text/css; charset=utf-8",
+            "tabler/tabler.min.css" => "text/css; charset=utf-8",
             "atom-controls.js" => "application/javascript; charset=utf-8",
         ] as $asset => $contentType) {
             $response = $app->handle(new Request("GET", "{$resourcePath}/{$asset}"));

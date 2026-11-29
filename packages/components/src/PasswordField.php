@@ -18,13 +18,13 @@ final class PasswordField extends FieldEntry
         $label = $this->label === ""
             ? ""
             : Html::tag("label", [
-                "class" => "atom-field-label",
+                "class" => "form-label",
                 "for" => $this->fieldId(),
             ], Html::escape($this->label));
 
         return Html::tag(
             "div",
-            ["class" => "atom-field"],
+            ["class" => "atom-password-field"],
             $label . $this->renderControl() . $this->help() . $this->error()
         );
     }
@@ -36,9 +36,8 @@ final class PasswordField extends FieldEntry
             "id" => $this->fieldId(),
             "name" => $this->name,
             "value" => $this->fieldValue(),
-            "class" => Html::classes("atom-input", $this->fieldClass()),
-            "aria-invalid" => $this->hasError() ? "true" : null,
-            "aria-describedby" => $this->describedBy(),
+            "class" => Html::classes("form-control", $this->fieldClass()),
+            ...$this->validationAttributes(),
             "data-atom-password-input" => $this->reveal ? true : null,
         ], $this->attributes->all()));
 
@@ -48,7 +47,7 @@ final class PasswordField extends FieldEntry
 
         $toggle = Html::tag("button", [
             "type" => "button",
-            "class" => "atom-password-toggle",
+            "class" => "btn btn-outline-secondary atom-password-reveal",
             "aria-controls" => $this->fieldId(),
             "aria-pressed" => "false",
             "aria-label" => $this->showLabel,
@@ -57,7 +56,7 @@ final class PasswordField extends FieldEntry
             "data-hide-label" => $this->hideLabel,
         ], Html::escape($this->showLabel));
 
-        return Html::tag("div", ["class" => "atom-input-group atom-password-field"], $input . $toggle);
+        return Html::tag("div", ["class" => "input-group"], $input . $toggle);
     }
 
     protected function fieldValue(): string

@@ -108,17 +108,17 @@
     vertical-align: middle;
 }
 
-.atom-table__cell a:not(.atom-button) {
+.atom-table__cell a:not(:is(.atom-button, .btn)) {
     color: var(--atom-color-text);
     font-weight: 650;
     line-height: 1.4;
 }
 
-.atom-table__cell a:not(.atom-button):hover {
+.atom-table__cell a:not(:is(.atom-button, .btn)):hover {
     color: var(--atom-color-primary-text);
 }
 
-.atom-table__cell a:not(.atom-button):focus-visible {
+.atom-table__cell a:not(:is(.atom-button, .btn)):focus-visible {
     outline: 2px solid var(--atom-color-primary);
     outline-offset: 3px;
     border-radius: 2px;
@@ -168,4 +168,14 @@
     padding: 18px 14px;
     color: var(--atom-color-muted);
     text-align: center;
+}
+
+.atom-table-wrap > .table tbody tr:focus-within {
+    --tblr-table-bg: var(--tblr-bg-surface-secondary);
+}
+
+.atom-table-wrap > .table a:not(.btn):focus-visible,
+.atom-table__sort:focus-visible {
+    outline: 2px solid var(--tblr-primary);
+    outline-offset: 2px;
 }

@@ -1,0 +1,12 @@
+<Inline gap="md" align="center">
+    <Dropdown id="report-period-menu" :text="'Last ' . $this->days . ' days'" :aria-label="'Report period, last ' . $this->days . ' days'">
+        @foreach([7, 30, 90] as $days)
+            <button type="button" :class="$this->days === $days ? 'dropdown-item active' : 'dropdown-item'" :aria-current="$this->days === $days ? 'true' : null" atom:action="selectReportDays({{ $days }})">Last {{ $days }} days</button>
+        @endforeach
+    </Dropdown>
+    <Dropdown id="report-format-menu" appearance="plain" :text="'Export format: ' . $this->format">
+        @foreach(['CSV', 'PDF'] as $format)
+            <button type="button" :class="$this->format === $format ? 'dropdown-item active' : 'dropdown-item'" :aria-current="$this->format === $format ? 'true' : null" atom:action="selectExportFormat('{{ $format }}')">{{ $format }}</button>
+        @endforeach
+    </Dropdown>
+</Inline>

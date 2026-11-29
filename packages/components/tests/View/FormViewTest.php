@@ -36,7 +36,7 @@ final class FormViewTest extends TestCase
         self::assertStringContainsString('name="_token"', $html);
         self::assertStringContainsString('name="_action" value="save"', $html);
         self::assertStringContainsString('atom:submit="save"', $html);
-        self::assertStringContainsString('class="atom-form editor"', $html);
+        self::assertStringContainsString('class="atom-form d-grid gap-3 editor"', $html);
         self::assertStringContainsString('data-editor="details"', $html);
         self::assertStringContainsString('href="/catalog"', $html);
         self::assertStringContainsString('<p>/catalog</p>', $html);

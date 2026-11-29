@@ -1,0 +1,29 @@
+<ShowcasePageHeader title="Nav Overflow" description="Move links that don’t fit into a More menu." />
+
+<Stack gap="md">
+    <Card id="navigation-examples" title="Pills">
+        <NavOverflow id="report-nav-more" label="Report navigation" :items="$this->items" />
+    </Card>
+    <div class="row row-cards">
+        <div class="col-12 col-lg-7">
+            <Card title="Tabs">
+                <NavOverflow id="report-tabs-more" label="Report tabs" appearance="tabs" :items="$this->items" />
+            </Card>
+        </div>
+        <div class="col-12 col-lg-5">
+            <Card title="Keep key links visible">
+                <NavOverflow id="report-pinned-more" label="Pinned report navigation" :items="$this->pinnedItems()" />
+            </Card>
+        </div>
+    </div>
+    <Card title="Report sections">
+        <dl class="mb-0">
+            <dt id="revenue">Revenue reports</dt><dd>Review sales and order volume.</dd>
+            <dt id="traffic">Traffic sources</dt><dd>See where visitors came from.</dd>
+            <dt id="subscriptions">Subscription activity</dt><dd>Track new subscriptions and renewals.</dd>
+            <dt id="exports">Scheduled exports</dt><dd>Review reports scheduled for delivery.</dd>
+            <dt id="settings">Workspace settings</dt><dd>Manage access to reports.</dd>
+            <dt id="archived">Archived reports</dt><dd>Archived reports are unavailable in this workspace.</dd>
+        </dl>
+    </Card>
+</Stack>

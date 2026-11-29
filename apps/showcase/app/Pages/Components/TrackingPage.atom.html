@@ -1,0 +1,21 @@
+<ShowcasePageHeader title="Tracking" description="Show service status over time. Hover or focus a block for details." />
+
+<div class="row row-cards">
+    <div class="col-12">
+        <Card title="Report service uptime">
+            <Stack gap="sm">
+                <Tracking id="report-uptime" label="Daily report service uptime" :entries="$this->uptime()" />
+                <div class="legend-list">
+                    <Legend text="Operational" color="success" />
+                    <Legend text="Degraded" color="warning" />
+                    <Legend text="Interrupted" color="danger" />
+                </div>
+            </Stack>
+        </Card>
+    </div>
+    <div class="col-12 col-md-6">
+        <Card title="Square blocks">
+            <Tracking id="report-uptime-squares" label="Uptime as square blocks" :entries="$this->uptime()" squares />
+        </Card>
+    </div>
+</div>

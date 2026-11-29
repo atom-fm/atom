@@ -105,16 +105,16 @@ final class ComponentViewTest extends TestCase
         );
 
         $this->assertStringContainsString(
-            '<link rel="stylesheet" href="/atom/components/resources/atom.css?v=12">',
+            '<link rel="stylesheet" href="/atom/components/resources/atom.css?v=43">',
             $html
         );
-        $this->assertStringContainsString('<script src="/atom/client/resources/atom.js?v=18"></script>', $html);
+        $this->assertStringContainsString('<script src="/atom/client/resources/atom.js?v=23"></script>', $html);
         $this->assertStringContainsString(
             '<script src="/atom/client/resources/morphdom.js?v=2.7.8"></script>',
             $html
         );
         $this->assertStringContainsString(
-            '<script src="/atom/client/resources/atom-morphdom.js?v=6"></script>',
+            '<script src="/atom/client/resources/atom-morphdom.js?v=7"></script>',
             $html
         );
     }
@@ -152,12 +152,12 @@ final class ComponentViewTest extends TestCase
         $registry->register("ValidationSummary", ValidationSummary::class);
 
         $html = (new ViewRenderer(components: $registry))->render(
-            (new ViewParser())->parse('<FieldError name="title" /><ValidationSummary />'),
+            (new ViewParser())->parse('<FieldError name="title" data-field="title" /><ValidationSummary data-context="validation" />'),
             ["page" => $page]
         );
 
-        $this->assertStringContainsString('<p id="title-error" class="atom-field-error">The field is required.</p>', $html);
-        $this->assertStringContainsString('<div class="atom-validation-summary"><ul><li>The field is required.</li></ul></div>', $html);
+        $this->assertStringContainsString('<p id="title-error" class="invalid-feedback d-block" data-field="title">The field is required.</p>', $html);
+        $this->assertStringContainsString('<div class="alert alert-danger mb-0" data-context="validation"><ul class="mb-0"><li>The field is required.</li></ul></div>', $html);
     }
 
     public function testComponentsValidationComponentsRenderNothingWithoutErrors(): void
@@ -189,7 +189,7 @@ final class ComponentViewTest extends TestCase
             ["page" => $page]
         );
 
-        $this->assertStringContainsString('<p class="atom-validation-summary__title">Fix this form</p>', $html);
+        $this->assertStringContainsString('<p class="alert-heading fw-semibold">Fix this form</p>', $html);
         $this->assertStringContainsString('<li>Title is required.</li>', $html);
         $this->assertStringNotContainsString('<li>Summary is required.</li>', $html);
 
@@ -218,11 +218,11 @@ final class ComponentViewTest extends TestCase
         );
 
         $this->assertStringContainsString(
-            '<input type="text" id="title" name="title" class="atom-input is-invalid" aria-invalid="true" aria-describedby="title-error" maxlength="120">',
+            '<input type="text" id="title" name="title" class="form-control is-invalid" aria-invalid="true" aria-describedby="title-error" maxlength="120">',
             $html
         );
         $this->assertStringContainsString(
-            '<textarea id="body" name="body" class="atom-textarea" rows="5">Hello &lt;Atom&gt;</textarea>',
+            '<textarea id="body" name="body" class="form-control" rows="5">Hello &lt;Atom&gt;</textarea>',
             $html
         );
     }
@@ -242,8 +242,8 @@ final class ComponentViewTest extends TestCase
             ["page" => $page]
         );
 
-        $this->assertStringContainsString('<input type="text" id="title" name="title" value="Atom" class="atom-input">', $html);
-        $this->assertStringContainsString('<textarea id="body" name="body" class="atom-textarea">Body</textarea>', $html);
+        $this->assertStringContainsString('<input type="text" id="title" name="title" value="Atom" class="form-control">', $html);
+        $this->assertStringContainsString('<textarea id="body" name="body" class="form-control">Body</textarea>', $html);
     }
 
     public function testComponentsButtonComponentRendersButtonAndLink(): void
@@ -268,34 +268,34 @@ final class ComponentViewTest extends TestCase
             )
         );
 
-        $this->assertStringContainsString('<button type="button" class="atom-button" data-variant="primary">Primary</button>', $html);
+        $this->assertStringContainsString('<button type="button" class="btn btn-primary" data-variant="primary">Primary</button>', $html);
         $this->assertStringContainsString(
-            '<button type="button" class="atom-button compact" data-variant="danger" atom:action="delete(12)">Delete</button>',
+            '<button type="button" class="btn btn-danger compact" data-variant="danger" atom:action="delete(12)">Delete</button>',
             $html
         );
-        $this->assertStringContainsString('<button type="button" class="atom-button" data-variant="success">Success</button>', $html);
-        $this->assertStringContainsString('<button type="button" class="atom-button" data-variant="warning">Warning</button>', $html);
-        $this->assertStringContainsString('<button type="button" class="atom-button" data-variant="info">Info</button>', $html);
-        $this->assertStringContainsString('<button type="button" class="atom-button" data-shape="square" aria-label="Edit">E</button>', $html);
+        $this->assertStringContainsString('<button type="button" class="btn btn-success" data-variant="success">Success</button>', $html);
+        $this->assertStringContainsString('<button type="button" class="btn btn-warning" data-variant="warning">Warning</button>', $html);
+        $this->assertStringContainsString('<button type="button" class="btn btn-info" data-variant="info">Info</button>', $html);
+        $this->assertStringContainsString('<button type="button" class="btn btn-icon btn-square" data-shape="square" aria-label="Edit">E</button>', $html);
         $this->assertStringContainsString(
-            '<button type="button" class="atom-button"><span class="atom-icon"><i class="fa-solid fa-plus" aria-hidden="true"></i></span>Next<span class="atom-icon"><i class="fa-solid fa-arrow-right" aria-hidden="true"></i></span></button>',
+            '<button type="button" class="btn"><span class="atom-icon icon"><i class="fa-solid fa-plus" aria-hidden="true"></i></span>Next<span class="atom-icon icon"><i class="fa-solid fa-arrow-right" aria-hidden="true"></i></span></button>',
             $html
         );
-        $this->assertStringContainsString('<button type="button" class="atom-button" disabled>Disabled</button>', $html);
+        $this->assertStringContainsString('<button type="button" class="btn" disabled>Disabled</button>', $html);
         $this->assertStringContainsString(
-            '<button type="button" class="atom-button" data-variant="primary" data-loading="true" disabled aria-busy="true"><span class="atom-button__spinner" aria-hidden="true"></span>Saving</button>',
-            $html
-        );
-        $this->assertStringContainsString(
-            '<a class="atom-button" aria-disabled="true" tabindex="-1" atom:navigate>Disabled link</a>',
+            '<button type="button" class="btn btn-primary" data-variant="primary" data-loading="true" disabled aria-busy="true"><span class="atom-button__spinner" aria-hidden="true"></span>Saving</button>',
             $html
         );
         $this->assertStringContainsString(
-            '<a href="/articles" class="atom-button" data-variant="ghost">Articles</a>',
+            '<a class="btn disabled" aria-disabled="true" tabindex="-1" atom:navigate>Disabled link</a>',
             $html
         );
         $this->assertStringContainsString(
-            '<button type="button" class="atom-button" data-variant="link-danger" atom:action="askDelete(12)">Delete link</button>',
+            '<a href="/articles" class="btn btn-ghost-secondary" data-variant="ghost">Articles</a>',
+            $html
+        );
+        $this->assertStringContainsString(
+            '<button type="button" class="btn btn-link link-danger" data-variant="link-danger" atom:action="askDelete(12)">Delete link</button>',
             $html
         );
     }
@@ -316,10 +316,10 @@ final class ComponentViewTest extends TestCase
             )
         );
 
-        $this->assertStringContainsString('<div class="atom-button-group" role="group" aria-label="View mode">', $html);
-        $this->assertStringContainsString('<button type="button" class="atom-button"><span class="atom-icon"><i class="fa-solid fa-list" aria-hidden="true"></i></span>List</button>', $html);
-        $this->assertStringContainsString('<button type="button" class="atom-button"><span class="atom-icon"><i class="fa-solid fa-table-cells" aria-hidden="true"></i></span>Table</button>', $html);
-        $this->assertStringContainsString('<div class="atom-button-group" data-orientation="vertical" role="group"><button type="button" class="atom-button">Top</button><button type="button" class="atom-button">Bottom</button></div>', $html);
+        $this->assertStringContainsString('<div class="btn-group" role="group" aria-label="View mode">', $html);
+        $this->assertStringContainsString('<button type="button" class="btn"><span class="atom-icon icon"><i class="fa-solid fa-list" aria-hidden="true"></i></span>List</button>', $html);
+        $this->assertStringContainsString('<button type="button" class="btn"><span class="atom-icon icon"><i class="fa-solid fa-table-cells" aria-hidden="true"></i></span>Table</button>', $html);
+        $this->assertStringContainsString('<div class="btn-group-vertical" role="group"><button type="button" class="btn">Top</button><button type="button" class="btn">Bottom</button></div>', $html);
     }
 
     public function testComponentsAlertComponentRendersEscapedContent(): void
@@ -332,7 +332,7 @@ final class ComponentViewTest extends TestCase
         );
 
         $this->assertStringContainsString(
-            '<div class="atom-alert" data-variant="danger" data-appearance="soft" role="status"><span class="atom-alert__icon"><span class="atom-icon" data-variant="danger"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>',
+            '<div class="alert alert-danger" data-variant="danger" data-appearance="soft" role="status"><span class="atom-alert__icon"><span class="atom-icon icon text-danger-emphasis" data-variant="danger"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>',
             $html
         );
         $this->assertStringContainsString(
@@ -356,13 +356,13 @@ final class ComponentViewTest extends TestCase
         );
 
         $this->assertStringContainsString(
-            '<div class="atom-alert" data-variant="success" data-appearance="outline" data-size="lg" role="status">',
+            '<div class="alert alert-success" data-variant="success" data-appearance="outline" data-size="lg" role="status">',
             $html
         );
-        $this->assertStringContainsString('<span class="atom-alert__icon"><span class="atom-icon" data-variant="success"><i class="fa-solid fa-check" aria-hidden="true"></i></span></span>', $html);
-        $this->assertStringContainsString('<strong class="atom-alert__title">Saved</strong>', $html);
+        $this->assertStringContainsString('<span class="atom-alert__icon"><span class="atom-icon icon text-success-emphasis" data-variant="success"><i class="fa-solid fa-check" aria-hidden="true"></i></span></span>', $html);
+        $this->assertStringContainsString('<strong class="atom-alert__title alert-heading">Saved</strong>', $html);
         $this->assertStringContainsString('<p class="atom-alert__description">Article was published.</p>', $html);
-        $this->assertStringContainsString('<div class="atom-alert__actions"><button type="button" class="atom-button" data-size="sm">Undo</button></div>', $html);
+        $this->assertStringContainsString('<div class="atom-alert__actions"><button type="button" class="btn btn-sm" data-size="sm">Undo</button></div>', $html);
     }
 
     public function testComponentsBadgeComponentRendersVariantAndContent(): void
@@ -371,15 +371,15 @@ final class ComponentViewTest extends TestCase
         $registry->register("Badge", Badge::class);
 
         $html = (new ViewRenderer(components: $registry))->render(
-            (new ViewParser())->parse('<Badge variant="danger" class="compact">Draft</Badge><Badge variant="success" appearance="soft">Live</Badge>')
+            (new ViewParser())->parse('<Badge variant="danger" class="compact" data-context="editorial">Draft</Badge><Badge variant="success" appearance="soft">Live</Badge>')
         );
 
         $this->assertStringContainsString(
-            '<span class="atom-badge compact" data-variant="danger">Draft</span>',
+            '<span class="badge bg-transparent text-danger-emphasis compact" data-context="editorial">Draft</span>',
             $html
         );
         $this->assertStringContainsString(
-            '<span class="atom-badge" data-variant="success" data-appearance="soft">Live</span>',
+            '<span class="badge bg-success-subtle text-success-emphasis">Live</span>',
             $html
         );
     }
@@ -412,7 +412,7 @@ final class ComponentViewTest extends TestCase
 
         $html = (new ViewRenderer(components: $registry))->render(
             (new ViewParser())->parse(
-                '<Avatar name="Ada Lovelace" size="lg" />' .
+                '<Avatar name="Ada Lovelace" size="lg" data-context="author" />' .
                 '<Avatar src="/ada.jpg" name="Ada Lovelace" shape="square" />' .
                 '<StatusDot variant="success" label="Online" />' .
                 '<StatusDot />' .
@@ -423,14 +423,14 @@ final class ComponentViewTest extends TestCase
             )
         );
 
-        $this->assertStringContainsString('<span class="atom-avatar" data-size="lg" data-shape="circle" role="img" aria-label="Ada Lovelace"><span class="atom-avatar__initials">AL</span></span>', $html);
-        $this->assertStringContainsString('<span class="atom-avatar" data-size="md" data-shape="square"><img class="atom-avatar__image" src="/ada.jpg" alt="Ada Lovelace"></span>', $html);
-        $this->assertStringContainsString('<span class="atom-status-dot" data-variant="success" data-size="md" role="img" aria-label="Online"></span>', $html);
-        $this->assertStringContainsString('<span class="atom-status-dot" data-variant="neutral" data-size="md" aria-hidden="true"></span>', $html);
-        $this->assertStringContainsString('<span class="atom-tag" data-variant="primary" data-size="md">Framework</span>', $html);
-        $this->assertStringContainsString('<kbd class="atom-kbd" data-size="sm">Ctrl</kbd>', $html);
-        $this->assertStringContainsString('<div class="atom-divider" data-orientation="horizontal" role="separator" aria-orientation="horizontal">or</div>', $html);
-        $this->assertStringContainsString('<details class="atom-details" open><summary class="atom-details__summary">Advanced options</summary><div class="atom-details__content"><p>Optional settings.</p></div></details>', $html);
+        $this->assertStringContainsString('<span class="avatar overflow-hidden avatar-lg avatar-rounded" role="img" aria-label="Ada Lovelace" data-context="author"><span>AL</span></span>', $html);
+        $this->assertStringContainsString('<span class="avatar overflow-hidden avatar-square"><img class="w-100 h-100 object-fit-cover" src="/ada.jpg" alt="Ada Lovelace"></span>', $html);
+        $this->assertStringContainsString('<span class="status-dot bg-success" role="img" aria-label="Online"></span>', $html);
+        $this->assertStringContainsString('<span class="status-dot" aria-hidden="true"></span>', $html);
+        $this->assertStringContainsString('<span class="tag bg-primary-subtle text-primary-emphasis">Framework</span>', $html);
+        $this->assertStringContainsString('<kbd class="small">Ctrl</kbd>', $html);
+        $this->assertStringContainsString('<div class="hr-text my-0" role="separator" aria-orientation="horizontal">or</div>', $html);
+        $this->assertStringContainsString('<details class="card d-block" open><summary class="atom-disclosure-summary px-3 py-2 fw-semibold cursor-pointer">Advanced options</summary><div class="card-body border-top"><p>Optional settings.</p></div></details>', $html);
     }
 
     public function testComponentsPrimitiveCssDefinesVariantsSizesAndFocusState(): void
@@ -458,9 +458,9 @@ final class ComponentViewTest extends TestCase
             (new ViewParser())->parse('<Panel title="Stats"><p>Hello</p></Panel>')
         );
 
-        $this->assertStringContainsString('<section class="atom-panel">', $html);
-        $this->assertStringContainsString('<header class="atom-panel__header"><div class="atom-panel__main"><h2 class="atom-panel__title">Stats</h2></div></header>', $html);
-        $this->assertStringContainsString('<div class="atom-panel__body"><p>Hello</p></div>', $html);
+        $this->assertStringContainsString('<section class="card">', $html);
+        $this->assertStringContainsString('<header class="card-header align-items-start flex-wrap gap-2"><div><h2 class="card-title mb-0">Stats</h2></div></header>', $html);
+        $this->assertStringContainsString('<div class="card-body"><p>Hello</p></div>', $html);
     }
 
     public function testComponentsTableCollectsColumnChildren(): void
@@ -473,8 +473,8 @@ final class ComponentViewTest extends TestCase
 
         $html = (new ViewRenderer(components: $registry))->render(
             (new ViewParser())->parse(
-                '<Table :items="$users" as="user" sort="name" direction="asc" sortAction="setSort(\'{sort}\', \'{direction}\')">' .
-                '<Column label="Name" field="name" sort />' .
+                '<Table :items="$users" as="user" data-context="users" sort="name" direction="asc" sortAction="setSort(\'{sort}\', \'{direction}\')">' .
+                '<Column label="Name" field="name" sort data-field="name" />' .
                 '<Column label="Role"><Badge>{{ $user["role"] }}</Badge></Column>' .
                 '<Column label="Actions"><Column.Actions><Button size="sm" atom:action="edit({{ $row[\'id\'] }})">Edit</Button></Column.Actions></Column>' .
                 '</Table>'
@@ -485,12 +485,13 @@ final class ComponentViewTest extends TestCase
             ]]
         );
 
-        $this->assertStringContainsString('<th class="atom-table__heading is-sortable is-sorted" aria-sort="ascending"><button type="button" class="atom-table__sort" atom:action="setSort(\'name\', \'desc\')"><span>Name</span><span class="atom-table__sort-indicator" data-direction="asc" aria-hidden="true"></span></button></th>', $html);
-        $this->assertStringContainsString('<th class="atom-table__heading atom-table__heading--actions" data-align="end">Actions</th>', $html);
-        $this->assertStringContainsString('<td class="atom-table__cell">Ada</td>', $html);
-        $this->assertStringContainsString('<td class="atom-table__cell"><span class="atom-badge" data-variant="primary">Admin</span></td>', $html);
-        $this->assertStringContainsString('<td class="atom-table__cell atom-table__cell--actions" data-align="end"><div class="atom-table__actions"><button type="button" class="atom-button" data-size="sm" atom:action="edit(1)">Edit</button></div></td>', $html);
-        $this->assertStringContainsString('<td class="atom-table__cell">Linus</td>', $html);
+        $this->assertStringContainsString('<table class="table table-vcenter mb-0" data-context="users">', $html);
+        $this->assertStringContainsString('<th aria-sort="ascending"><button type="button" class="atom-table__sort" atom:action="setSort(\'name\', \'desc\')"><span>Name</span><span class="atom-table__sort-indicator" data-direction="asc" aria-hidden="true"></span></button></th>', $html);
+        $this->assertStringContainsString('<th class="text-end w-1 text-nowrap">Actions</th>', $html);
+        $this->assertStringContainsString('<td data-field="name">Ada</td>', $html);
+        $this->assertStringContainsString('<td><span class="badge bg-transparent text-primary-emphasis">Admin</span></td>', $html);
+        $this->assertStringContainsString('<td class="text-end w-1 text-nowrap"><div class="atom-table__actions"><button type="button" class="btn btn-sm" data-size="sm" atom:action="edit(1)">Edit</button></div></td>', $html);
+        $this->assertStringContainsString('<td data-field="name">Linus</td>', $html);
     }
 
     public function testComponentsTableRendersEmptyAndPaginationFragmentsWithSourceContext(): void
@@ -517,11 +518,11 @@ final class ComponentViewTest extends TestCase
 
         $this->assertStringContainsString('<div class="atom-table-stack">', $html);
         $this->assertStringContainsString('<div class="atom-table__toolbar"><span>Total 10</span></div>', $html);
-        $this->assertStringContainsString('<td class="atom-table__empty" colspan="1"><section class="atom-empty-state">', $html);
-        $this->assertStringContainsString('<h2 class="atom-empty-state__title">No users</h2>', $html);
+        $this->assertStringContainsString('<td class="atom-table__empty" colspan="1"><section class="empty">', $html);
+        $this->assertStringContainsString('<h2 class="empty-title">No users</h2>', $html);
         $this->assertStringContainsString('<div class="atom-table__footer">', $html);
         $this->assertStringContainsString('<div class="atom-table__summary">Showing 6-10 of 10 on page 2 with 5 per page.</div>', $html);
-        $this->assertStringContainsString('<button class="atom-pagination__item is-active" aria-current="page" type="button" atom:action="setPage(2)">2</button>', $html);
+        $this->assertStringContainsString('<button class="page-link" aria-current="page" type="button" atom:action="setPage(2)">2</button>', $html);
     }
 
     public function testComponentsTableHidesSummaryAndPaginationWhenSourceIsEmpty(): void
@@ -545,11 +546,11 @@ final class ComponentViewTest extends TestCase
             ["source" => $source]
         );
 
-        $this->assertStringContainsString('<th class="atom-table__heading">Name</th>', $html);
-        $this->assertStringContainsString('<td class="atom-table__empty" colspan="1"><section class="atom-empty-state">', $html);
+        $this->assertStringContainsString('<th>Name</th>', $html);
+        $this->assertStringContainsString('<td class="atom-table__empty" colspan="1"><section class="empty">', $html);
         $this->assertStringNotContainsString('<div class="atom-table__footer">', $html);
         $this->assertStringNotContainsString('<div class="atom-table__summary">', $html);
-        $this->assertStringNotContainsString('<nav class="atom-pagination"', $html);
+        $this->assertStringNotContainsString('<ul class="pagination flex-wrap mb-0"', $html);
     }
 
     public function testPaginationBuildsPageUrlsUsingTableSourceAndUriState(): void
@@ -609,21 +610,21 @@ final class ComponentViewTest extends TestCase
             )
         );
 
-        $this->assertStringContainsString('<div class="atom-stack" data-gap="sm"><p>A</p></div>', $html);
+        $this->assertStringContainsString('<div class="d-grid gap-2"><p>A</p></div>', $html);
         $this->assertStringContainsString(
-            '<div class="atom-inline" data-gap="lg" data-align="center" data-justify="between"><span>B</span></div>',
+            '<div class="d-flex flex-wrap gap-4 align-items-center justify-content-between"><span>B</span></div>',
             $html
         );
         $this->assertStringContainsString(
-            '<div class="atom-toolbar" data-gap="sm" data-align="center" data-justify="end" data-appearance="flat"><button>Filter</button></div>',
+            '<div class="atom-toolbar btn-toolbar gap-2 align-items-center justify-content-end" data-appearance="flat"><button>Filter</button></div>',
             $html
         );
         $this->assertStringContainsString(
-            '<div class="atom-toolbar" data-align="center" data-justify="between"><div class="atom-toolbar__section atom-toolbar__section--start"><input class="atom-input" /></div><div class="atom-toolbar__section atom-toolbar__section--end"><div class="atom-button-group" role="group"><button type="button" class="atom-button">A</button><button type="button" class="atom-button">B</button></div></div></div>',
+            '<div class="atom-toolbar btn-toolbar gap-3 align-items-center justify-content-between"><div class="atom-toolbar__section atom-toolbar__section--start"><input class="atom-input" /></div><div class="atom-toolbar__section atom-toolbar__section--end"><div class="btn-group" role="group"><button type="button" class="btn">A</button><button type="button" class="btn">B</button></div></div></div>',
             $html
         );
         $this->assertStringContainsString(
-            '<div class="atom-form-actions" data-align="end"><button>Save</button></div>',
+            '<div class="d-flex flex-wrap align-items-center gap-3 justify-content-end"><button>Save</button></div>',
             $html
         );
     }
@@ -642,9 +643,9 @@ final class ComponentViewTest extends TestCase
             )
         );
 
-        $this->assertStringContainsString('<div class="atom-control-group"><span class="atom-field-label atom-control-group__label" aria-hidden="true">&nbsp;</span><div class="atom-control-group__controls"><button type="button" class="atom-button">Filter</button></div></div>', $html);
-        $this->assertStringContainsString('<div class="atom-control-group"><span class="atom-field-label atom-control-group__label">Actions</span><div class="atom-control-group__controls"><button type="button" class="atom-button">Save</button></div></div>', $html);
-        $this->assertStringContainsString('<div class="atom-control-group"><div class="atom-control-group__controls"><button type="button" class="atom-button">Plain</button></div></div>', $html);
+        $this->assertStringContainsString('<div class="atom-control-group d-flex flex-column"><span class="form-label atom-control-group__label" aria-hidden="true">&nbsp;</span><div class="atom-control-group__controls"><button type="button" class="btn">Filter</button></div></div>', $html);
+        $this->assertStringContainsString('<div class="atom-control-group d-flex flex-column"><span class="form-label atom-control-group__label">Actions</span><div class="atom-control-group__controls"><button type="button" class="btn">Save</button></div></div>', $html);
+        $this->assertStringContainsString('<div class="atom-control-group d-flex flex-column"><div class="atom-control-group__controls"><button type="button" class="btn">Plain</button></div></div>', $html);
     }
 
     public function testComponentsSplitViewRendersOptionalSidePane(): void
@@ -662,7 +663,7 @@ final class ComponentViewTest extends TestCase
             ["editing" => true]
         );
 
-        $this->assertStringContainsString('<div class="atom-split-view has-side" data-gap="md" style="--atom-split-side-width: 420px;">', $html);
+        $this->assertStringContainsString('<div class="atom-split-view d-grid gap-3 has-side" style="--atom-split-side-width: 420px;">', $html);
         $this->assertStringContainsString('<div class="atom-split-view__main"><table><tbody><tr><td>Article</td></tr></tbody></table></div>', $html);
         $this->assertStringContainsString('<aside class="atom-split-view__side"><form>Edit</form></aside>', $html);
 
@@ -676,7 +677,7 @@ final class ComponentViewTest extends TestCase
             ["editing" => false]
         );
 
-        $this->assertStringContainsString('<div class="atom-split-view" data-gap="md" style="--atom-split-side-width: 380px;">', $closed);
+        $this->assertStringContainsString('<div class="atom-split-view d-grid gap-3" style="--atom-split-side-width: 380px;">', $closed);
         $this->assertStringContainsString('<div class="atom-split-view__main"><p>Main</p></div>', $closed);
         $this->assertStringNotContainsString('atom-split-view__side', $closed);
     }
@@ -699,7 +700,7 @@ final class ComponentViewTest extends TestCase
             ["editor" => $model]
         );
 
-        $this->assertStringContainsString('<div class="atom-split-view has-side" data-gap="md" style="--atom-split-side-width: 380px;">', $html);
+        $this->assertStringContainsString('<div class="atom-split-view d-grid gap-3 has-side" style="--atom-split-side-width: 380px;">', $html);
         $this->assertStringContainsString('<aside class="atom-split-view__side"><form>Edit 12</form></aside>', $html);
 
         $model->close();
@@ -710,7 +711,7 @@ final class ComponentViewTest extends TestCase
             ["editor" => $model]
         );
 
-        $this->assertStringContainsString('<div class="atom-split-view" data-gap="md" style="--atom-split-side-width: 380px;">', $closed);
+        $this->assertStringContainsString('<div class="atom-split-view d-grid gap-3" style="--atom-split-side-width: 380px;">', $closed);
         $this->assertStringNotContainsString('atom-split-view__side', $closed);
     }
 
@@ -732,9 +733,9 @@ final class ComponentViewTest extends TestCase
         );
 
         $this->assertStringContainsString('aria-label="Workspace" data-test="navbar"', $html);
-        $this->assertStringContainsString('<div class="atom-navbar__brand"><a href="/">Support Desk</a></div>', $html);
-        $this->assertStringContainsString('<div class="atom-navbar__content">Inbox</div>', $html);
-        $this->assertStringContainsString('<div class="atom-navbar__actions"><button>Account</button></div>', $html);
+        $this->assertStringContainsString('<div class="navbar-brand d-flex flex-wrap align-items-center gap-2 m-0"><a href="/">Support Desk</a></div>', $html);
+        $this->assertStringContainsString('<div class="d-flex flex-wrap align-items-center flex-grow-1 gap-2 text-secondary">Inbox</div>', $html);
+        $this->assertStringContainsString('<div class="atom-navbar__actions d-flex flex-wrap align-items-center gap-2"><button>Account</button></div>', $html);
         $this->assertStringContainsString('aria-label="Queues"', $html);
         $this->assertLessThan(strpos($html, 'atom-app-shell__sidebar'), strpos($html, 'atom-app-shell__navbar'));
         $this->assertStringContainsString('<main class="atom-app-shell__main"><p>Tickets</p></main>', $html);
@@ -752,12 +753,12 @@ final class ComponentViewTest extends TestCase
 
         $html = (new ViewRenderer(components: $registry))->render(
             (new ViewParser())->parse(
-                '<AppShell title="Dashboard">' .
+                '<AppShell title="Dashboard" data-context="admin-layout">' .
                 '<AppShell.Sidebar>' .
-                '<Sidebar brand="Atom Admin" href="/" current="/articles">' .
+                '<Sidebar brand="Atom Admin" href="/" current="/articles" data-context="admin">' .
                 '<SidebarGroup label="Content">' .
                 '<SidebarItem href="/articles" icon="fa-solid fa-file">Articles</SidebarItem>' .
-                '<SidebarItem href="/comments">Comments</SidebarItem>' .
+                '<SidebarItem href="/comments" data-section="comments">Comments</SidebarItem>' .
                 '</SidebarGroup>' .
                 '<Sidebar.Footer><Badge variant="success">Online</Badge></Sidebar.Footer>' .
                 '</Sidebar>' .
@@ -767,15 +768,15 @@ final class ComponentViewTest extends TestCase
             )
         );
 
-        $this->assertStringContainsString('<div class="atom-app-shell">', $html);
-        $this->assertStringContainsString('<aside class="atom-app-shell__sidebar"><section class="atom-sidebar">', $html);
-        $this->assertStringContainsString('<a href="/" class="atom-sidebar__brand-link">Atom Admin</a>', $html);
-        $this->assertStringContainsString('<div class="atom-sidebar-group__label">Content</div>', $html);
-        $this->assertStringContainsString('<a href="/articles" class="atom-sidebar-item is-active" aria-current="page">', $html);
-        $this->assertStringContainsString('<a href="/comments" class="atom-sidebar-item"><span class="atom-sidebar-item__label">Comments</span></a>', $html);
-        $this->assertStringContainsString('<span class="atom-sidebar-item__icon"><span class="atom-icon"><i class="fa-solid fa-file" aria-hidden="true"></i></span></span>', $html);
-        $this->assertStringContainsString('<footer class="atom-sidebar__footer"><span class="atom-badge" data-variant="success">Online</span></footer>', $html);
-        $this->assertStringContainsString('<header class="atom-app-shell__header"><h1 class="atom-app-shell__title">Dashboard</h1></header>', $html);
+        $this->assertStringContainsString('<div class="atom-app-shell card" data-context="admin-layout">', $html);
+        $this->assertStringContainsString('<aside class="atom-app-shell__sidebar"><section class="d-flex flex-column h-100" data-context="admin">', $html);
+        $this->assertStringContainsString('<a href="/" class="link-primary">Atom Admin</a>', $html);
+        $this->assertStringContainsString('<div class="px-2 text-secondary text-uppercase small fw-semibold">Content</div>', $html);
+        $this->assertStringContainsString('<a href="/articles" class="nav-link d-flex align-items-center gap-2 active" aria-current="page">', $html);
+        $this->assertStringContainsString('<a href="/comments" class="nav-link d-flex align-items-center gap-2" data-section="comments"><span class="atom-sidebar-item__label">Comments</span></a>', $html);
+        $this->assertStringContainsString('<span class="atom-sidebar-item__icon"><span class="atom-icon icon"><i class="fa-solid fa-file" aria-hidden="true"></i></span></span>', $html);
+        $this->assertStringContainsString('<footer class="border-top p-2"><span class="badge bg-transparent text-success-emphasis">Online</span></footer>', $html);
+        $this->assertStringContainsString('<header class="atom-app-shell__header"><h1 class="page-title">Dashboard</h1></header>', $html);
         $this->assertStringContainsString('<main class="atom-app-shell__main"><p>Main</p></main>', $html);
     }
 
@@ -795,8 +796,8 @@ final class ComponentViewTest extends TestCase
             ["currentPath" => "/comments"]
         );
 
-        $this->assertStringContainsString('<a href="/articles" class="atom-sidebar-item"><span class="atom-sidebar-item__label">Articles</span></a>', $html);
-        $this->assertStringContainsString('<a href="/comments" class="atom-sidebar-item is-active" aria-current="page"><span class="atom-sidebar-item__label">Comments</span></a>', $html);
+        $this->assertStringContainsString('<a href="/articles" class="nav-link d-flex align-items-center gap-2"><span class="atom-sidebar-item__label">Articles</span></a>', $html);
+        $this->assertStringContainsString('<a href="/comments" class="nav-link d-flex align-items-center gap-2 active" aria-current="page"><span class="atom-sidebar-item__label">Comments</span></a>', $html);
     }
 
     public function testComponentsSidebarItemCanUsePrefixMatch(): void
@@ -815,9 +816,9 @@ final class ComponentViewTest extends TestCase
             )
         );
 
-        $this->assertStringContainsString('<a href="/articles" class="atom-sidebar-item is-active" aria-current="page"><span class="atom-sidebar-item__label">Articles</span></a>', $html);
-        $this->assertStringContainsString('<a href="/articles-old" class="atom-sidebar-item"><span class="atom-sidebar-item__label">Old articles</span></a>', $html);
-        $this->assertStringContainsString('<a href="/articles/12" class="atom-sidebar-item"><span class="atom-sidebar-item__label">Article detail</span></a>', $html);
+        $this->assertStringContainsString('<a href="/articles" class="nav-link d-flex align-items-center gap-2 active" aria-current="page"><span class="atom-sidebar-item__label">Articles</span></a>', $html);
+        $this->assertStringContainsString('<a href="/articles-old" class="nav-link d-flex align-items-center gap-2"><span class="atom-sidebar-item__label">Old articles</span></a>', $html);
+        $this->assertStringContainsString('<a href="/articles/12" class="nav-link d-flex align-items-center gap-2"><span class="atom-sidebar-item__label">Article detail</span></a>', $html);
     }
 
     public function testComponentsPageHeaderAndEmptyStateRenderNamedActions(): void
@@ -832,18 +833,18 @@ final class ComponentViewTest extends TestCase
                 '<PageHeader title="Articles" description="Manage blog content">' .
                 '<PageHeader.Actions><Button>New article</Button></PageHeader.Actions>' .
                 '</PageHeader>' .
-                '<EmptyState title="No articles" description="Create the first article.">' .
+                '<EmptyState title="No articles" data-context="articles" description="Create the first article.">' .
                 '<EmptyState.Actions><Button>New article</Button></EmptyState.Actions>' .
                 '</EmptyState>'
             )
         );
 
-        $this->assertStringContainsString('<header class="atom-page-header">', $html);
-        $this->assertStringContainsString('<h1 class="atom-page-header__title">Articles</h1>', $html);
-        $this->assertStringContainsString('<div class="atom-page-header__actions"><button type="button" class="atom-button">New article</button></div>', $html);
-        $this->assertStringContainsString('<section class="atom-empty-state">', $html);
-        $this->assertStringContainsString('<h2 class="atom-empty-state__title">No articles</h2>', $html);
-        $this->assertStringContainsString('<div class="atom-empty-state__actions"><button type="button" class="atom-button">New article</button></div>', $html);
+        $this->assertStringContainsString('<header class="page-header m-0">', $html);
+        $this->assertStringContainsString('<h1 class="page-title">Articles</h1>', $html);
+        $this->assertStringContainsString('<div class="col-auto ms-auto atom-page-header__actions"><button type="button" class="btn">New article</button></div>', $html);
+        $this->assertStringContainsString('<section class="empty" data-context="articles">', $html);
+        $this->assertStringContainsString('<h2 class="empty-title">No articles</h2>', $html);
+        $this->assertStringContainsString('<div class="empty-action d-flex flex-wrap justify-content-center gap-2"><button type="button" class="btn">New article</button></div>', $html);
     }
 
     public function testComponentsPanelAndCardRenderSurfaceFragments(): void
@@ -862,8 +863,8 @@ final class ComponentViewTest extends TestCase
                 '<p>Panel body</p>' .
                 '<Panel.Footer><Button>Save</Button></Panel.Footer>' .
                 '</Panel>' .
-                '<Panel title="Recent" padding="none"><Table :items="$items"><Column label="Title" field="title" /></Table></Panel>' .
-                '<Card title="Drafts" description="12 waiting" href="/drafts">' .
+                '<Panel title="Recent" padding="none" data-context="recent"><Table :items="$items"><Column label="Title" field="title" /></Table></Panel>' .
+                '<Card title="Drafts" description="12 waiting" href="/drafts" data-context="drafts">' .
                 '<p>Card body</p>' .
                 '<Card.Actions><Button size="sm">Open</Button></Card.Actions>' .
                 '</Card>'
@@ -871,15 +872,15 @@ final class ComponentViewTest extends TestCase
             ["items" => [["title" => "Building Atom"]]]
         );
 
-        $this->assertStringContainsString('<section class="atom-panel">', $html);
-        $this->assertStringContainsString('<p class="atom-panel__description">Publishing options</p>', $html);
-        $this->assertStringContainsString('<div class="atom-panel__actions"><button type="button" class="atom-button" data-size="sm">Preview</button></div>', $html);
-        $this->assertStringContainsString('<footer class="atom-panel__footer"><button type="button" class="atom-button">Save</button></footer>', $html);
-        $this->assertStringContainsString('<section class="atom-panel" data-padding="none">', $html);
-        $this->assertStringContainsString('<div class="atom-panel__body"><div class="atom-table-wrap">', $html);
-        $this->assertStringContainsString('<article class="atom-card">', $html);
-        $this->assertStringContainsString('<h3 class="atom-card__title"><a href="/drafts" class="atom-card__link">Drafts</a></h3>', $html);
-        $this->assertStringContainsString('<footer class="atom-card__actions"><button type="button" class="atom-button" data-size="sm">Open</button></footer>', $html);
+        $this->assertStringContainsString('<section class="card">', $html);
+        $this->assertStringContainsString('<p class="text-secondary mb-0">Publishing options</p>', $html);
+        $this->assertStringContainsString('<div class="ms-auto d-flex flex-wrap align-items-center gap-2"><button type="button" class="btn btn-sm" data-size="sm">Preview</button></div>', $html);
+        $this->assertStringContainsString('<footer class="card-footer d-flex flex-wrap justify-content-end gap-2"><button type="button" class="btn">Save</button></footer>', $html);
+        $this->assertStringContainsString('<section class="card" data-context="recent">', $html);
+        $this->assertStringContainsString('<div class="card-body p-0 atom-panel-flush"><div class="atom-table-wrap table-responsive">', $html);
+        $this->assertStringContainsString('<article class="card" data-context="drafts">', $html);
+        $this->assertStringContainsString('<h3 class="card-title mb-0"><a href="/drafts" class="link-primary">Drafts</a></h3>', $html);
+        $this->assertStringContainsString('<footer class="card-footer d-flex flex-wrap gap-2"><button type="button" class="btn btn-sm" data-size="sm">Open</button></footer>', $html);
     }
 
     public function testComponentsStatsRenderValueTrendHrefAndIcon(): void
@@ -890,18 +891,18 @@ final class ComponentViewTest extends TestCase
 
         $html = (new ViewRenderer(components: $registry))->render(
             (new ViewParser())->parse(
-                "<Stats label=\"Published\" value=\"48\" description=\"Live articles\" trend=\"+4 this week\" href=\"/articles\">\n" .
+                "<Stats label=\"Published\" value=\"48\" description=\"Live articles\" trend=\"+4 this week\" href=\"/articles\" data-context=\"published\">\n" .
                 "    <Stats.Icon><Icon variant=\"success\">A</Icon></Stats.Icon>\n" .
                 "</Stats>"
             )
         );
 
-        $this->assertStringContainsString('<a href="/articles" class="atom-stats">', $html);
-        $this->assertStringContainsString('<div class="atom-stats__label">Published</div>', $html);
-        $this->assertStringContainsString('<div class="atom-stats__value">48</div>', $html);
-        $this->assertStringContainsString('<span class="atom-stats__description">Live articles</span>', $html);
-        $this->assertStringContainsString('<span class="atom-stats__trend">+4 this week</span>', $html);
-        $this->assertStringContainsString('<div class="atom-stats__icon"><span class="atom-icon" data-variant="success">A</span></div>', $html);
+        $this->assertStringContainsString('<a href="/articles" class="card text-reset text-decoration-none" data-context="published">', $html);
+        $this->assertStringContainsString('<div class="subheader">Published</div>', $html);
+        $this->assertStringContainsString('<div class="h1 mb-0">48</div>', $html);
+        $this->assertStringContainsString('<span>Live articles</span>', $html);
+        $this->assertStringContainsString('<span class="text-success-emphasis fw-semibold">+4 this week</span>', $html);
+        $this->assertStringContainsString('<div class="flex-shrink-0"><span class="atom-icon icon text-success-emphasis" data-variant="success">A</span></div>', $html);
     }
 
     public function testComponentsStatsCanRenderIconAttribute(): void
@@ -914,7 +915,7 @@ final class ComponentViewTest extends TestCase
         );
 
         $this->assertStringContainsString(
-            '<div class="atom-stats__icon"><span class="atom-icon"><i class="fa-solid fa-chart-line" aria-hidden="true"></i></span></div>',
+            '<div class="flex-shrink-0"><span class="atom-icon icon"><i class="fa-solid fa-chart-line" aria-hidden="true"></i></span></div>',
             $html
         );
     }
@@ -927,7 +928,7 @@ final class ComponentViewTest extends TestCase
 
         $html = (new ViewRenderer(components: $registry))->render(
             (new ViewParser())->parse(
-                '<Toast :show="$show" variant="success" position="bottom-end" title="Saved" description="Article updated.">' .
+                '<Toast :show="$show" data-context="saved" variant="success" position="bottom-end" title="Saved" description="Article updated.">' .
                 '<Toast.Actions><Button size="sm" variant="ghost">Dismiss</Button></Toast.Actions>' .
                 '</Toast>'
             ),
@@ -935,10 +936,10 @@ final class ComponentViewTest extends TestCase
         );
 
         $this->assertStringContainsString('<div class="atom-toast-region" data-position="bottom-end" atom:transition>', $html);
-        $this->assertStringContainsString('<div class="atom-toast" data-variant="success" role="status">', $html);
-        $this->assertStringContainsString('<strong class="atom-toast__title">Saved</strong>', $html);
-        $this->assertStringContainsString('<p class="atom-toast__description">Article updated.</p>', $html);
-        $this->assertStringContainsString('<div class="atom-toast__actions"><button type="button" class="atom-button" data-variant="ghost" data-size="sm">Dismiss</button></div>', $html);
+        $this->assertStringContainsString('<div class="atom-toast toast show w-100 d-flex flex-wrap align-items-start bg-success-subtle text-success-emphasis" role="status" data-context="saved">', $html);
+        $this->assertStringContainsString('<strong class="d-block fw-bold">Saved</strong>', $html);
+        $this->assertStringContainsString('<p class="mb-0 text-reset">Article updated.</p>', $html);
+        $this->assertStringContainsString('<div class="atom-toast__actions d-flex flex-wrap align-items-center gap-2 p-2 ms-auto"><button type="button" class="btn btn-ghost-secondary btn-sm" data-variant="ghost" data-size="sm">Dismiss</button></div>', $html);
 
         $closed = (new ViewRenderer(components: $registry))->render(
             (new ViewParser())->parse('<Toast :show="$show" title="Closed" />'),
@@ -964,9 +965,9 @@ final class ComponentViewTest extends TestCase
             ["page" => $page]
         );
 
-        $this->assertStringContainsString('<div class="atom-toast" data-variant="success" role="status">', $html);
-        $this->assertStringContainsString('<strong class="atom-toast__title">Saved</strong>', $html);
-        $this->assertStringContainsString('<p class="atom-toast__description">Article was saved.</p>', $html);
+        $this->assertStringContainsString('<div class="atom-toast toast show w-100 d-flex flex-wrap align-items-start bg-success-subtle text-success-emphasis" role="status">', $html);
+        $this->assertStringContainsString('<strong class="d-block fw-bold">Saved</strong>', $html);
+        $this->assertStringContainsString('<p class="mb-0 text-reset">Article was saved.</p>', $html);
         $this->assertStringContainsString('atom:action="clearFlash"', $html);
 
         $empty = (new ViewRenderer(components: $registry))->render(
@@ -993,9 +994,9 @@ final class ComponentViewTest extends TestCase
             ["toast" => $model]
         );
 
-        $this->assertStringContainsString('<div class="atom-toast" data-variant="success" role="status">', $html);
-        $this->assertStringContainsString('<strong class="atom-toast__title">Saved</strong>', $html);
-        $this->assertStringContainsString('<p class="atom-toast__description">Article was saved.</p>', $html);
+        $this->assertStringContainsString('<div class="atom-toast toast show w-100 d-flex flex-wrap align-items-start bg-success-subtle text-success-emphasis" role="status">', $html);
+        $this->assertStringContainsString('<strong class="d-block fw-bold">Saved</strong>', $html);
+        $this->assertStringContainsString('<p class="mb-0 text-reset">Article was saved.</p>', $html);
         $this->assertStringContainsString('atom:action="toast.close()"', $html);
 
         $model->close();
@@ -1015,7 +1016,7 @@ final class ComponentViewTest extends TestCase
 
         $html = (new ViewRenderer(components: $registry))->render(
             (new ViewParser())->parse(
-                '<SnackBar :show="$show" variant="danger" position="bottom-end" text="Article deleted.">' .
+                '<SnackBar :show="$show" data-context="deleted" variant="danger" position="bottom-end" text="Article deleted.">' .
                 '<SnackBar.Actions><Button size="sm" variant="ghost">Undo</Button></SnackBar.Actions>' .
                 '</SnackBar>'
             ),
@@ -1023,9 +1024,9 @@ final class ComponentViewTest extends TestCase
         );
 
         $this->assertStringContainsString('<div class="atom-snackbar-region" data-position="bottom-end" atom:transition>', $html);
-        $this->assertStringContainsString('<div class="atom-snackbar" data-variant="danger" role="status">', $html);
-        $this->assertStringContainsString('<div class="atom-snackbar__message">Article deleted.</div>', $html);
-        $this->assertStringContainsString('<div class="atom-snackbar__actions"><button type="button" class="atom-button" data-variant="ghost" data-size="sm">Undo</button></div>', $html);
+        $this->assertStringContainsString('<div class="atom-snackbar toast show w-100 d-flex align-items-center justify-content-between bg-danger text-danger-fg" role="status" data-context="deleted">', $html);
+        $this->assertStringContainsString('<div class="toast-body">Article deleted.</div>', $html);
+        $this->assertStringContainsString('<div class="atom-snackbar__actions d-flex flex-wrap align-items-center gap-2 p-2"><button type="button" class="btn btn-ghost-secondary btn-sm" data-variant="ghost" data-size="sm">Undo</button></div>', $html);
 
         $closed = (new ViewRenderer(components: $registry))->render(
             (new ViewParser())->parse('<SnackBar :show="$show" text="Closed" />'),
@@ -1051,8 +1052,8 @@ final class ComponentViewTest extends TestCase
             ["page" => $page]
         );
 
-        $this->assertStringContainsString('<div class="atom-snackbar" data-variant="danger" role="status">', $html);
-        $this->assertStringContainsString('<div class="atom-snackbar__message">Article was deleted.</div>', $html);
+        $this->assertStringContainsString('<div class="atom-snackbar toast show w-100 d-flex align-items-center justify-content-between bg-danger text-danger-fg" role="status">', $html);
+        $this->assertStringContainsString('<div class="toast-body">Article was deleted.</div>', $html);
         $this->assertStringContainsString('atom:action="clearFlash"', $html);
 
         $empty = (new ViewRenderer(components: $registry))->render(
@@ -1112,7 +1113,7 @@ final class ComponentViewTest extends TestCase
         $this->assertStringContainsString("border-radius: 9999px;", $css);
         $this->assertStringContainsString(".atom-button-group", $css);
         $this->assertStringContainsString('.atom-button-group[data-orientation="vertical"]', $css);
-        $this->assertStringContainsString(".atom-button-group > .atom-button", $css);
+        $this->assertStringContainsString(".atom-button-group > :is(.atom-button, .btn)", $css);
     }
 
     public function testComponentsListRendersItemsIconsAndActions(): void
@@ -1125,8 +1126,8 @@ final class ComponentViewTest extends TestCase
 
         $html = (new ViewRenderer(components: $registry))->render(
             (new ViewParser())->parse(
-                '<List>' .
-                '<ListItem title="Article created" description="Saved as draft" icon="fa-solid fa-file">' .
+                '<List data-context="activity">' .
+                '<ListItem data-entry="new" title="Article created" description="Saved as draft" icon="fa-solid fa-file">' .
                 '<ListItem.Actions><Button size="sm">Open</Button></ListItem.Actions>' .
                 '</ListItem>' .
                 '<ListItem title="Comment" href="/comments">' .
@@ -1136,14 +1137,14 @@ final class ComponentViewTest extends TestCase
             )
         );
 
-        $this->assertStringContainsString('<ul class="atom-list">', $html);
-        $this->assertStringContainsString('<li class="atom-list-item">', $html);
-        $this->assertStringContainsString('<div class="atom-list-item__icon"><span class="atom-icon"><i class="fa-solid fa-file" aria-hidden="true"></i></span></div>', $html);
-        $this->assertStringContainsString('<div class="atom-list-item__title">Article created</div>', $html);
-        $this->assertStringContainsString('<div class="atom-list-item__description">Saved as draft</div>', $html);
-        $this->assertStringContainsString('<div class="atom-list-item__actions"><button type="button" class="atom-button" data-size="sm">Open</button></div>', $html);
-        $this->assertStringContainsString('<div class="atom-list-item__title"><a href="/comments" class="atom-list-item__link">Comment</a></div>', $html);
-        $this->assertStringContainsString('<div class="atom-list-item__icon"><span class="atom-icon" data-variant="secondary">C</span></div>', $html);
+        $this->assertStringContainsString('<ul class="list-group atom-list-undivided" data-context="activity">', $html);
+        $this->assertStringContainsString('<li class="list-group-item d-flex align-items-center gap-3" data-entry="new">', $html);
+        $this->assertStringContainsString('<div class="flex-shrink-0"><span class="atom-icon icon"><i class="fa-solid fa-file" aria-hidden="true"></i></span></div>', $html);
+        $this->assertStringContainsString('<div class="fw-semibold">Article created</div>', $html);
+        $this->assertStringContainsString('<div class="text-secondary">Saved as draft</div>', $html);
+        $this->assertStringContainsString('<div class="d-flex flex-wrap flex-shrink-0 align-items-center gap-2"><button type="button" class="btn btn-sm" data-size="sm">Open</button></div>', $html);
+        $this->assertStringContainsString('<div class="fw-semibold"><a href="/comments" class="link-primary">Comment</a></div>', $html);
+        $this->assertStringContainsString('<div class="flex-shrink-0"><span class="atom-icon icon text-secondary-emphasis" data-variant="secondary">C</span></div>', $html);
     }
 
     public function testComponentsListCanRenderItemsFromSource(): void
@@ -1164,9 +1165,9 @@ final class ComponentViewTest extends TestCase
             ]]
         );
 
-        $this->assertSame(2, substr_count($html, '<li class="atom-list-item">'));
-        $this->assertStringContainsString('<div class="atom-list-item__title">Building Atom</div>', $html);
-        $this->assertStringContainsString('<div class="atom-list-item__description">Published</div>', $html);
+        $this->assertSame(2, substr_count($html, '<li class="list-group-item d-flex align-items-center gap-3">'));
+        $this->assertStringContainsString('<div class="fw-semibold">Building Atom</div>', $html);
+        $this->assertStringContainsString('<div class="text-secondary">Published</div>', $html);
     }
 
     public function testComponentsIconRendersContentAndOptions(): void
@@ -1178,7 +1179,7 @@ final class ComponentViewTest extends TestCase
             (new ViewParser())->parse('<Icon variant="warning" appearance="soft" size="sm">!</Icon>')
         );
 
-        $this->assertSame('<span class="atom-icon" data-variant="warning" data-appearance="soft" data-size="sm">!</span>', $html);
+        $this->assertSame('<span class="atom-icon icon text-warning-emphasis bg-warning-subtle" data-variant="warning" data-appearance="soft" data-size="sm">!</span>', $html);
     }
 
     public function testComponentsIconRendersPublicSourceAsImage(): void
@@ -1190,7 +1191,7 @@ final class ComponentViewTest extends TestCase
             (new ViewParser())->parse('<Icon icon="/icons/article.svg" />')
         );
 
-        $this->assertSame('<span class="atom-icon"><img src="/icons/article.svg" alt=""></span>', $html);
+        $this->assertSame('<span class="atom-icon icon"><img src="/icons/article.svg" alt=""></span>', $html);
     }
 
     public function testComponentsIconRendersFontIconClass(): void
@@ -1202,7 +1203,7 @@ final class ComponentViewTest extends TestCase
             (new ViewParser())->parse('<Icon icon="fa-solid fa-file" />')
         );
 
-        $this->assertSame('<span class="atom-icon"><i class="fa-solid fa-file" aria-hidden="true"></i></span>', $html);
+        $this->assertSame('<span class="atom-icon icon"><i class="fa-solid fa-file" aria-hidden="true"></i></span>', $html);
     }
 
     public function testComponentsIconRendersRegisteredPrefix(): void
@@ -1217,7 +1218,7 @@ final class ComponentViewTest extends TestCase
 
         $html = Icon::from("test:search", icons: $icons)->render();
 
-        $this->assertSame('<span class="atom-icon"><svg data-name="search"></svg></span>', $html);
+        $this->assertSame('<span class="atom-icon icon"><svg data-name="search"></svg></span>', $html);
     }
 
     public function testComponentsIconFactoryUsesSingleIconValue(): void
@@ -1266,7 +1267,7 @@ final class ComponentViewTest extends TestCase
             componentFactory: new InjectorComponentFactory($injector)
         ))->render((new ViewParser())->parse('<Icon icon="@root/tests/View/ComponentFixtures/article.svg" />'));
 
-        $this->assertStringContainsString('<span class="atom-icon"><svg viewBox="0 0 16 16" aria-hidden="true">', $html);
+        $this->assertStringContainsString('<span class="atom-icon icon"><svg viewBox="0 0 16 16" aria-hidden="true">', $html);
         $this->assertStringContainsString('<path d="M3 2h7l3 3v9H3z" />', $html);
     }
 
@@ -1278,7 +1279,7 @@ final class ComponentViewTest extends TestCase
 
         $html = (new ViewRenderer(components: $registry))->render(
             (new ViewParser())->parse(
-                '<Dialog :show="$show" size="lg" title="Delete article?" description="This cannot be undone.">' .
+                '<Dialog :show="$show" size="lg" data-context="delete" title="Delete article?" description="This cannot be undone.">' .
                 '<p>Delete the draft article.</p>' .
                 '<Dialog.Actions><Button variant="ghost">Cancel</Button><Button variant="danger">Delete</Button></Dialog.Actions>' .
                 '</Dialog>'
@@ -1286,13 +1287,13 @@ final class ComponentViewTest extends TestCase
             ["show" => true]
         );
 
-        $this->assertStringContainsString('<div class="atom-dialog-backdrop" atom:transition>', $html);
-        $this->assertStringContainsString('<section class="atom-dialog" role="dialog" aria-modal="true"', $html);
+        $this->assertStringContainsString('<div class="atom-dialog-backdrop modal" atom:transition>', $html);
+        $this->assertStringContainsString('<section class="atom-dialog modal-content" role="dialog" aria-modal="true"', $html);
         $this->assertStringContainsString('aria-describedby="dialog-', $html);
-        $this->assertStringContainsString('data-size="lg"', $html);
+        $this->assertStringContainsString('data-size="lg" data-context="delete"', $html);
         $this->assertStringContainsString('<h2 id="dialog-', $html);
-        $this->assertStringContainsString('class="atom-dialog__title">Delete article?</h2>', $html);
-        $this->assertStringContainsString('<footer class="atom-dialog__actions"><button type="button" class="atom-button" data-variant="ghost">Cancel</button><button type="button" class="atom-button" data-variant="danger">Delete</button></footer>', $html);
+        $this->assertStringContainsString('class="modal-title">Delete article?</h2>', $html);
+        $this->assertStringContainsString('<footer class="modal-footer"><button type="button" class="btn btn-ghost-secondary" data-variant="ghost">Cancel</button><button type="button" class="btn btn-danger" data-variant="danger">Delete</button></footer>', $html);
 
         $closed = (new ViewRenderer(components: $registry))->render(
             (new ViewParser())->parse('<Dialog :show="$show" title="Closed">Hidden</Dialog>'),
@@ -1312,7 +1313,7 @@ final class ComponentViewTest extends TestCase
         );
 
         $this->assertStringContainsString(
-            '<button type="button" class="atom-dialog__close" aria-label="Close dialog" atom:action="closeDialog">&times;</button>',
+            '<button type="button" class="btn-close flex-shrink-0" aria-label="Close dialog" atom:action="closeDialog" data-atom-overlay-close></button>',
             $html
         );
     }
@@ -1336,7 +1337,7 @@ final class ComponentViewTest extends TestCase
             ["dialog" => $model]
         );
 
-        $this->assertStringContainsString('<div class="atom-dialog-backdrop" atom:transition>', $html);
+        $this->assertStringContainsString('<div class="atom-dialog-backdrop modal" atom:transition>', $html);
         $this->assertStringContainsString('<h2 id="dialog-', $html);
         $this->assertStringContainsString('<p>Selected id: 12</p>', $html);
         $this->assertStringContainsString('atom:action="dialog.close()"', $html);
@@ -1358,7 +1359,7 @@ final class ComponentViewTest extends TestCase
 
         $html = (new ViewRenderer(components: $registry))->render(
             (new ViewParser())->parse(
-                '<Drawer show position="start" size="lg" title="Filters" description="Narrow the results." closable closeAction="closeFilters">' .
+                '<Drawer show position="start" size="lg" data-context="filters" title="Filters" description="Narrow the results." closable closeAction="closeFilters">' .
                 '<p>Filter fields</p>' .
                 '<Drawer.Actions><Button variant="ghost">Reset</Button><Button>Apply</Button></Drawer.Actions>' .
                 '</Drawer>'
@@ -1366,11 +1367,11 @@ final class ComponentViewTest extends TestCase
         );
 
         $this->assertStringContainsString('<div class="atom-drawer-backdrop" data-position="start" atom:transition>', $html);
-        $this->assertStringContainsString('<section class="atom-drawer" role="dialog" aria-modal="true"', $html);
-        $this->assertStringContainsString('data-size="lg"', $html);
-        $this->assertStringContainsString('class="atom-drawer__title">Filters</h2>', $html);
+        $this->assertStringContainsString('<section class="atom-drawer offcanvas show position-relative" role="dialog" aria-modal="true"', $html);
+        $this->assertStringContainsString('data-size="lg" data-context="filters"', $html);
+        $this->assertStringContainsString('class="offcanvas-title">Filters</h2>', $html);
         $this->assertStringContainsString('aria-label="Close drawer" atom:action="closeFilters"', $html);
-        $this->assertStringContainsString('<footer class="atom-drawer__actions">', $html);
+        $this->assertStringContainsString('<footer class="border-top p-3 d-flex flex-wrap justify-content-end gap-2">', $html);
 
         $closed = (new ViewRenderer(components: $registry))->render(
             (new ViewParser())->parse('<Drawer :show="$show" title="Closed">Hidden</Drawer>'),
@@ -1423,25 +1424,25 @@ final class ComponentViewTest extends TestCase
         $html = (new ViewRenderer(components: $registry))->render(
             (new ViewParser())->parse(
                 '<Breadcrumbs><Breadcrumb href="/">Home</Breadcrumb><Breadcrumb>Articles</Breadcrumb></Breadcrumbs>' .
-                '<Tabs active="drafts"><Tab name="articles" label="Articles" href="/articles">Article content</Tab><Tab name="drafts" label="Drafts" href="/drafts">Draft content</Tab></Tabs>' .
-                '<Pagination page="3" total="8" href="/articles?page={page}" navigate preserve-state preserve-scroll />' .
+                '<Tabs active="drafts" data-context="content"><Tab name="articles" label="Articles" href="/articles" data-section="articles">Article content</Tab><Tab name="drafts" label="Drafts" href="/drafts">Draft content</Tab></Tabs>' .
+                '<Pagination page="3" total="8" data-context="articles" href="/articles?page={page}" navigate preserve-state preserve-scroll />' .
                 '<Pagination page="2" total="4" action="setPage({page})" />'
             )
         );
 
-        $this->assertStringContainsString('<nav class="atom-breadcrumbs" aria-label="Breadcrumb">', $html);
-        $this->assertStringContainsString('<li class="atom-breadcrumbs__item"><a href="/" class="atom-breadcrumb">Home</a></li>', $html);
-        $this->assertStringContainsString('<li class="atom-breadcrumbs__item"><span class="atom-breadcrumb">Articles</span></li>', $html);
-        $this->assertStringContainsString('<nav class="atom-tabs" aria-label="Tabs">', $html);
-        $this->assertStringContainsString('<a href="/articles" class="atom-tab" data-tab="articles">Articles</a>', $html);
-        $this->assertStringContainsString('<a href="/drafts" class="atom-tab is-active" aria-current="page" data-tab="drafts">Drafts</a>', $html);
+        $this->assertStringContainsString('<nav aria-label="Breadcrumb"><ol class="breadcrumb">', $html);
+        $this->assertStringContainsString('<li class="breadcrumb-item"><a href="/">Home</a></li>', $html);
+        $this->assertStringContainsString('<li class="breadcrumb-item"><span>Articles</span></li>', $html);
+        $this->assertStringContainsString('<nav class="nav nav-tabs" aria-label="Tabs" data-context="content">', $html);
+        $this->assertStringContainsString('<a href="/articles" class="nav-link d-inline-flex align-items-center gap-2" data-tab="articles" data-section="articles">Articles</a>', $html);
+        $this->assertStringContainsString('<a href="/drafts" class="nav-link d-inline-flex align-items-center gap-2 active" aria-current="page" data-tab="drafts">Drafts</a>', $html);
         $this->assertStringContainsString('<div class="atom-tabs__panel">Draft content</div>', $html);
         $this->assertStringNotContainsString('<div class="atom-tabs__panel">Article content</div>', $html);
-        $this->assertStringContainsString('<nav class="atom-pagination" aria-label="Pagination">', $html);
-        $this->assertStringContainsString('<a class="atom-pagination__item is-active" aria-current="page" href="/articles?page=3" atom:navigate atom:preserve-state atom:preserve-scroll>3</a>', $html);
-        $this->assertStringContainsString('<a class="atom-pagination__item" href="/articles?page=4" atom:navigate atom:preserve-state atom:preserve-scroll>Next</a>', $html);
-        $this->assertStringContainsString('<button class="atom-pagination__item is-active" aria-current="page" type="button" atom:action="setPage(2)">2</button>', $html);
-        $this->assertStringContainsString('<button class="atom-pagination__item" type="button" atom:action="setPage(3)">Next</button>', $html);
+        $this->assertStringContainsString('<nav aria-label="Pagination" data-context="articles"><ul class="pagination flex-wrap mb-0">', $html);
+        $this->assertStringContainsString('<li class="page-item active"><a class="page-link" aria-current="page" href="/articles?page=3" atom:navigate atom:preserve-state atom:preserve-scroll>3</a>', $html);
+        $this->assertStringContainsString('<a class="page-link" href="/articles?page=4" atom:navigate atom:preserve-state atom:preserve-scroll>Next</a>', $html);
+        $this->assertStringContainsString('<button class="page-link" aria-current="page" type="button" atom:action="setPage(2)">2</button>', $html);
+        $this->assertStringContainsString('<button class="page-link" type="button" atom:action="setPage(3)">Next</button>', $html);
     }
 
     public function testComponentsTabsCanBindTabsModelAndGenerateActions(): void
@@ -1462,8 +1463,8 @@ final class ComponentViewTest extends TestCase
             ["tabs" => $model]
         );
 
-        $this->assertStringContainsString('<button type="button" class="atom-tab" data-tab="preview" atom:action="tabs.select(\'preview\')">Preview</button>', $html);
-        $this->assertStringContainsString('<button type="button" class="atom-tab is-active" aria-current="page" data-tab="source" atom:action="tabs.select(\'source\')">Source</button>', $html);
+        $this->assertStringContainsString('<button type="button" class="nav-link d-inline-flex align-items-center gap-2" data-tab="preview" atom:action="tabs.select(\'preview\')">Preview</button>', $html);
+        $this->assertStringContainsString('<button type="button" class="nav-link d-inline-flex align-items-center gap-2 active" aria-current="page" data-tab="source" atom:action="tabs.select(\'source\')">Source</button>', $html);
         $this->assertStringContainsString('<div class="atom-tabs__panel">Source content</div>', $html);
         $this->assertStringNotContainsString('<div class="atom-tabs__panel">Preview content</div>', $html);
     }
@@ -1483,14 +1484,35 @@ final class ComponentViewTest extends TestCase
             )
         );
 
-        $this->assertStringContainsString('class="atom-icon atom-tab__icon"', $html);
+        $this->assertStringContainsString('class="atom-icon icon atom-tab__icon"', $html);
         $this->assertStringContainsString('<span class="atom-tab__label">Inbox</span>', $html);
         $this->assertStringContainsString(
-            '<span class="atom-badge atom-tab__badge" data-variant="danger" data-appearance="soft" data-size="sm">12</span>',
+            '<span class="badge bg-danger-subtle text-danger-emphasis badge-sm atom-tab__badge">12</span>',
             $html
         );
         $this->assertStringContainsString('<span class="atom-tab__label">Settings</span>', $html);
         $this->assertStringContainsString('<div class="atom-tabs__panel">Messages</div>', $html);
+    }
+
+    public function testDisabledTabsCannotBecomeCurrentOrEmitActions(): void
+    {
+        $registry = new ComponentRegistry();
+        $registry->register("Tabs", Tabs::class);
+        $registry->register("Tab", Tab::class);
+
+        $html = (new ViewRenderer(components: $registry))->render(
+            (new ViewParser())->parse(
+                '<Tabs active="archive" action="tabs.select(\'{name}\')">' .
+                '<Tab name="archive" label="Archive" disabled>Archived content</Tab>' .
+                '<Tab name="inbox" label="Inbox">Inbox content</Tab>' .
+                '</Tabs>'
+            )
+        );
+
+        $this->assertStringContainsString('data-tab="archive" disabled aria-disabled="true"', $html);
+        $this->assertStringNotContainsString("tabs.select('archive')", $html);
+        $this->assertStringNotContainsString("Archived content", $html);
+        $this->assertStringContainsString('<div class="atom-tabs__panel">Inbox content</div>', $html);
     }
 
     public function testComponentsPaginationCanBindPagedSource(): void
@@ -1504,10 +1526,10 @@ final class ComponentViewTest extends TestCase
             ["source" => $source]
         );
 
-        $this->assertStringContainsString('<button class="atom-pagination__item" type="button" atom:action="setPage(1)">Previous</button>', $html);
-        $this->assertStringContainsString('<button class="atom-pagination__item is-active" aria-current="page" type="button" atom:action="setPage(2)">2</button>', $html);
-        $this->assertStringContainsString('<button class="atom-pagination__item" type="button" atom:action="setPage(5)">5</button>', $html);
-        $this->assertStringContainsString('<button class="atom-pagination__item" type="button" atom:action="setPage(3)">Next</button>', $html);
+        $this->assertStringContainsString('<button class="page-link" type="button" atom:action="setPage(1)">Previous</button>', $html);
+        $this->assertStringContainsString('<button class="page-link" aria-current="page" type="button" atom:action="setPage(2)">2</button>', $html);
+        $this->assertStringContainsString('<button class="page-link" type="button" atom:action="setPage(5)">5</button>', $html);
+        $this->assertStringContainsString('<button class="page-link" type="button" atom:action="setPage(3)">Next</button>', $html);
     }
 
     public function testComponentsFormAndFieldComponentsRenderStructure(): void
@@ -1528,12 +1550,12 @@ final class ComponentViewTest extends TestCase
             )
         );
 
-        $this->assertStringContainsString('<form method="post" atom:submit="save" class="atom-form compact">', $html);
-        $this->assertStringContainsString('<section class="atom-form-section">', $html);
-        $this->assertStringContainsString('<h3 class="atom-form-section__title">Details</h3>', $html);
-        $this->assertStringContainsString('<p class="atom-form-section__description">Main fields</p>', $html);
-        $this->assertStringContainsString('<div class="atom-form-row" data-columns="2" data-gap="md">', $html);
-        $this->assertStringContainsString('<label class="atom-field" for="title"><span class="atom-field-label">Title</span><input id="title" /></label>', $html);
+        $this->assertStringContainsString('<form method="post" atom:submit="save" class="atom-form d-grid gap-3 compact">', $html);
+        $this->assertStringContainsString('<section class="atom-form-section d-grid gap-3">', $html);
+        $this->assertStringContainsString('<h3 class="h3 mb-0">Details</h3>', $html);
+        $this->assertStringContainsString('<p class="text-secondary mb-0">Main fields</p>', $html);
+        $this->assertStringContainsString('<div class="atom-form-row d-grid gap-3" data-columns="2">', $html);
+        $this->assertStringContainsString('<label class="atom-field d-grid gap-1" for="title"><span class="form-label">Title</span><input id="title" /></label>', $html);
     }
 
     public function testComponentsCompositeFieldComponentsRenderInputsAndErrors(): void
@@ -1556,11 +1578,11 @@ final class ComponentViewTest extends TestCase
         );
 
         $this->assertStringContainsString(
-            '<label class="atom-field" for="title"><span class="atom-field-label">Title</span><input type="text" id="title" name="title" class="atom-input is-invalid" aria-invalid="true" aria-describedby="title-help title-error" maxlength="120"><p id="title-help" class="atom-field-help">Use a short title.</p><p id="title-error" class="atom-field-error">The field is required.</p></label>',
+            '<label class="d-block" for="title"><span class="form-label">Title</span><input type="text" id="title" name="title" class="form-control is-invalid" aria-invalid="true" aria-describedby="title-help title-error" maxlength="120"><p id="title-help" class="form-text">Use a short title.</p><p id="title-error" class="invalid-feedback d-block">The field is required.</p></label>',
             $html
         );
         $this->assertStringContainsString(
-            '<label class="atom-field" for="body"><span class="atom-field-label">Body</span><textarea id="body" name="body" class="atom-textarea" aria-describedby="body-help" rows="4">Hello &lt;Atom&gt;</textarea><p id="body-help" class="atom-field-help">Markdown is supported.</p></label>',
+            '<label class="d-block" for="body"><span class="form-label">Body</span><textarea id="body" name="body" class="form-control" aria-describedby="body-help" rows="4">Hello &lt;Atom&gt;</textarea><p id="body-help" class="form-text">Markdown is supported.</p></label>',
             $html
         );
     }
@@ -1602,16 +1624,16 @@ final class ComponentViewTest extends TestCase
             ["page" => $page, "form" => $form]
         );
 
-        $this->assertStringContainsString('id="page-title" name="title" value="Page title" class="atom-input" maxlength="80">', $html);
-        $this->assertStringContainsString('id="heading" name="heading" value="Form title" class="atom-input" maxlength="12">', $html);
-        $this->assertStringContainsString('<textarea id="body" name="body" class="atom-textarea" maxlength="24">', $html);
-        $this->assertStringContainsString('id="opt-out" name="title" value="Form title" class="atom-input">', $html);
-        $this->assertStringContainsString('id="override" name="title" value="Form title" class="atom-input" maxlength="7">', $html);
-        $this->assertStringContainsString('<textarea id="zero-limit" name="body" class="atom-textarea" maxlength="0">', $html);
-        $this->assertStringContainsString('id="uppercase" name="title" value="Form title" class="atom-input" MAXLENGTH="8">', $html);
-        $this->assertStringContainsString('<textarea id="no-limit" name="body" class="atom-textarea">', $html);
-        $this->assertStringContainsString('id="plain" name="plain" class="atom-input">', $html);
-        $this->assertStringContainsString('type="number" id="numeric" name="title" value="Form title" class="atom-input">', $html);
+        $this->assertStringContainsString('id="page-title" name="title" value="Page title" class="form-control" maxlength="80">', $html);
+        $this->assertStringContainsString('id="heading" name="heading" value="Form title" class="form-control" maxlength="12">', $html);
+        $this->assertStringContainsString('<textarea id="body" name="body" class="form-control" maxlength="24">', $html);
+        $this->assertStringContainsString('id="opt-out" name="title" value="Form title" class="form-control">', $html);
+        $this->assertStringContainsString('id="override" name="title" value="Form title" class="form-control" maxlength="7">', $html);
+        $this->assertStringContainsString('<textarea id="zero-limit" name="body" class="form-control" maxlength="0">', $html);
+        $this->assertStringContainsString('id="uppercase" name="title" value="Form title" class="form-control" MAXLENGTH="8">', $html);
+        $this->assertStringContainsString('<textarea id="no-limit" name="body" class="form-control">', $html);
+        $this->assertStringContainsString('id="plain" name="plain" class="form-control">', $html);
+        $this->assertStringContainsString('type="number" id="numeric" name="title" value="Form title" class="form-control">', $html);
         $this->assertStringNotContainsString("infer-max-length", $html);
     }
 
@@ -1635,11 +1657,30 @@ final class ComponentViewTest extends TestCase
         );
 
         $this->assertStringContainsString(
-            '<label class="atom-field" for="category_id"><span class="atom-field-label">Category</span><select id="category_id" name="category_id" class="atom-select">',
+            '<label class="d-block" for="category_id"><span class="form-label">Category</span><select id="category_id" name="category_id" class="form-select">',
             $html
         );
         $this->assertStringContainsString('<option value="1">News</option>', $html);
         $this->assertStringContainsString('<option value="2" selected>Updates</option>', $html);
+    }
+
+    public function testSelectFieldReadsMultipleValuesFromItsModel(): void
+    {
+        $registry = new ComponentRegistry();
+        $registry->register("SelectField", SelectField::class);
+
+        $html = (new ViewRenderer(components: $registry))->render(
+            (new ViewParser())->parse('<SelectField name="formats" label="Formats" :model="$model" :options="$options" multiple />'),
+            [
+                "model" => ["formats" => ["csv", "pdf"]],
+                "options" => ["csv", "pdf", ["value" => "xlsx", "text" => "Excel", "disabled" => true]],
+            ]
+        );
+
+        $this->assertStringContainsString('name="formats[]" multiple', $html);
+        $this->assertStringContainsString('<option value="csv" selected>', $html);
+        $this->assertStringContainsString('<option value="pdf" selected>', $html);
+        $this->assertStringContainsString('<option value="xlsx" disabled>', $html);
     }
 
     public function testComponentsSelectFieldRendersExplicitEmptyOptionValue(): void
@@ -1677,10 +1718,10 @@ final class ComponentViewTest extends TestCase
         );
 
         $this->assertSame(
-            '<div class="atom-field atom-choice-field atom-choice-field--check"><label class="atom-check-field" for="published">' .
+            '<div class="d-block"><label class="form-check" for="published">' .
             '<input type="hidden" name="published" value="0">' .
-            '<input type="checkbox" id="published" name="published" value="1" checked class="atom-checkbox">' .
-            '<span class="atom-field-label">Published</span></label></div>',
+            '<input type="checkbox" id="published" name="published" value="1" checked class="form-check-input">' .
+            '<span class="form-check-label">Published</span></label></div>',
             $html
         );
     }
@@ -1697,8 +1738,8 @@ final class ComponentViewTest extends TestCase
             ["page" => $page]
         );
 
-        $this->assertStringContainsString('<div class="atom-field atom-choice-field atom-choice-field--check"><label class="atom-check-field" for="published">', $html);
-        $this->assertStringContainsString('<p id="published-help" class="atom-field-help">Visible to readers.</p>', $html);
+        $this->assertStringContainsString('<div class="d-block"><label class="form-check" for="published">', $html);
+        $this->assertStringContainsString('<p id="published-help" class="form-text">Visible to readers.</p>', $html);
     }
 
     public function testComponentsCheckFieldReadsModelContextAndRendersErrors(): void
@@ -1716,8 +1757,8 @@ final class ComponentViewTest extends TestCase
             ["page" => $page]
         );
 
-        $this->assertStringContainsString('<input type="checkbox" id="published" name="published" value="1" class="atom-checkbox is-invalid" aria-invalid="true" aria-describedby="published-error">', $html);
-        $this->assertStringContainsString('<p id="published-error" class="atom-field-error">The field is required.</p>', $html);
+        $this->assertStringContainsString('<input type="checkbox" id="published" name="published" value="1" class="form-check-input is-invalid" aria-invalid="true" aria-describedby="published-error">', $html);
+        $this->assertStringContainsString('<p id="published-error" class="invalid-feedback d-block">The field is required.</p>', $html);
     }
 
     public function testComponentsRadioFieldRendersOptionsAndSelectedModelValue(): void
@@ -1741,12 +1782,12 @@ final class ComponentViewTest extends TestCase
             ["page" => $page]
         );
 
-        $this->assertStringContainsString('<fieldset class="atom-field atom-radio-field" aria-describedby="visibility-help">', $html);
-        $this->assertStringContainsString('<legend class="atom-field-label">Visibility</legend>', $html);
+        $this->assertStringContainsString('<fieldset class="d-block" aria-describedby="visibility-help">', $html);
+        $this->assertStringContainsString('<legend class="form-label">Visibility</legend>', $html);
         $this->assertStringContainsString('class="atom-radio-field__options" data-orientation="horizontal"', $html);
-        $this->assertStringContainsString('id="visibility-1" name="visibility" value="team" checked class="atom-radio"', $html);
-        $this->assertStringContainsString('<span>Team</span>', $html);
-        $this->assertStringContainsString('<p id="visibility-help" class="atom-field-help">Choose an audience.</p>', $html);
+        $this->assertStringContainsString('id="visibility-1" name="visibility" value="team" checked class="form-check-input"', $html);
+        $this->assertStringContainsString('<span class="form-check-label">Team</span>', $html);
+        $this->assertStringContainsString('<p id="visibility-help" class="form-text">Choose an audience.</p>', $html);
     }
 
     public function testComponentsSwitchFieldRendersBooleanStateHelpAndHiddenFallback(): void
@@ -1763,13 +1804,13 @@ final class ComponentViewTest extends TestCase
         );
 
         $this->assertStringContainsString(
-            '<div class="atom-field atom-choice-field atom-choice-field--switch"><label class="atom-switch-field" for="published">',
+            '<div class="d-block"><label class="form-check form-switch" for="published">',
             $html
         );
         $this->assertStringContainsString('<input type="hidden" name="published" value="0">', $html);
-        $this->assertStringContainsString('type="checkbox" role="switch" id="published" name="published" value="1" checked class="atom-switch"', $html);
-        $this->assertStringContainsString('<span class="atom-field-label">Published</span>', $html);
-        $this->assertStringContainsString('<p id="published-help" class="atom-field-help">Visible to readers.</p>', $html);
+        $this->assertStringContainsString('type="checkbox" role="switch" id="published" name="published" value="1" checked class="form-check-input"', $html);
+        $this->assertStringContainsString('<span class="form-check-label">Published</span>', $html);
+        $this->assertStringContainsString('<p id="published-help" class="form-text">Visible to readers.</p>', $html);
     }
 
     public function testComponentsInputGroupRendersNamedAdornmentsAroundContent(): void
@@ -1790,10 +1831,10 @@ final class ComponentViewTest extends TestCase
         );
 
         $this->assertSame(
-            '<div class="atom-input-group website-input">' .
-            '<span class="atom-input-group__prefix">https://</span>' .
-            '<input type="text" id="website" name="website" class="atom-input" placeholder="example">' .
-            '<span class="atom-input-group__suffix">.com</span>' .
+            '<div class="input-group website-input">' .
+            '<span class="input-group-text">https://</span>' .
+            '<input type="text" id="website" name="website" class="form-control" placeholder="example">' .
+            '<span class="input-group-text">.com</span>' .
             '</div>',
             $html
         );
@@ -1816,11 +1857,11 @@ final class ComponentViewTest extends TestCase
 
         $this->assertStringNotContainsString("server-secret", $html);
         $this->assertStringContainsString(
-            '<input type="password" id="password" name="password" class="atom-input" aria-describedby="password-help" data-atom-password-input autocomplete="new-password">',
+            '<input type="password" id="password" name="password" class="form-control" aria-describedby="password-help" data-atom-password-input autocomplete="new-password">',
             $html
         );
         $this->assertStringContainsString(
-            '<button type="button" class="atom-password-toggle" aria-controls="password" aria-pressed="false" aria-label="Show password" data-atom-password-toggle data-show-label="Show password" data-hide-label="Hide password">Show password</button>',
+            '<button type="button" class="btn btn-outline-secondary atom-password-reveal" aria-controls="password" aria-pressed="false" aria-label="Show password" data-atom-password-toggle data-show-label="Show password" data-hide-label="Hide password">Show password</button>',
             $html
         );
     }
@@ -1832,17 +1873,17 @@ final class ComponentViewTest extends TestCase
 
         $html = (new ViewRenderer(components: $registry))->render(
             (new ViewParser())->parse(
-                '<FileField label="Attachment" name="attachment" accept=".pdf,image/*" multiple help="PDF or images." />'
+                '<FileField label="Attachment" name="attachment" accept=".pdf,image/*" multiple data-context="documents" help="PDF or images." />'
             ),
             ["page" => new ValidationComponentPage()]
         );
 
         $this->assertStringContainsString(
-            '<input type="file" id="attachment" name="attachment" class="atom-file-input" aria-describedby="attachment-help" accept=".pdf,image/*" multiple>',
+            '<input type="file" id="attachment" name="attachment" class="form-control" aria-describedby="attachment-help" accept=".pdf,image/*" multiple data-context="documents">',
             $html
         );
         $this->assertStringContainsString(
-            '<p id="attachment-help" class="atom-field-help">PDF or images.</p>',
+            '<p id="attachment-help" class="form-text">PDF or images.</p>',
             $html
         );
     }
@@ -1856,19 +1897,19 @@ final class ComponentViewTest extends TestCase
 
         $html = (new ViewRenderer(components: $registry))->render(
             (new ViewParser())->parse(
-                '<Progress label="Uploading" value="68" showValue variant="success" size="sm" />' .
+                '<Progress label="Uploading" data-context="upload" value="68" showValue variant="success" size="sm" />' .
                 '<Progress label="Waiting" />' .
                 '<Spinner label="Loading results" size="lg" />' .
-                '<Skeleton width="75%" height="2rem" shape="circle" style="margin: 1rem;" />'
+                '<Skeleton data-context="preview" width="75%" height="2rem" shape="circle" style="margin: 1rem;" />'
             )
         );
 
         $this->assertStringContainsString('<span class="atom-progress__label">Uploading</span>', $html);
         $this->assertStringContainsString('<span class="atom-progress__value">68%</span>', $html);
-        $this->assertStringContainsString('<progress class="atom-progress" value="68" max="100" data-variant="success" data-size="sm" aria-label="Uploading"></progress>', $html);
-        $this->assertStringContainsString('<progress class="atom-progress" max="100" data-variant="primary" data-size="md" aria-label="Waiting"></progress>', $html);
-        $this->assertStringContainsString('<span class="atom-spinner" data-variant="primary" data-size="lg" role="status"><span class="atom-visually-hidden">Loading results</span></span>', $html);
-        $this->assertStringContainsString('class="atom-skeleton" data-shape="circle" style="--atom-skeleton-width: 75%; --atom-skeleton-height: 2rem; margin: 1rem;" aria-hidden="true"', $html);
+        $this->assertStringContainsString('<div class="progress progress-sm" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="68" aria-label="Uploading" data-context="upload"><div class="progress-bar bg-success" style="width: 68%;"></div></div>', $html);
+        $this->assertStringContainsString('<div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-label="Waiting"><div class="progress-bar bg-primary progress-bar-indeterminate"></div></div>', $html);
+        $this->assertStringContainsString('<span class="spinner-border atom-spinner-motion text-primary atom-spinner-lg" role="status"><span class="visually-hidden">Loading results</span></span>', $html);
+        $this->assertStringContainsString('class="placeholder atom-skeleton-size rounded-circle" style="--atom-skeleton-width: 75%; --atom-skeleton-height: 2rem; margin: 1rem;" aria-hidden="true" data-context="preview"', $html);
     }
 
     public function testComponentsLoadingAndChoiceCssDefinesStatesAndReducedMotion(): void
@@ -1912,6 +1953,42 @@ final class ComponentViewTest extends TestCase
         $this->assertStringContainsString('<input type="hidden" name="token" value="abc">', $html);
     }
 
+    public function testFieldAcceptsStructuralErrorProviderWithoutAtomPage(): void
+    {
+        $model = new class {
+            public string $note = "Hi";
+
+            public function errors(): object
+            {
+                return new class {
+                    public function has(string $field): bool
+                    {
+                        return $field === "note";
+                    }
+
+                    public function first(string $field): ?string
+                    {
+                        return $this->has($field) ? "Too short." : null;
+                    }
+                };
+            }
+        };
+
+        $registry = (new ComponentRegistry())->register("TextAreaField", TextAreaField::class);
+        $renderer = new ViewRenderer(components: $registry);
+        $template = (new ViewParser())->parse('<TextAreaField name="note" />');
+        foreach (["model", "page"] as $source) {
+            $html = $renderer->render($template, [$source => $model]);
+            $this->assertStringContainsString(">Hi</textarea>", $html);
+            $this->assertStringContainsString('aria-invalid="true"', $html);
+            $this->assertStringContainsString("Too short.", $html);
+        }
+
+        $html = $renderer->render($template, ["model" => []]);
+        $this->assertStringContainsString("></textarea>", $html);
+        $this->assertStringNotContainsString("aria-invalid", $html);
+    }
+
     public function testComponentsFormProvidesModelContextToFields(): void
     {
         $page = new ValidationComponentPage();
@@ -1935,8 +2012,8 @@ final class ComponentViewTest extends TestCase
             ["page" => $page]
         );
 
-        $this->assertStringContainsString('name="title" value="Model title" class="atom-input"', $html);
-        $this->assertStringContainsString('<textarea id="body" name="body" class="atom-textarea">Model body</textarea>', $html);
+        $this->assertStringContainsString('name="title" value="Model title" class="form-control"', $html);
+        $this->assertStringContainsString('<textarea id="body" name="body" class="form-control">Model body</textarea>', $html);
     }
 
     public function testComponentsFormCssDefinesControlStates(): void
@@ -2005,7 +2082,7 @@ final class ComponentViewTest extends TestCase
         $this->assertStringContainsString(".atom-toolbar__section > .atom-input", $css);
         $this->assertStringContainsString(".atom-toolbar__section > .atom-field", $css);
         $this->assertStringContainsString("width: auto", $css);
-        $this->assertStringContainsString(".atom-toolbar > .atom-button", $css);
+        $this->assertStringContainsString(".atom-toolbar > :is(.atom-button, .btn)", $css);
         $this->assertStringContainsString(".atom-toolbar > .atom-button-group", $css);
         $this->assertStringContainsString(".atom-toolbar > .atom-control-group", $css);
         $this->assertStringContainsString(".atom-split-view.has-side", $css);

@@ -23,7 +23,7 @@ final class Breadcrumb implements ComponentInterface
 
         return Html::tag($tag, Html::mergeAttributes([
             "href" => $this->href,
-            "class" => Html::classes("atom-breadcrumb", $this->class),
+            "class" => $this->class,
         ], $this->attributes->all()), $this->content());
     }
 

@@ -14,11 +14,11 @@ final class ComponentsScriptsTest extends TestCase
     {
         $client = new ClientScripts();
         $client->morphdom = true;
-        $this->assertStringContainsString('src="/atom/client/resources/atom-morphdom.js?v=6"', $client->render());
+        $this->assertStringContainsString('src="/atom/client/resources/atom-morphdom.js?v=7"', $client->render());
         $this->assertStringNotContainsString("atom-controls.js", $client->render());
 
         $this->assertSame(
-            '<script type="module" src="/atom/components/resources/atom-controls.js?v=2"></script>',
+            '<script type="module" src="/atom/components/resources/atom-controls.js?v=18"></script>',
             (new ComponentsScripts())->render()
         );
     }
@@ -27,6 +27,6 @@ final class ComponentsScriptsTest extends TestCase
     {
         $scripts = new ComponentsScripts();
         $scripts->resourcePath = "/assets/widgets/";
-        $this->assertStringContainsString('src="/assets/widgets/atom-controls.js?v=2"', $scripts->render());
+        $this->assertStringContainsString('src="/assets/widgets/atom-controls.js?v=18"', $scripts->render());
     }
 }

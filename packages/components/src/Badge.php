@@ -7,10 +7,11 @@ namespace Atom\Components;
 use Atom\View\Component\AttributeBag;
 use Atom\View\Component\ComponentInterface;
 use Atom\View\Component\Fragment;
-use Atom\View\Html;
 
 final class Badge implements ComponentInterface
 {
+    use LabelRendering;
+
     public ?Fragment $content = null;
     public AttributeBag $attributes;
     public string $text = "";
@@ -21,20 +22,27 @@ final class Badge implements ComponentInterface
 
     public function render(): string
     {
-        return Html::tag("span", Html::mergeAttributes([
-            "class" => Html::classes("atom-badge", $this->class),
-            "data-variant" => $this->variant,
-            "data-appearance" => $this->appearance,
-            "data-size" => $this->size,
-        ], $this->attributes->all()), $this->content());
-    }
+        $variant = $this->colorVariant() ?? match ($this->variant) {
+            "secondary", "neutral" => "secondary",
+            default => "primary",
+        };
+        $color = "text-" . $variant . "-emphasis";
 
-    private function content(): string
-    {
-        if ($this->content !== null) {
-            return $this->content->renderOr(Html::escape($this->text));
-        }
-
-        return Html::escape($this->text);
+        return $this->renderLabel(
+            "badge",
+            match ($this->appearance) {
+                "outline" => "badge-outline " . $color,
+                "soft" => $this->softColorClasses($variant),
+                "solid" => "bg-" . $variant . " text-" . $variant . "-fg",
+                default => "bg-transparent " . $color,
+            },
+            match ($this->size) {
+                "xs" => "atom-badge-xs",
+                "sm" => "badge-sm",
+                "lg" => "badge-lg",
+                "xl" => "atom-badge-xl",
+                default => "",
+            },
+        );
     }
 }

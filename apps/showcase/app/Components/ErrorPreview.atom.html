@@ -1,0 +1,16 @@
+<div>
+    <Card :id="$this->example['id']" :title="$this->example['heading']" class="border-top border-primary border-3">
+        <EmptyState :title="$this->example['title']" :description="$this->example['description']">
+            <EmptyState.Illustration>
+                @if($this->example['code'] !== '')
+                    <div class="empty-header mb-0" aria-hidden="true">{{ $this->example['code'] }}</div>
+                @else
+                    <Icon icon="lucide:settings" size="xl" class="text-secondary" aria-hidden="true" />
+                @endif
+            </EmptyState.Illustration>
+            <EmptyState.Actions>
+                <Button href="/" variant="primary" icon="lucide:arrow-left" atom:navigate>Back to overview</Button>
+            </EmptyState.Actions>
+        </EmptyState>
+    </Card>
+</div>

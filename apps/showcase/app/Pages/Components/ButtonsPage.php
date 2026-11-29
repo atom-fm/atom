@@ -11,7 +11,7 @@ use Showcase\Pages\AppPage;
 #[PageRoute("/components/buttons", name: "showcase.components.buttons")]
 final class ButtonsPage extends AppPage
 {
-    public string $title = "Buttons - Atom Showcase";
+    public string $title = "Buttons - Atom Components";
 
     #[PageAction("noop")]
     public function noop(): void

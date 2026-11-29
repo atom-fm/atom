@@ -13,13 +13,13 @@ final class CheckField extends FieldEntry
 
     public function render(): string
     {
-        $label = $this->label === "" ? "" : Html::tag("span", ["class" => "atom-field-label"], Html::escape($this->label));
+        $label = $this->label === "" ? "" : Html::tag("span", ["class" => "form-check-label"], Html::escape($this->label));
         $toggle = Html::tag("label", [
-            "class" => "atom-check-field",
+            "class" => "form-check",
             "for" => $this->fieldId(),
         ], $this->renderControl() . $label);
 
-        return Html::tag("div", ["class" => "atom-field atom-choice-field atom-choice-field--check"], $toggle . $this->help() . $this->error());
+        return Html::tag("div", ["class" => "d-block"], $toggle . $this->help() . $this->error());
     }
 
     protected function renderControl(): string
@@ -34,9 +34,8 @@ final class CheckField extends FieldEntry
             "name" => $this->name,
             "value" => $this->value,
             "checked" => $this->isChecked(),
-            "class" => Html::classes("atom-checkbox", $this->fieldClass()),
-            "aria-invalid" => $this->hasError() ? "true" : null,
-            "aria-describedby" => $this->describedBy(),
+            "class" => Html::classes("form-check-input", $this->fieldClass()),
+            ...$this->validationAttributes(),
         ], $this->attributes->all()));
     }
 

@@ -1,0 +1,31 @@
+<ShowcasePageHeader title="Signal" description="Represent levels such as priority or connection strength with ascending bars." />
+
+<div class="row row-cards">
+    <div class="col-12 col-md-6">
+        <Card title="Priority" class="h-100">
+            <Inline gap="md" align="center">
+                <span><Signal level="1" variant="secondary" aria-hidden="true" /> Low</span>
+                <span><Signal level="2" variant="warning" aria-hidden="true" /> Medium</span>
+                <span><Signal level="3" variant="danger" aria-hidden="true" /> High</span>
+            </Inline>
+        </Card>
+    </div>
+    <div class="col-12 col-md-6">
+        <Card title="Bar counts" class="h-100">
+            <Inline gap="md" align="center">
+                @foreach([2, 3, 4, 5] as $bars)
+                    <Signal :bars="$bars" :level="$bars - 1" variant="primary" />
+                @endforeach
+            </Inline>
+        </Card>
+    </div>
+    <div class="col-12 col-md-6">
+        <Card title="Sizes">
+            <Inline gap="md" align="center">
+                <Signal level="2" variant="info" style="--tblr-signal-size: 1rem" />
+                <Signal level="2" variant="info" />
+                <Signal level="2" variant="info" style="--tblr-signal-size: 2.25rem" />
+            </Inline>
+        </Card>
+    </div>
+</div>

@@ -1,0 +1,67 @@
+<ShowcasePageHeader title="Icon Lists" description="Use icons as list markers to show features, status, and other details." />
+
+<div class="row row-cards">
+    @foreach(['Basic' => '', 'Colored markers' => 'text-green'] as $title => $markerClass)
+        <div class="col-12 col-md-6 col-xl-4">
+            <Card :title="$title" class="h-100">
+                <ul class="list-icon mb-0" role="list">
+                    @foreach($this->features as $feature)
+                        <li><Icon icon="lucide:check" :class="$markerClass" aria-hidden="true" /> <span>{{ $feature }}</span></li>
+                    @endforeach
+                </ul>
+            </Card>
+        </div>
+    @endforeach
+    <div class="col-12 col-md-6 col-xl-4">
+        <Card title="Different icons" class="h-100">
+            <ul class="list-icon mb-0" role="list">
+                @foreach($this->onboarding as $item)
+                    <li><Icon :icon="$item['icon']" :class="$item['markerClass']" aria-hidden="true" /> <span>{{ $item['text'] }}</span></li>
+                @endforeach
+            </ul>
+        </Card>
+    </div>
+    <div class="col-12 col-md-6 col-xl-4">
+        <Card title="Included and excluded" class="h-100">
+            <ul class="list-icon mb-0" role="list">
+                @foreach($this->features as $index => $feature)
+                    <li>
+                        <Icon :icon="$index < 2 ? 'lucide:check' : 'lucide:x'" :class="$index < 2 ? 'text-green' : 'text-secondary'" aria-hidden="true" />
+                        <span>{{ $feature }} <span class="text-secondary">({{ $index < 2 ? 'included' : 'unavailable' }})</span></span>
+                    </li>
+                @endforeach
+            </ul>
+        </Card>
+    </div>
+    <div class="col-12 col-md-6 col-xl-4">
+        <Card title="Inline" class="h-100">
+            <ul class="list-icon list-icon-inline mb-0" role="list" aria-label="Supported export formats">
+                @foreach($this->formats as $format)
+                    <li><Icon icon="lucide:check" class="text-green" aria-hidden="true" /> <span>{{ $format }}</span></li>
+                @endforeach
+            </ul>
+        </Card>
+    </div>
+    <div class="col-12 col-md-6 col-xl-4">
+        <Card title="Long entries" class="h-100">
+            <ul class="list-icon mb-0" role="list">
+                <li><Icon icon="lucide:shield-check" class="text-green" aria-hidden="true" /> <span>Two-factor authentication is required for anyone who can change workspace settings.</span></li>
+                <li><Icon icon="lucide:cloud-upload" class="text-blue" aria-hidden="true" /> <span>Nightly backups are kept for 30 days in a separate region.</span></li>
+            </ul>
+        </Card>
+    </div>
+    <div class="col-12 col-md-6 col-xl-4">
+        <Card title="Entries with descriptions" class="h-100">
+            <ul class="list-icon mb-0" role="list">
+                <li>
+                    <Icon icon="lucide:calendar" aria-hidden="true" />
+                    <div><strong>Scheduled reports</strong><div class="text-secondary small">Send a weekly summary to the workspace.</div></div>
+                </li>
+                <li>
+                    <Icon icon="lucide:download" aria-hidden="true" />
+                    <div><strong>CSV exports</strong><div class="text-secondary small">Download data for further analysis.</div></div>
+                </li>
+            </ul>
+        </Card>
+    </div>
+</div>

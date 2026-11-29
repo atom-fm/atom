@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Atom\Components;
 
-use Atom\Page\Page;
 use Atom\View\Component\AttributeBag;
 use Atom\View\Component\ComponentInterface;
 use Atom\View\Component\FromContext;
@@ -12,7 +11,8 @@ use Atom\View\Html;
 
 final class HiddenField implements ComponentInterface
 {
-    public Page $page;
+    #[FromContext("page")]
+    public ?object $page = null;
     public AttributeBag $attributes;
     public string $name;
     public ?string $bind = null;
@@ -42,7 +42,7 @@ final class HiddenField implements ComponentInterface
             return is_scalar($value) || $value === null ? (string) $value : "";
         }
 
-        if (!property_exists($this->page, $property)) {
+        if ($this->page === null || !property_exists($this->page, $property)) {
             return "";
         }
 

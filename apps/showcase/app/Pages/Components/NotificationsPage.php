@@ -13,7 +13,7 @@ use Showcase\Pages\AppPage;
 #[PageRoute("/components/notifications", name: "showcase.components.notifications")]
 final class NotificationsPage extends AppPage
 {
-    public string $title = "Notifications - Atom Showcase";
+    public string $title = "Notifications - Atom Components";
 
     #[State]
     public ToastModel $toast;

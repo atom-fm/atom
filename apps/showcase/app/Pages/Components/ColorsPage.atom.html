@@ -1,0 +1,18 @@
+<ShowcasePageHeader title="Colors" description="Browse the Tabler palettes and the CSS classes that apply each color." />
+
+<Stack gap="md">
+    @foreach($this->palettes as $title => $colors)
+        <Card :title="$title">
+            <ul class="row g-3 list-unstyled mb-0">
+                @foreach($colors as $color)
+                    <li class="col-6 col-md-4 col-xl-3">
+                        <Inline gap="sm" align="center">
+                            <Avatar shape="square" :class="'border bg-' . $color" aria-hidden="true"><span></span></Avatar>
+                            <code>{{ 'bg-' . $color }}</code>
+                        </Inline>
+                    </li>
+                @endforeach
+            </ul>
+        </Card>
+    @endforeach
+</Stack>

@@ -11,5 +11,5 @@ abstract class AppPage extends Page
 {
     public ?string $layout = ShowcaseLayout::class;
 
-    public string $title = "Atom Showcase";
+    public string $title = "Atom Components";
 }

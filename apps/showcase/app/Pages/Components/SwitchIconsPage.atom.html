@@ -1,0 +1,59 @@
+<ShowcasePageHeader title="Switch Icons" description="Swap the icon on a toggle button when its pressed state changes." />
+
+<div class="row row-cards">
+    <div class="col-12 col-md-6">
+        <Card title="Icon pairs" class="h-100">
+            <List flush>
+                <ListItem title="Bookmark report">
+                    <ListItem.Actions>
+                        <SwitchIcon label="Bookmark report" transition="scale">
+                            <SwitchIcon.OffIcon><Icon icon="lucide:bookmark-plus" class="w-100 h-100" /></SwitchIcon.OffIcon>
+                            <SwitchIcon.OnIcon><Icon icon="lucide:bookmark-check" class="w-100 h-100 text-primary" /></SwitchIcon.OnIcon>
+                        </SwitchIcon>
+                    </ListItem.Actions>
+                </ListItem>
+                <ListItem title="Mute report alerts">
+                    <ListItem.Actions>
+                        <SwitchIcon label="Mute report alerts" transition="flip" pressed>
+                            <SwitchIcon.OffIcon><Icon icon="lucide:bell" class="w-100 h-100" /></SwitchIcon.OffIcon>
+                            <SwitchIcon.OnIcon><Icon icon="lucide:bell-off" class="w-100 h-100 text-warning" /></SwitchIcon.OnIcon>
+                        </SwitchIcon>
+                    </ListItem.Actions>
+                </ListItem>
+            </List>
+        </Card>
+    </div>
+    <div class="col-12 col-md-6">
+        <Card title="Transitions" class="h-100">
+            <Inline gap="md">
+                @foreach(['fade', 'scale', 'flip', 'slide-up', 'slide-down', 'slide-start', 'slide-end'] as $transition)
+                    <span class="d-inline-flex flex-column align-items-center gap-1">
+                        <SwitchIcon :label="'Favorite report, ' . $transition" :transition="$transition">
+                            <SwitchIcon.OffIcon><Icon icon="lucide:heart" class="w-100 h-100" /></SwitchIcon.OffIcon>
+                            <SwitchIcon.OnIcon><Icon icon="lucide:heart" class="w-100 h-100 text-danger" /></SwitchIcon.OnIcon>
+                        </SwitchIcon>
+                        <span class="small">{{ ucfirst(str_replace('-', ' ', $transition)) }}</span>
+                    </span>
+                @endforeach
+            </Inline>
+        </Card>
+    </div>
+    <div class="col-12 col-md-6">
+        <Card title="Loading">
+            <SwitchIcon label="Updating favorite" loading>
+                <SwitchIcon.OffIcon><Icon icon="lucide:heart" class="w-100 h-100" /></SwitchIcon.OffIcon>
+            </SwitchIcon>
+        </Card>
+    </div>
+    <div class="col-12 col-md-6">
+        <Card title="Page action">
+            <Inline gap="sm" align="center">
+                <SwitchIcon label="Favorite weekly report" transition="scale" :pressed="$this->favorite" atom:action="toggleFavorite()">
+                    <SwitchIcon.OffIcon><Icon icon="lucide:star" class="w-100 h-100" /></SwitchIcon.OffIcon>
+                    <SwitchIcon.OnIcon><Icon icon="lucide:star" class="w-100 h-100 text-warning" /></SwitchIcon.OnIcon>
+                </SwitchIcon>
+                <span role="status">{{ $this->favorite ? 'Added to favorites' : 'Weekly report' }}</span>
+            </Inline>
+        </Card>
+    </div>
+</div>

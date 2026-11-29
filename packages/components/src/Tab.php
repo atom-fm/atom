@@ -23,6 +23,7 @@ final class Tab implements ComponentInterface
     public string $badgeVariant = "neutral";
     public string $href = "";
     public string $action = "";
+    public bool $disabled = false;
     public string $class = "";
 
     public function __construct(
@@ -42,12 +43,14 @@ final class Tab implements ComponentInterface
         $tag = $this->href === "" ? "button" : "a";
 
         return Html::tag($tag, Html::mergeAttributes([
-            "href" => $this->href,
+            "href" => $this->disabled ? null : $this->href,
             "type" => $tag === "button" ? "button" : null,
-            "class" => Html::classes("atom-tab", ["is-active" => $active], $this->class),
+            "class" => Html::classes("nav-link d-inline-flex align-items-center gap-2", ["active" => $active, "disabled" => $this->disabled], $this->class),
             "aria-current" => $active ? "page" : null,
             "data-tab" => $this->name,
-            "atom:action" => $this->action,
+            "atom:action" => $this->disabled ? null : $this->action,
+            "disabled" => $tag === "button" && $this->disabled,
+            "aria-disabled" => $this->disabled ? "true" : null,
         ], $this->attributes->all()), $this->headerContent());
     }
 

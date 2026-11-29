@@ -1,0 +1,45 @@
+<ShowcasePageHeader title="Legend" description="Pair color markers with labels and optional values." />
+
+<div class="row row-cards">
+    <div class="col-12 col-md-6">
+        <Card title="Basic" class="h-100">
+            <div class="legend-list">
+                <Legend color="primary" text="This year" />
+                <Legend color="secondary" text="Last year" />
+                <Legend text="Forecast" />
+            </div>
+        </Card>
+    </div>
+    <div class="col-12 col-md-6">
+        <Card title="With values" class="h-100">
+            <div class="legend-list">
+                <Legend color="blue" text="Allowed" value="339k" />
+                <Legend color="red" text="Denied" value="1.2k" />
+                <Legend color="orange" text="Challenged" value="815" />
+            </div>
+        </Card>
+    </div>
+    <div class="col-12 col-md-6">
+        <Card title="Toggleable markers" class="h-100">
+            <ChartLegend :series="$this->series" :hidden="$this->hidden" action="toggleSeries({series})" label="Traffic sources" />
+        </Card>
+    </div>
+    <div class="col-12 col-md-6">
+        <Card title="Vertical" class="h-100">
+            <div class="legend-list legend-list-vertical">
+                <Legend color="primary" text="Organic search" value="60%" />
+                <Legend color="purple" text="Referral" value="30%" />
+                <Legend color="green" text="Email" value="10%" />
+            </div>
+        </Card>
+    </div>
+    <div class="col-12">
+        <Card title="Large values with units">
+            <div class="legend-list legend-list-divided">
+                <Legend size="lg" color="primary" text="P99" value="124" unit="ms" />
+                <Legend size="lg" color="azure" text="P95" value="76" unit="ms" />
+                <Legend size="lg" color="green" text="P75" value="32" unit="ms" />
+            </div>
+        </Card>
+    </div>
+</div>

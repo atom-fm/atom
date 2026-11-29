@@ -1,0 +1,76 @@
+<ShowcasePageHeader title="Modals" description="Open a focused dialog for details, confirmation, or feedback." />
+
+<div class="row row-cards">
+    <div class="col-12 col-md-6">
+        <Card title="Basic modal" class="h-100">
+            <Button atom:action="previewDialog.open()">Open basic modal</Button>
+        </Card>
+    </div>
+    <div class="col-12 col-md-6">
+        <Card title="Success modal" class="h-100">
+            <Button variant="success" appearance="outline" atom:action="successDialog.open()">Open success modal</Button>
+        </Card>
+    </div>
+    <div class="col-12 col-md-6">
+        <Card title="Large modal" class="h-100">
+            <Button atom:action="detailsDialog.open()">Open large modal</Button>
+        </Card>
+    </div>
+    <div class="col-12 col-md-6">
+        <Card title="Danger modal" class="h-100">
+            <Button variant="danger" appearance="outline" atom:action="warningDialog.open()">Open danger modal</Button>
+        </Card>
+    </div>
+    <div class="col-12 col-md-6">
+        <Card title="Page-action confirmation" class="h-100">
+            <Button variant="danger" atom:action="deleteDialog.open(42)">Delete article</Button>
+            @if($this->confirmationResult !== null)
+                <p class="text-secondary mt-3 mb-0" role="status">{{ $this->confirmationResult }}</p>
+            @endif
+        </Card>
+    </div>
+    <div class="col-12 col-md-6">
+        <Card title="Body-only modal" class="h-100">
+            <Button atom:action="bodyOnlyDialog.open()">Open body-only modal</Button>
+        </Card>
+    </div>
+</div>
+
+<ReportModalExamples :previewDialog="$this->previewDialog" :successDialog="$this->successDialog" />
+
+<Dialog :model="$this->detailsDialog" title="Report details" description="Review the scope of the weekly report." size="lg" closable closeAction="detailsDialog.close()">
+    <DataGrid>
+        <DataGridItem label="Reporting period" value="Last 7 days" />
+        <DataGridItem label="Metrics" value="Revenue, orders, and subscriptions" />
+        <DataGridItem label="Export format" value="PDF" />
+    </DataGrid>
+    <Dialog.Actions>
+        <Button variant="primary" atom:action="detailsDialog.close()">Done</Button>
+    </Dialog.Actions>
+</Dialog>
+
+<Dialog :model="$this->warningDialog" label="Export failed" size="sm" class="border-top border-danger border-3">
+    <div class="text-center py-3">
+        <Icon icon="lucide:circle-alert" variant="danger" class="fs-1 mb-2" aria-hidden="true" />
+        <h2 class="h3">Export failed</h2>
+        <p class="text-secondary mb-0">The report is temporarily unavailable. Try exporting it again later.</p>
+    </div>
+    <Dialog.Actions>
+        <Button class="w-100" variant="danger" atom:action="warningDialog.close()">Dismiss</Button>
+    </Dialog.Actions>
+</Dialog>
+
+<Dialog :model="$this->deleteDialog" title="Delete article?" description="This action cannot be undone.">
+    <p>Article {{ $this->deleteDialog->value }} will be removed from the current list.</p>
+    <Dialog.Actions>
+        <Button variant="ghost" atom:action="deleteDialog.close()">Cancel</Button>
+        <Button variant="danger" atom:action="confirmDelete">Delete</Button>
+    </Dialog.Actions>
+</Dialog>
+
+<Dialog :model="$this->bodyOnlyDialog" label="Body-only modal">
+    <p>Your report is ready to review.</p>
+    <Dialog.Actions>
+        <Button atom:action="bodyOnlyDialog.close()">Done</Button>
+    </Dialog.Actions>
+</Dialog>

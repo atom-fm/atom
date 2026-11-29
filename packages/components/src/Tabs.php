@@ -34,7 +34,7 @@ final class Tabs implements ComponentInterface
         }
 
         $nav = Html::tag("nav", Html::mergeAttributes([
-            "class" => Html::classes("atom-tabs", $this->class),
+            "class" => Html::classes("nav nav-tabs", $this->class),
             "aria-label" => $this->label,
         ], $this->attributes->all()), $headers);
 
@@ -44,7 +44,7 @@ final class Tabs implements ComponentInterface
             $active->renderContent()
         );
 
-        return Html::tag("div", ["class" => "atom-tabs-frame"], $nav . $panel . ($this->content?->render() ?? ""));
+        return Html::tag("div", ["class" => "d-grid gap-3"], $nav . $panel . ($this->content?->render() ?? ""));
     }
 
     private function bindModel(): void
@@ -71,12 +71,17 @@ final class Tabs implements ComponentInterface
 
     private function activeTab(): ?Tab
     {
+        $firstEnabled = null;
         foreach ($this->tabs as $tab) {
+            if ($tab->disabled) {
+                continue;
+            }
+            $firstEnabled ??= $tab;
             if ($tab->name !== "" && $tab->name === $this->active) {
                 return $tab;
             }
         }
 
-        return $this->tabs[0] ?? null;
+        return $firstEnabled;
     }
 }

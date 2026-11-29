@@ -17,7 +17,7 @@ use Showcase\Pages\AppPage;
 #[PageRoute("/examples/article-admin", name: "showcase.examples.article-admin")]
 final class ArticleAdminPage extends AppPage
 {
-    public string $title = "Article Admin - Atom Showcase";
+    public string $title = "Article Admin - Atom Components";
     public string $contentWidth = "full";
 
     #[Uri]

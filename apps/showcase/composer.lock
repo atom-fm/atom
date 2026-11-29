@@ -4,14 +4,21 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "f3651b36b0e8bbccfe42b80b951632f4",
+    "content-hash": "cec6ebd3d99ced9923dca8d2cfade23a",
     "packages": [
         {
             "name": "atom-fm/components",
-            "version": "0.2.x-dev",
+            "version": "v0.2.1",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/atom-fm/components.git",
+                "reference": "916f76d56f0c63cf0e07791bb7cee21e3ee3d8ed"
+            },
             "dist": {
-                "type": "path",
-                "url": "../../packages/components"
+                "type": "zip",
+                "url": "https://api.github.com/repos/atom-fm/components/zipball/916f76d56f0c63cf0e07791bb7cee21e3ee3d8ed",
+                "reference": "916f76d56f0c63cf0e07791bb7cee21e3ee3d8ed",
+                "shasum": ""
             },
             "require": {
                 "atom-fm/framework": "^0.2",
@@ -35,38 +42,30 @@
                     "Atom\\Components\\": "src/"
                 }
             },
-            "autoload-dev": {
-                "psr-4": {
-                    "Atom\\Tests\\": "tests/"
-                }
-            },
-            "scripts": {
-                "test": [
-                    "phpunit"
-                ],
-                "analyse": [
-                    "phpstan analyse --memory-limit=512M"
-                ],
-                "check": [
-                    "@analyse",
-                    "@test"
-                ]
-            },
+            "notification-url": "https://packagist.org/downloads/",
             "license": [
                 "MIT"
             ],
             "description": "Server-rendered UI components for Atom Framework",
-            "transport-options": {
-                "symlink": true,
-                "relative": true
-            }
+            "support": {
+                "issues": "https://github.com/atom-fm/components/issues",
+                "source": "https://github.com/atom-fm/components/tree/v0.2.1"
+            },
+            "time": "2026-11-26T17:29:28+00:00"
         },
         {
             "name": "atom-fm/console",
-            "version": "0.1.x-dev",
+            "version": "v0.1.0",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/atom-fm/console.git",
+                "reference": "132243661692088c049f99b578c8b3b6ada4d12d"
+            },
             "dist": {
-                "type": "path",
-                "url": "../../packages/console"
+                "type": "zip",
+                "url": "https://api.github.com/repos/atom-fm/console/zipball/132243661692088c049f99b578c8b3b6ada4d12d",
+                "reference": "132243661692088c049f99b578c8b3b6ada4d12d",
+                "shasum": ""
             },
             "require": {
                 "php": "^8.4"
@@ -86,38 +85,30 @@
                     "Atom\\Console\\": "src/"
                 }
             },
-            "autoload-dev": {
-                "psr-4": {
-                    "Atom\\Tests\\Console\\": "tests/"
-                }
-            },
-            "scripts": {
-                "test": [
-                    "phpunit"
-                ],
-                "analyse": [
-                    "phpstan analyse --memory-limit=512M"
-                ],
-                "check": [
-                    "@analyse",
-                    "@test"
-                ]
-            },
+            "notification-url": "https://packagist.org/downloads/",
             "license": [
                 "MIT"
             ],
             "description": "Command registration, discovery, and execution for PHP CLIs",
-            "transport-options": {
-                "symlink": true,
-                "relative": true
-            }
+            "support": {
+                "issues": "https://github.com/atom-fm/console/issues",
+                "source": "https://github.com/atom-fm/console/tree/v0.1.0"
+            },
+            "time": "2026-11-26T17:29:27+00:00"
         },
         {
             "name": "atom-fm/di",
-            "version": "0.1.x-dev",
+            "version": "v0.1.0",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/atom-fm/di.git",
+                "reference": "de08ceebc717ea605251a4c3fed3bf2ec955d797"
+            },
             "dist": {
-                "type": "path",
-                "url": "../../packages/di"
+                "type": "zip",
+                "url": "https://api.github.com/repos/atom-fm/di/zipball/de08ceebc717ea605251a4c3fed3bf2ec955d797",
+                "reference": "de08ceebc717ea605251a4c3fed3bf2ec955d797",
+                "shasum": ""
             },
             "require": {
                 "php": "^8.4"
@@ -137,39 +128,30 @@
                     "Atom\\Di\\": "src/"
                 }
             },
-            "autoload-dev": {
-                "psr-4": {
-                    "Atom\\Tests\\Di\\": "tests/"
-                }
-            },
-            "scripts": {
-                "test": [
-                    "phpunit"
-                ],
-                "analyse": [
-                    "phpstan analyse --memory-limit=512M"
-                ],
-                "check": [
-                    "@analyse",
-                    "@test"
-                ]
-            },
+            "notification-url": "https://packagist.org/downloads/",
             "license": [
                 "MIT"
             ],
             "description": "Constructor injection and scoped service providers for PHP",
-            "transport-options": {
-                "symlink": true,
-                "relative": true
-            }
+            "support": {
+                "issues": "https://github.com/atom-fm/di/issues",
+                "source": "https://github.com/atom-fm/di/tree/v0.1.0"
+            },
+            "time": "2026-11-26T17:29:26+00:00"
         },
         {
             "name": "atom-fm/framework",
-            "version": "0.2.x-dev",
+            "version": "v0.2.1",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/atom-fm/framework.git",
+                "reference": "4f44cd7a396f46407ae4890ff9deea2dfabe78be"
+            },
             "dist": {
-                "type": "path",
-                "url": "../../packages/framework",
-                "reference": "30c91b9666a68b980604f385c27cf7fc01832f2d"
+                "type": "zip",
+                "url": "https://api.github.com/repos/atom-fm/framework/zipball/4f44cd7a396f46407ae4890ff9deea2dfabe78be",
+                "reference": "4f44cd7a396f46407ae4890ff9deea2dfabe78be",
+                "shasum": ""
             },
             "require": {
                 "atom-fm/console": "^0.1",
@@ -182,6 +164,7 @@
                 "php": "^8.4"
             },
             "require-dev": {
+                "atom-fm/database": "^0.1",
                 "atom-fm/orm": "^0.1",
                 "atom-fm/sql": "^0.1",
                 "phpbench/phpbench": "~1.4.0",
@@ -189,7 +172,7 @@
                 "phpunit/phpunit": "^11.0"
             },
             "suggest": {
-                "atom-fm/orm": "Enables Atom database services, migrations, and models. ORM installs the SQL package."
+                "atom-fm/database": "Enables Atom database services and migrations. Installs ORM and SQL."
             },
             "type": "library",
             "extra": {
@@ -202,51 +185,38 @@
                     "Atom\\": "src/"
                 }
             },
-            "autoload-dev": {
-                "psr-4": {
-                    "Atom\\Tests\\": "tests/"
-                }
-            },
-            "scripts": {
-                "test": [
-                    "phpunit"
-                ],
-                "analyse": [
-                    "phpstan analyse --memory-limit=512M"
-                ],
-                "check": [
-                    "@analyse",
-                    "@test"
-                ]
-            },
+            "notification-url": "https://packagist.org/downloads/",
             "license": [
                 "MIT"
             ],
             "description": "Atom Framework",
             "keywords": [
-                "Atom",
+                "atom",
                 "framework"
             ],
-            "transport-options": {
-                "symlink": true,
-                "relative": true
-            }
+            "support": {
+                "source": "https://github.com/atom-fm/framework/tree/v0.2.1"
+            },
+            "time": "2026-11-26T17:29:29+00:00"
         },
         {
             "name": "atom-fm/lucide",
-            "version": "dev-master",
+            "version": "v0.2.1",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/atom-fm/lucide.git",
+                "reference": "83e0f31aa2c4fb3cceba57a796fdc15720cbd4c5"
+            },
             "dist": {
-                "type": "path",
-                "url": "../../packages/lucide",
-                "reference": "de6fcee47045e7ce3a7ce2f7b7fd3b46b89148aa"
+                "type": "zip",
+                "url": "https://api.github.com/repos/atom-fm/lucide/zipball/83e0f31aa2c4fb3cceba57a796fdc15720cbd4c5",
+                "reference": "83e0f31aa2c4fb3cceba57a796fdc15720cbd4c5",
+                "shasum": ""
             },
             "require": {
                 "atom-fm/di": "^0.1",
                 "atom-fm/view": "^0.1",
                 "php": "^8.4"
-            },
-            "require-dev": {
-                "phpunit/phpunit": "^11.0"
             },
             "type": "library",
             "autoload": {
@@ -254,32 +224,30 @@
                     "Atom\\Lucide\\": "src/"
                 }
             },
-            "autoload-dev": {
-                "psr-4": {
-                    "Atom\\Lucide\\Tests\\": "tests/"
-                }
-            },
-            "scripts": {
-                "test": [
-                    "phpunit"
-                ]
-            },
+            "notification-url": "https://packagist.org/downloads/",
             "license": [
                 "MIT",
                 "ISC"
             ],
             "description": "Lucide icon resolver and SVG catalogue for Atom View",
-            "transport-options": {
-                "symlink": true,
-                "relative": true
-            }
+            "support": {
+                "source": "https://github.com/atom-fm/lucide/tree/v0.2.1"
+            },
+            "time": "2026-11-26T17:29:34+00:00"
         },
         {
             "name": "atom-fm/mail",
-            "version": "0.1.x-dev",
+            "version": "v0.1.0",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/atom-fm/mail.git",
+                "reference": "ab7604b303c5350df0c3f3f62ea1e5a22a8499b4"
+            },
             "dist": {
-                "type": "path",
-                "url": "../../packages/mail"
+                "type": "zip",
+                "url": "https://api.github.com/repos/atom-fm/mail/zipball/ab7604b303c5350df0c3f3f62ea1e5a22a8499b4",
+                "reference": "ab7604b303c5350df0c3f3f62ea1e5a22a8499b4",
+                "shasum": ""
             },
             "require": {
                 "php": "^8.4",
@@ -300,38 +268,30 @@
                     "Atom\\Mail\\": "src/"
                 }
             },
-            "autoload-dev": {
-                "psr-4": {
-                    "Atom\\Tests\\Mail\\": "tests/"
-                }
-            },
-            "scripts": {
-                "test": [
-                    "phpunit"
-                ],
-                "analyse": [
-                    "phpstan analyse --memory-limit=512M"
-                ],
-                "check": [
-                    "@analyse",
-                    "@test"
-                ]
-            },
+            "notification-url": "https://packagist.org/downloads/",
             "license": [
                 "MIT"
             ],
             "description": "Mail messages, templates, and Symfony Mailer integration for PHP",
-            "transport-options": {
-                "symlink": true,
-                "relative": true
-            }
+            "support": {
+                "issues": "https://github.com/atom-fm/mail/issues",
+                "source": "https://github.com/atom-fm/mail/tree/v0.1.0"
+            },
+            "time": "2026-11-26T17:29:26+00:00"
         },
         {
             "name": "atom-fm/profiler",
-            "version": "0.1.x-dev",
+            "version": "v0.1.0",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/atom-fm/profiler.git",
+                "reference": "120bb321e4f8d450ec04dfae2f3849b8e83a3970"
+            },
             "dist": {
-                "type": "path",
-                "url": "../../packages/profiler"
+                "type": "zip",
+                "url": "https://api.github.com/repos/atom-fm/profiler/zipball/120bb321e4f8d450ec04dfae2f3849b8e83a3970",
+                "reference": "120bb321e4f8d450ec04dfae2f3849b8e83a3970",
+                "shasum": ""
             },
             "require": {
                 "php": "^8.4"
@@ -351,38 +311,30 @@
                     "Atom\\Profiler\\": "src/"
                 }
             },
-            "autoload-dev": {
-                "psr-4": {
-                    "Atom\\Tests\\Profiler\\": "tests/"
-                }
-            },
-            "scripts": {
-                "test": [
-                    "phpunit"
-                ],
-                "analyse": [
-                    "phpstan analyse --memory-limit=512M"
-                ],
-                "check": [
-                    "@analyse",
-                    "@test"
-                ]
-            },
+            "notification-url": "https://packagist.org/downloads/",
             "license": [
                 "MIT"
             ],
             "description": "In-process timing spans and summaries for PHP",
-            "transport-options": {
-                "symlink": true,
-                "relative": true
-            }
+            "support": {
+                "issues": "https://github.com/atom-fm/profiler/issues",
+                "source": "https://github.com/atom-fm/profiler/tree/v0.1.0"
+            },
+            "time": "2026-11-26T17:29:26+00:00"
         },
         {
             "name": "atom-fm/validation",
-            "version": "0.1.x-dev",
+            "version": "v0.1.0",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/atom-fm/validation.git",
+                "reference": "838444424260616de6f48ea825c5119b789582a6"
+            },
             "dist": {
-                "type": "path",
-                "url": "../../packages/validation"
+                "type": "zip",
+                "url": "https://api.github.com/repos/atom-fm/validation/zipball/838444424260616de6f48ea825c5119b789582a6",
+                "reference": "838444424260616de6f48ea825c5119b789582a6",
+                "shasum": ""
             },
             "require": {
                 "php": "^8.4"
@@ -402,38 +354,30 @@
                     "Atom\\Validation\\": "src/"
                 }
             },
-            "autoload-dev": {
-                "psr-4": {
-                    "Atom\\Tests\\Validation\\": "tests/"
-                }
-            },
-            "scripts": {
-                "test": [
-                    "phpunit"
-                ],
-                "analyse": [
-                    "phpstan analyse --memory-limit=512M"
-                ],
-                "check": [
-                    "@analyse",
-                    "@test"
-                ]
-            },
+            "notification-url": "https://packagist.org/downloads/",
             "license": [
                 "MIT"
             ],
             "description": "Attribute and schema validation for PHP",
-            "transport-options": {
-                "symlink": true,
-                "relative": true
-            }
+            "support": {
+                "issues": "https://github.com/atom-fm/validation/issues",
+                "source": "https://github.com/atom-fm/validation/tree/v0.1.0"
+            },
+            "time": "2026-11-26T17:29:26+00:00"
         },
         {
             "name": "atom-fm/view",
-            "version": "0.1.x-dev",
+            "version": "v0.1.0",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/atom-fm/view.git",
+                "reference": "2e5641180d887aa10256c84467f394ed7b53058f"
+            },
             "dist": {
-                "type": "path",
-                "url": "../../packages/view"
+                "type": "zip",
+                "url": "https://api.github.com/repos/atom-fm/view/zipball/2e5641180d887aa10256c84467f394ed7b53058f",
+                "reference": "2e5641180d887aa10256c84467f394ed7b53058f",
+                "shasum": ""
             },
             "require": {
                 "php": "^8.4"
@@ -453,31 +397,16 @@
                     "Atom\\View\\": "src/"
                 }
             },
-            "autoload-dev": {
-                "psr-4": {
-                    "Atom\\Tests\\View\\": "tests/"
-                }
-            },
-            "scripts": {
-                "test": [
-                    "phpunit"
-                ],
-                "analyse": [
-                    "phpstan analyse --memory-limit=512M"
-                ],
-                "check": [
-                    "@analyse",
-                    "@test"
-                ]
-            },
+            "notification-url": "https://packagist.org/downloads/",
             "license": [
                 "MIT"
             ],
             "description": "Template parsing and component rendering for PHP",
-            "transport-options": {
-                "symlink": true,
-                "relative": true
-            }
+            "support": {
+                "issues": "https://github.com/atom-fm/view/issues",
+                "source": "https://github.com/atom-fm/view/tree/v0.1.0"
+            },
+            "time": "2026-11-26T17:29:26+00:00"
         },
         {
             "name": "doctrine/lexer",
@@ -1590,11 +1519,9 @@
     ],
     "packages-dev": [],
     "aliases": [],
-    "minimum-stability": "dev",
-    "stability-flags": {
-        "atom-fm/lucide": 20
-    },
-    "prefer-stable": true,
+    "minimum-stability": "stable",
+    "stability-flags": {},
+    "prefer-stable": false,
     "prefer-lowest": false,
     "platform": {
         "php": "^8.4"

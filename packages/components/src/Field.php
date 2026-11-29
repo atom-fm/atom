@@ -23,17 +23,17 @@ final class Field implements ComponentInterface
     {
         $content = "";
         if ($this->label !== "") {
-            $content .= Html::tag("span", ["class" => "atom-field-label"], Html::escape($this->label));
+            $content .= Html::tag("span", ["class" => "form-label"], Html::escape($this->label));
         }
 
         $content .= $this->content?->render() ?? "";
 
         if ($this->help !== "") {
-            $content .= Html::tag("p", ["class" => "atom-field-help"], Html::escape($this->help));
+            $content .= Html::tag("p", ["class" => "form-text"], Html::escape($this->help));
         }
 
         return Html::tag("label", Html::mergeAttributes([
-            "class" => Html::classes("atom-field", $this->class),
+            "class" => Html::classes("atom-field d-grid gap-1", $this->class),
             "for" => $this->fieldId(),
         ], $this->attributes->all()), $content);
     }
@@ -44,6 +44,6 @@ final class Field implements ComponentInterface
             return $this->for;
         }
 
-        return $this->name === "" ? null : str_replace([".", "[", "]"], "-", $this->name);
+        return $this->name === "" ? null : FieldId::fromName($this->name);
     }
 }

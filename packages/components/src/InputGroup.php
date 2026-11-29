@@ -19,16 +19,16 @@ final class InputGroup implements ComponentInterface
 
     public function render(): string
     {
-        $content = $this->adornment($this->prefix, "prefix");
+        $content = $this->adornment($this->prefix);
         $content .= $this->content?->render() ?? "";
-        $content .= $this->adornment($this->suffix, "suffix");
+        $content .= $this->adornment($this->suffix);
 
         return Html::tag("div", Html::mergeAttributes([
-            "class" => Html::classes("atom-input-group", $this->class),
+            "class" => Html::classes("input-group", $this->class),
         ], $this->attributes->all()), $content);
     }
 
-    private function adornment(?Fragment $fragment, string $position): string
+    private function adornment(?Fragment $fragment): string
     {
         if ($fragment === null) {
             return "";
@@ -36,7 +36,7 @@ final class InputGroup implements ComponentInterface
 
         return Html::tag(
             "span",
-            ["class" => "atom-input-group__" . $position],
+            ["class" => "input-group-text"],
             $fragment->render()
         );
     }

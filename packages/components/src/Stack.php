@@ -19,8 +19,7 @@ final class Stack implements ComponentInterface
     public function render(): string
     {
         return Html::tag("div", Html::mergeAttributes([
-            "class" => Html::classes("atom-stack", $this->class),
-            "data-gap" => $this->gap,
+            "class" => Html::classes("d-grid", LayoutClasses::gap($this->gap), $this->class),
         ], $this->attributes->all()), $this->content?->render() ?? "");
     }
 }

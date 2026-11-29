@@ -1,0 +1,62 @@
+<ShowcasePageHeader title="Placeholder" description="Reserve space for text, images, or list items while their content loads." />
+
+<div class="row row-cards">
+    <div class="col-12 col-md-6">
+        <Card title="Text lines" class="h-100">
+            <div aria-label="Loading report summary" role="status">
+                <Stack gap="sm">
+                    <Skeleton width="45%" height="1.25rem" />
+                    <Skeleton />
+                    <Skeleton width="70%" />
+                </Stack>
+            </div>
+        </Card>
+    </div>
+    <div class="col-12 col-md-6">
+        <Card title="Media and caption" class="h-100">
+            <div aria-label="Loading report preview" role="status">
+                <Stack gap="sm">
+                    <Skeleton shape="rectangle" height="7rem" />
+                    <Skeleton width="60%" />
+                </Stack>
+            </div>
+        </Card>
+    </div>
+    <div class="col-12 col-md-6">
+        <Card title="List rows" bodyClass="p-0">
+            <div aria-label="Loading contributors" role="status">
+                <List flush>
+                    @foreach(['55%', '40%', '65%'] as $width)
+                        <ListItem>
+                            <ListItem.Icon><Skeleton shape="circle" width="2.25rem" height="2.25rem" /></ListItem.Icon>
+                            <Stack gap="sm">
+                                <Skeleton :width="$width" />
+                                <Skeleton width="35%" height="0.625rem" />
+                            </Stack>
+                        </ListItem>
+                    @endforeach
+                </List>
+            </div>
+        </Card>
+    </div>
+    <div class="col-12 col-md-6">
+        <Card title="Motion styles" class="h-100">
+            <div aria-label="Loading examples" role="status">
+                <Stack gap="md">
+                    <div><span class="form-label">Glow</span><Skeleton width="75%" /></div>
+                    <div><span class="form-label">Wave</span><Skeleton width="75%" animation="wave" /></div>
+                    <div><span class="form-label">Static</span><Skeleton width="75%" animation="none" /></div>
+                </Stack>
+            </div>
+        </Card>
+    </div>
+    <div class="col-12 col-md-6">
+        <Card title="Spinners" class="h-100">
+            <Inline gap="md">
+                <Spinner size="sm" label="Loading compact result" />
+                <Spinner label="Loading result" />
+                <Spinner size="lg" variant="success" label="Finishing" />
+            </Inline>
+        </Card>
+    </div>
+</div>

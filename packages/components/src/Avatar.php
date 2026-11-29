@@ -6,11 +6,13 @@ namespace Atom\Components;
 
 use Atom\View\Component\AttributeBag;
 use Atom\View\Component\ComponentInterface;
+use Atom\View\Component\Fragment;
 use Atom\View\Html;
 
 final class Avatar implements ComponentInterface
 {
     public AttributeBag $attributes;
+    public ?Fragment $content = null;
     public string $src = "";
     public string $alt = "";
     public string $name = "";
@@ -22,14 +24,19 @@ final class Avatar implements ComponentInterface
     public function render(): string
     {
         $attributes = [
-            "class" => Html::classes("atom-avatar", $this->class),
-            "data-size" => $this->size,
-            "data-shape" => $this->shape,
+            "class" => Html::classes("avatar overflow-hidden", match ($this->size) {
+                "xxs" => "avatar-xxs",
+                "xs" => "avatar-xs",
+                "sm" => "avatar-sm",
+                "lg" => "avatar-lg",
+                "xl" => "avatar-xl",
+                default => "",
+            }, $this->shape === "square" ? "avatar-square" : "avatar-rounded", $this->class),
         ];
 
         if ($this->src !== "") {
             $content = Html::voidTag("img", [
-                "class" => "atom-avatar__image",
+                "class" => "w-100 h-100 object-fit-cover",
                 "src" => $this->src,
                 "alt" => $this->alt !== "" ? $this->alt : $this->name,
             ]);
@@ -38,7 +45,7 @@ final class Avatar implements ComponentInterface
             $attributes["role"] = "img";
             $attributes["aria-label"] = $label !== "" ? $label : null;
             $attributes["aria-hidden"] = $label === "" ? "true" : null;
-            $content = Html::tag("span", ["class" => "atom-avatar__initials"], Html::escape($this->fallbackInitials()));
+            $content = $this->content?->render() ?? Html::tag("span", [], Html::escape($this->fallbackInitials()));
         }
 
         return Html::tag("span", Html::mergeAttributes($attributes, $this->attributes->all()), $content);

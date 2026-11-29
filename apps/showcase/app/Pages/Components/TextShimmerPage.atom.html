@@ -1,0 +1,30 @@
+<ShowcasePageHeader title="Text Shimmer" description="Apply a moving highlight to a short loading message." />
+
+<div class="row row-cards">
+    <div class="col-12 col-md-6">
+        <Card title="Basic" class="h-100">
+            <TextShimmer>Preparing report…</TextShimmer>
+        </Card>
+    </div>
+    <div class="col-12 col-md-6">
+        <Card title="With a loader" class="h-100">
+            <TextShimmer loader>Generating export…</TextShimmer>
+        </Card>
+    </div>
+    <div class="col-12 col-md-6">
+        <Card title="Color and size" class="h-100">
+            <Stack gap="sm">
+                <TextShimmer class="text-info small">Syncing sources…</TextShimmer>
+                <TextShimmer class="text-success fs-2">Checking report data…</TextShimmer>
+            </Stack>
+        </Card>
+    </div>
+    <div class="col-12 col-md-6">
+        <Card title="Speed" class="h-100">
+            <Stack gap="sm">
+                <TextShimmer style="--tblr-text-shimmer-duration: 1s">Refreshing metrics…</TextShimmer>
+                <TextShimmer style="--tblr-text-shimmer-duration: 3s">Building the preview…</TextShimmer>
+            </Stack>
+        </Card>
+    </div>
+</div>

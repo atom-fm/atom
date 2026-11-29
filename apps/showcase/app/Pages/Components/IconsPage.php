@@ -10,5 +10,5 @@ use Showcase\Pages\AppPage;
 #[PageRoute("/components/icons", name: "showcase.components.icons")]
 final class IconsPage extends AppPage
 {
-    public string $title = "Icons - Atom Showcase";
+    public string $title = "Icons - Atom Components";
 }

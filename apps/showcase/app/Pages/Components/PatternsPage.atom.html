@@ -1,0 +1,34 @@
+<ShowcasePageHeader title="Patterns" description="Preview Tabler’s repeating backgrounds and the utilities for applying them." />
+
+<Stack gap="md">
+    <Card title="Pattern types">
+        <div class="row row-cols-2 row-cols-md-3 row-cols-xl-4 g-3">
+            @foreach($this->patterns as $pattern)
+                <div class="col">
+                    <BackgroundPattern :pattern="$pattern" class="border rounded mb-2" style="height: 6rem" aria-hidden="true" />
+                    <code class="text-break">{{ 'bg-pattern-' . $pattern }}</code>
+                </div>
+            @endforeach
+        </div>
+    </Card>
+    <Card title="Pattern size">
+        <div class="row row-cols-2 row-cols-md-4 g-3">
+            @foreach(['sm', 'md', 'lg', 'xl'] as $size)
+                <div class="col">
+                    <BackgroundPattern pattern="diagonal" :size="$size" class="border rounded mb-2" style="height: 6rem" aria-hidden="true" />
+                    <code>{{ 'bg-pattern-' . $size }}</code>
+                </div>
+            @endforeach
+        </div>
+    </Card>
+    <Card title="Pattern color">
+        <div class="row row-cols-2 row-cols-md-4 g-3">
+            @foreach(['blue', 'purple', 'green', 'orange'] as $color)
+                <div class="col">
+                    <BackgroundPattern pattern="rectangles" :color="$color" class="border rounded mb-2" style="height: 6rem" aria-hidden="true" />
+                    <code>{{ 'bg-pattern-' . $color }}</code>
+                </div>
+            @endforeach
+        </div>
+    </Card>
+</Stack>

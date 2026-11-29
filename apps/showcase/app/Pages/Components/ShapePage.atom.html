@@ -1,0 +1,38 @@
+<ShowcasePageHeader title="Shape" description="Place an icon on a tinted tile for a feature, category, or action." />
+
+<div class="row row-cards">
+    <div class="col-12 col-md-6">
+        <Card title="Sizes" class="h-100">
+            <Inline gap="md">
+                @foreach(['xxs', 'xs', 'sm', 'md', 'lg', 'xl', '2xl'] as $size)
+                    <span class="d-inline-flex flex-column align-items-center gap-1">
+                        <Shape :size="$size" aria-hidden="true"><Icon icon="lucide:star" /></Shape>
+                        <span class="small">{{ strtoupper($size) }}</span>
+                    </span>
+                @endforeach
+            </Inline>
+        </Card>
+    </div>
+    <div class="col-12 col-md-6">
+        <Card title="Colors and icons" class="h-100">
+            <Inline gap="md">
+                <Shape variant="blue" role="img" aria-label="Blue bar chart"><Icon icon="lucide:chart-bar" aria-hidden="true" /></Shape>
+                <Shape variant="purple" role="img" aria-label="Purple bell"><Icon icon="lucide:bell" aria-hidden="true" /></Shape>
+                <Shape variant="green" role="img" aria-label="Green check"><Icon icon="lucide:check" aria-hidden="true" /></Shape>
+                <Shape variant="orange" role="img" aria-label="Orange clock"><Icon icon="lucide:clock" aria-hidden="true" /></Shape>
+            </Inline>
+        </Card>
+    </div>
+    <div class="col-12 col-md-6">
+        <Card title="Corner radius">
+            <Inline gap="md">
+                @foreach(['Square' => '0', 'Rounded' => '35%', 'Circle' => '50%'] as $label => $radius)
+                    <span class="d-inline-flex flex-column align-items-center gap-1">
+                        <Shape size="lg" :style="'--tblr-shape-border-radius: ' . $radius" aria-hidden="true"><Icon icon="lucide:palette" /></Shape>
+                        <span class="small">{{ $label }}</span>
+                    </span>
+                @endforeach
+            </Inline>
+        </Card>
+    </div>
+</div>
