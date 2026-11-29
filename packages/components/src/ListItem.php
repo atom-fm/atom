@@ -13,6 +13,8 @@ use Atom\View\Html;
 
 final class ListItem implements ComponentInterface
 {
+    use IconSlot;
+
     public ?Fragment $content = null;
     public ?Fragment $actions = null;
     public Fragment|string|null $icon = null;
@@ -75,14 +77,8 @@ final class ListItem implements ComponentInterface
 
     private function iconHtml(): string
     {
-        if ($this->icon instanceof Fragment) {
-            return Html::tag("div", ["class" => "flex-shrink-0"], $this->icon->render());
-        }
+        $icon = $this->renderIconSlot();
 
-        if ($this->icon === null || $this->icon === "") {
-            return "";
-        }
-
-        return Html::tag("div", ["class" => "flex-shrink-0"], Icon::from($this->icon, $this->paths, $this->icons)->render());
+        return $icon === null ? "" : Html::tag("div", ["class" => "flex-shrink-0"], $icon);
     }
 }

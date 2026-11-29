@@ -13,6 +13,8 @@ use Atom\View\Icons\IconRegistry;
 
 final class TimelineItem implements ComponentInterface
 {
+    use IconSlot;
+
     public AttributeBag $attributes;
     public ?Fragment $content = null;
     public Fragment|string|null $icon = null;
@@ -63,14 +65,6 @@ final class TimelineItem implements ComponentInterface
 
     private function marker(): string
     {
-        if ($this->icon instanceof Fragment) {
-            return $this->icon->render();
-        }
-
-        if ($this->icon === null || $this->icon === "") {
-            return Html::tag("span", ["class" => "fs-2"], "•");
-        }
-
-        return Icon::from($this->icon, $this->paths, $this->icons)->render();
+        return $this->renderIconSlot() ?? Html::tag("span", ["class" => "fs-2"], "•");
     }
 }

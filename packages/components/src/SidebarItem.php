@@ -14,6 +14,8 @@ use Atom\View\Html;
 
 final class SidebarItem implements ComponentInterface
 {
+    use IconSlot;
+
     public ?Fragment $content = null;
     public Fragment|string|null $icon = null;
     public AttributeBag $attributes;
@@ -89,14 +91,8 @@ final class SidebarItem implements ComponentInterface
 
     private function iconHtml(): string
     {
-        if ($this->icon instanceof Fragment) {
-            return Html::tag("span", ["class" => "atom-sidebar-item__icon"], $this->icon->render());
-        }
+        $icon = $this->renderIconSlot();
 
-        if ($this->icon === null || $this->icon === "") {
-            return "";
-        }
-
-        return Html::tag("span", ["class" => "atom-sidebar-item__icon"], Icon::from($this->icon, $this->paths, $this->icons)->render());
+        return $icon === null ? "" : Html::tag("span", ["class" => "atom-sidebar-item__icon"], $icon);
     }
 }
