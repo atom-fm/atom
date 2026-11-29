@@ -10,5 +10,5 @@ use Showcase\Pages\AppPage;
 #[PageRoute("/components/badges", name: "showcase.components.badges")]
 final class BadgesPage extends AppPage
 {
-    public string $title = "Badges - Atom Showcase";
+    public string $title = "Badges - Atom Components";
 }

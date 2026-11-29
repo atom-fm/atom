@@ -21,6 +21,9 @@ final class Pagination implements ComponentInterface
     public int $page = 1;
     public int $total = 1;
     public int $window = 5;
+    public bool $numbered = true;
+    public string $previousDescription = "";
+    public string $nextDescription = "";
     public string $href = "?page={page}";
     public string $queryKey = "";
     /** @var array<string, mixed> */
@@ -34,27 +37,31 @@ final class Pagination implements ComponentInterface
 
     public function render(): string
     {
-        $page = $this->sourcePage();
         $total = $this->sourceTotalPages();
-        $items = $this->pageItem("Previous", $page - 1, $page === 1);
+        $page = $this->sourcePage($total);
+        $items = $this->pageItem("Previous", $page - 1, $page === 1, description: $this->previousDescription);
 
-        foreach ($this->pageRange($page, $total) as $number) {
-            $items .= $this->pageItem((string) $number, $number, false, $number === $page);
+        if ($this->numbered) {
+            foreach ($this->pageRange($page, $total) as $number) {
+                $items .= $this->pageItem((string) $number, $number, false, $number === $page);
+            }
         }
 
-        $items .= $this->pageItem("Next", $page + 1, $page === $total);
+        $items .= $this->pageItem("Next", $page + 1, $page === $total, description: $this->nextDescription);
 
         return Html::tag("nav", Html::mergeAttributes([
-            "class" => Html::classes("atom-pagination", $this->class),
+            "class" => $this->class,
             "aria-label" => $this->label,
-        ], $this->attributes->all()), $items);
+        ], $this->attributes->all()), Html::tag("ul", [
+            "class" => Html::classes("pagination flex-wrap mb-0", ["justify-content-between gap-2" => !$this->numbered]),
+        ], $items));
     }
 
-    private function sourcePage(): int
+    private function sourcePage(int $total): int
     {
         $page = $this->sourceValue(["page", "getCurrentPage"], $this->page);
 
-        return min(max(1, $page), $this->sourceTotalPages());
+        return min(max(1, $page), $total);
     }
 
     private function sourceTotalPages(): int
@@ -94,10 +101,10 @@ final class Pagination implements ComponentInterface
         return range($start, $end);
     }
 
-    private function pageItem(string $label, int $page, bool $disabled = false, bool $active = false): string
+    private function pageItem(string $label, int $page, bool $disabled = false, bool $active = false, string $description = ""): string
     {
         $attributes = [
-            "class" => Html::classes("atom-pagination__item", ["is-active" => $active, "is-disabled" => $disabled]),
+            "class" => Html::classes("page-link", ["d-block" => $description !== ""]),
             "aria-current" => $active ? "page" : null,
             "aria-disabled" => $disabled ? "true" : null,
         ];
@@ -115,7 +122,15 @@ final class Pagination implements ComponentInterface
             $attributes["atom:preserve-scroll"] = $this->navigate && $this->preserveScroll;
         }
 
-        return Html::tag($tag, $attributes, Html::escape($label));
+        $content = Html::escape($label);
+        if ($description !== "") {
+            $content = Html::tag("span", ["class" => "page-item-subtitle d-block"], $content)
+                . Html::tag("span", ["class" => "page-item-title d-block"], Html::escape($description));
+        }
+
+        return Html::tag("li", [
+            "class" => Html::classes("page-item", ["active" => $active, "disabled" => $disabled]),
+        ], Html::tag($tag, $attributes, $content));
     }
 
     private function pageUrl(int $page): string

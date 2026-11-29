@@ -5,14 +5,15 @@ declare(strict_types=1);
 namespace Atom\Components;
 
 use Atom\Page\Page;
-use Atom\Validation\ValidationError;
+use Atom\View\Component\AttributeBag;
 use Atom\View\Html;
 use Atom\View\Component\ComponentInterface;
 
 final class ValidationSummary implements ComponentInterface
 {
     public Page $page;
-    public string $class = "atom-validation-summary";
+    public AttributeBag $attributes;
+    public string $class = "alert alert-danger mb-0";
     public string $title = "";
     public string $only = "";
     public string $except = "";
@@ -26,7 +27,7 @@ final class ValidationSummary implements ComponentInterface
 
         $content = "";
         if ($this->title !== "") {
-            $content .= Html::tag("p", ["class" => "atom-validation-summary__title"], Html::escape($this->title));
+            $content .= Html::tag("p", ["class" => "alert-heading fw-semibold"], Html::escape($this->title));
         }
 
         $items = "";
@@ -34,13 +35,16 @@ final class ValidationSummary implements ComponentInterface
             $items .= Html::tag("li", content: Html::escape($error->message));
         }
 
-        $content .= Html::tag("ul", content: $items);
+        $content .= Html::tag("ul", ["class" => "mb-0"], $items);
 
-        return Html::tag("div", ["class" => $this->class], $content);
+        return Html::tag("div", Html::mergeAttributes(
+            ["class" => $this->class],
+            isset($this->attributes) ? $this->attributes->all() : [],
+        ), $content);
     }
 
     /**
-     * @return list<ValidationError>
+     * @return list<object{field: string, message: string}>
      */
     private function filteredErrors(): array
     {
@@ -49,7 +53,7 @@ final class ValidationSummary implements ComponentInterface
 
         return array_values(array_filter(
             $this->page->errors()->all(),
-            static function (ValidationError $error) use ($only, $except): bool {
+            static function (object $error) use ($only, $except): bool {
                 if ($only !== [] && !in_array($error->field, $only, true)) {
                     return false;
                 }

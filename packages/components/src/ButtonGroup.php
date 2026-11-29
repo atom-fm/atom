@@ -19,8 +19,10 @@ final class ButtonGroup implements ComponentInterface
     public function render(): string
     {
         return Html::tag("div", Html::mergeAttributes([
-            "class" => Html::classes("atom-button-group", $this->class),
-            "data-orientation" => $this->orientation,
+            "class" => Html::classes(
+                $this->orientation === "vertical" ? "btn-group-vertical" : "btn-group",
+                $this->class,
+            ),
             "role" => "group",
         ], $this->attributes->all()), $this->content?->render() ?? "");
     }

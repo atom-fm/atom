@@ -98,4 +98,20 @@
             </Card>
         </div>
     </ComponentExample>
+    <Card id="card-header-actions" title="Report status" description="Weekly sales and subscription activity">
+        <Card.HeaderActions>
+            <Badge variant="success" appearance="soft">Ready</Badge>
+            <Dropdown id="card-report-menu" size="sm" text="Options">
+                <a class="dropdown-item" href="#card-report-delivery">View delivery schedule</a>
+                <a class="dropdown-item" href="#card-header-actions">Back to report status</a>
+            </Dropdown>
+        </Card.HeaderActions>
+        <DataGrid columns="2">
+            <DataGridItem label="Format" value="PDF" />
+            <DataGridItem label="Period" value="Last 7 days" />
+        </DataGrid>
+        <Card.Actions>
+            <a id="card-report-delivery" href="#card-header-actions">Delivered every Monday</a>
+        </Card.Actions>
+    </Card>
 </Stack>

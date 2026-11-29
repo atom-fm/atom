@@ -19,7 +19,7 @@ final class WidgetRenderingTest extends TestCase
         $registry->register("Card", Card::class);
         $source = '<Card><Card.Actions><span :if="$show">Save</span></Card.Actions></Card>';
 
-        $this->assertStringContainsString('<footer class="atom-card__actions"><span>Save</span></footer>', $this->render($source, ["show" => true], $registry));
+        $this->assertStringContainsString('<footer class="card-footer d-flex flex-wrap gap-2"><span>Save</span></footer>', $this->render($source, ["show" => true], $registry));
         $this->assertStringNotContainsString("Save", $this->render($source, ["show" => false], $registry));
     }
 
@@ -36,9 +36,9 @@ final class WidgetRenderingTest extends TestCase
             $registry
         );
 
-        $this->assertStringContainsString('<h3 class="atom-card__title">{{ $status }} &amp; &quot;review&quot;</h3>', $html);
+        $this->assertStringContainsString('<h3 class="card-title mb-0">{{ $status }} &amp; &quot;review&quot;</h3>', $html);
         $this->assertStringContainsString(
-            '<button type="button" class="atom-button" aria-label="{{ $status }} &amp; &quot;review&quot;" data-status="Status: Draft">'
+            '<button type="button" class="btn" aria-label="{{ $status }} &amp; &quot;review&quot;" data-status="Status: Draft">'
                 . '{{ $status }} &amp; &quot;review&quot;</button>',
             $html
         );

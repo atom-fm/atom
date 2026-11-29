@@ -250,26 +250,26 @@
     vertical-align: middle;
 }
 
-.atom-button-group > .atom-button {
+.atom-button-group > :is(.atom-button, .btn) {
     position: relative;
     border-radius: 0;
 }
 
-.atom-button-group > .atom-button:hover,
-.atom-button-group > .atom-button:focus-visible {
+.atom-button-group > :is(.atom-button, .btn):hover,
+.atom-button-group > :is(.atom-button, .btn):focus-visible {
     z-index: 1;
 }
 
-.atom-button-group:not([data-orientation="vertical"]) > .atom-button + .atom-button {
+.atom-button-group:not([data-orientation="vertical"]) > :is(.atom-button, .btn) + :is(.atom-button, .btn) {
     margin-left: -1px;
 }
 
-.atom-button-group:not([data-orientation="vertical"]) > .atom-button:first-child {
+.atom-button-group:not([data-orientation="vertical"]) > :is(.atom-button, .btn):first-child {
     border-top-left-radius: var(--atom-radius-field);
     border-bottom-left-radius: var(--atom-radius-field);
 }
 
-.atom-button-group:not([data-orientation="vertical"]) > .atom-button:last-child {
+.atom-button-group:not([data-orientation="vertical"]) > :is(.atom-button, .btn):last-child {
     border-top-right-radius: var(--atom-radius-field);
     border-bottom-right-radius: var(--atom-radius-field);
 }
@@ -278,16 +278,26 @@
     flex-direction: column;
 }
 
-.atom-button-group[data-orientation="vertical"] > .atom-button + .atom-button {
+.atom-button-group[data-orientation="vertical"] > :is(.atom-button, .btn) + :is(.atom-button, .btn) {
     margin-top: -1px;
 }
 
-.atom-button-group[data-orientation="vertical"] > .atom-button:first-child {
+.atom-button-group[data-orientation="vertical"] > :is(.atom-button, .btn):first-child {
     border-top-left-radius: var(--atom-radius-field);
     border-top-right-radius: var(--atom-radius-field);
 }
 
-.atom-button-group[data-orientation="vertical"] > .atom-button:last-child {
+.atom-button-group[data-orientation="vertical"] > :is(.atom-button, .btn):last-child {
     border-bottom-right-radius: var(--atom-radius-field);
     border-bottom-left-radius: var(--atom-radius-field);
+}
+
+.btn.atom-button-soft {
+    --tblr-btn-bg: color-mix(in oklab, var(--tblr-btn-color) 10%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .btn .atom-button__spinner {
+        animation: none;
+    }
 }

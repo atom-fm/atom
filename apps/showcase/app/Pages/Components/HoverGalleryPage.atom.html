@@ -1,0 +1,28 @@
+<ShowcasePageHeader title="Hover Gallery" description="Move across the image, tab through the gallery, or swipe on a touch screen to browse photos." />
+
+<div class="row row-cards">
+    <div class="col-12 col-md-6">
+        <Card title="Basic" class="h-100">
+            <HoverGallery :images="$this->contributors" label="Contributor portraits" class="rounded" />
+        </Card>
+    </div>
+    <div class="col-12 col-md-6">
+        <Card title="With indicators" class="h-100">
+            <HoverGallery :images="$this->contributors" label="Contributor portraits with indicators" class="rounded" indicators />
+        </Card>
+    </div>
+    <div class="col-12 col-md-6">
+        <Card title="Square aspect ratio" class="h-100">
+            <HoverGallery :images="$this->contributors" label="Square contributor portraits" class="rounded" style="--tblr-hover-gallery-aspect-ratio: 1" indicators />
+        </Card>
+    </div>
+    <div class="col-12 col-md-6">
+        <Card class="h-100" bodyClass="p-0">
+            <HoverGallery :images="$this->contributors" label="Reporting team portraits" class="card-img-top" indicators />
+            <div class="p-3">
+                <h2 class="card-title mb-1">Reporting team</h2>
+                <p class="text-secondary mb-0">Meet the contributors behind the weekly reports.</p>
+            </div>
+        </Card>
+    </div>
+</div>

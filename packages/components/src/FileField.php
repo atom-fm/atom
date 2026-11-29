@@ -14,9 +14,8 @@ final class FileField extends FieldEntry
             "type" => "file",
             "id" => $this->fieldId(),
             "name" => $this->name,
-            "class" => Html::classes("atom-file-input", $this->fieldClass()),
-            "aria-invalid" => $this->hasError() ? "true" : null,
-            "aria-describedby" => $this->describedBy(),
+            "class" => Html::classes("form-control", $this->fieldClass()),
+            ...$this->validationAttributes(),
         ], $this->attributes->all()));
     }
 }

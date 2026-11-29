@@ -1,3 +1,6 @@
+@import url("./tabler/tabler.min.css") layer(tabler);
+@import url("./tabler/css/tabler-flags.min.css") layer(tabler);
+@import url("./tabler/css/tabler-payments.min.css") layer(tabler);
 @import url("./css/tokens.css");
 @import url("./css/base.css");
 @import url("./css/layout.css");

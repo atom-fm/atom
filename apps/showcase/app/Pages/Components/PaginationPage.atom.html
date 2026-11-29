@@ -10,7 +10,7 @@
                 </Inline>
             </Panel>
 
-            <Pagination label="Results pages" :page="$this->page" :total="$this->total" :href="'/components/pagination?page={page}&compactPage=' . $this->compactPage" navigate preserve-state preserve-scroll />
+            <Pagination label="Results pages" :page="$this->page" :total="$this->total" :href="'/components/pagination?page={page}&compactPage=' . $this->compactPage . '&chapter=' . $this->chapter" navigate preserve-state preserve-scroll />
         </Stack>
     </ComponentExample>
 
@@ -28,6 +28,15 @@
     </ComponentExample>
 
     <ComponentExample title="Compact window" description="The window property controls how many numeric links are shown.">
-        <Pagination label="Compact page links" :page="$this->compactPage" :total="$this->compactTotal" window="3" :href="'/components/pagination?page=' . $this->page . '&compactPage={page}'" navigate preserve-state preserve-scroll />
+        <Pagination label="Compact page links" :page="$this->compactPage" :total="$this->compactTotal" window="3" :href="'/components/pagination?page=' . $this->page . '&compactPage={page}&chapter=' . $this->chapter" navigate preserve-state preserve-scroll />
     </ComponentExample>
+
+    <Card title="With descriptions">
+        <h4>{{ $this->chapters[$this->chapter] }}</h4>
+        <Pagination label="Report guide pages" :page="$this->chapter" :total="count($this->chapters)" :numbered="false"
+            :previousDescription="$this->chapters[$this->chapter - 1] ?? ''"
+            :nextDescription="$this->chapters[$this->chapter + 1] ?? ''"
+            :href="'/components/pagination?page=' . $this->page . '&compactPage=' . $this->compactPage . '&chapter={page}'"
+            navigate preserve-state preserve-scroll />
+    </Card>
 </Stack>

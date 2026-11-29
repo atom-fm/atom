@@ -1,0 +1,48 @@
+<ShowcasePageHeader title="Mockup Browser" description="Frame a screenshot or page preview in a browser window with optional address text." />
+
+<div class="row row-cards">
+    <div class="col-12 col-md-6">
+        <Card title="Basic" class="h-100">
+            <MockupBrowser url="example.com/reports">
+                <img src="/mockup-dashboard.jpg" alt="Atom dashboard with sales and traffic metrics">
+            </MockupBrowser>
+        </Card>
+    </div>
+    <div class="col-12 col-md-6">
+        <Card title="Secure address" class="h-100">
+            <MockupBrowser url="https://example.com/reports">
+                <MockupBrowser.AddressIcon><Icon icon="lucide:lock" /></MockupBrowser.AddressIcon>
+                <img src="/mockup-dashboard.jpg" alt="Atom dashboard with sales and traffic metrics">
+            </MockupBrowser>
+        </Card>
+    </div>
+    <div class="col-12 col-md-6">
+        <Card title="Without an address" class="h-100">
+            <MockupBrowser>
+                <img src="/mockup-dashboard.jpg" alt="Atom dashboard with sales and traffic metrics">
+            </MockupBrowser>
+        </Card>
+    </div>
+    <div class="col-12 col-md-6">
+        <Card title="Compact toolbar" class="h-100">
+            <MockupBrowser url="example.com/reports" size="sm">
+                <img src="/mockup-dashboard.jpg" alt="Atom dashboard with sales and traffic metrics">
+            </MockupBrowser>
+        </Card>
+    </div>
+    <div class="col-12 col-md-6">
+        <Card title="Embedded content" class="h-100">
+            <MockupBrowser url="example.com/report-settings" bodyClass="p-3">
+                <h3 class="h4 mb-2">Report settings</h3>
+                <TextField name="report-title" label="Report title" placeholder="Weekly sales" />
+            </MockupBrowser>
+        </Card>
+    </div>
+    <div class="col-12 col-md-6">
+        <Card title="Custom toolbar" class="h-100">
+            <MockupBrowser url="example.com/reports" style="--tblr-mockup-browser-toolbar-bg: var(--tblr-blue-lt); --tblr-mockup-browser-toolbar-color: var(--tblr-blue); --tblr-mockup-browser-box-shadow: none">
+                <img src="/mockup-dashboard.jpg" alt="Atom dashboard with sales and traffic metrics">
+            </MockupBrowser>
+        </Card>
+    </div>
+</div>

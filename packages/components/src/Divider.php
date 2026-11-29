@@ -21,9 +21,17 @@ final class Divider implements ComponentInterface
     {
         $content = $this->content?->renderOr(Html::escape($this->text)) ?? Html::escape($this->text);
 
+        $vertical = $this->orientation === "vertical";
+        $classes = match (true) {
+            $vertical && $content !== "" => "atom-divider",
+            $vertical => "vr align-self-stretch",
+            $content === "" => "border-top w-100",
+            default => "hr-text my-0",
+        };
+
         return Html::tag("div", Html::mergeAttributes([
-            "class" => Html::classes("atom-divider", $this->class),
-            "data-orientation" => $this->orientation,
+            "class" => Html::classes($classes, $this->class),
+            "data-orientation" => $vertical && $content !== "" ? $this->orientation : null,
             "role" => "separator",
             "aria-orientation" => $this->orientation,
         ], $this->attributes->all()), $content);

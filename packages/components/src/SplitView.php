@@ -34,8 +34,7 @@ final class SplitView implements ComponentInterface
         unset($attributes["style"]);
 
         return Html::tag("div", Html::mergeAttributes([
-            "class" => Html::classes("atom-split-view", ["has-side" => $showSide && $this->side !== null], $this->class),
-            "data-gap" => $this->gap,
+            "class" => Html::classes("atom-split-view d-grid", LayoutClasses::gap($this->gap, allowExtraSmall: false), ["has-side" => $showSide && $this->side !== null], $this->class),
             "style" => $this->style(),
         ], $attributes), $content);
     }

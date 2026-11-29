@@ -9,5 +9,5 @@ use Atom\Page\PageRoute;
 #[PageRoute("/", name: "showcase.home")]
 final class HomePage extends AppPage
 {
-    public string $title = "Atom Showcase";
+    public string $title = "Atom Components";
 }

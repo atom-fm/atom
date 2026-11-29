@@ -34,4 +34,11 @@
             <Tab name="resolved" label="Resolved" badge="28" badgeVariant="success">Resolved contains 28 completed items.</Tab>
         </Tabs>
     </ComponentExample>
+    <Card title="Justified tabs with a disabled item">
+        <Tabs label="Report sections" class="nav-fill" :model="$this->reportTabs" action="reportTabs.select('{name}')">
+            <Tab name="summary" label="Summary">Revenue, orders, and subscriptions for the selected date range.</Tab>
+            <Tab name="activity" label="Activity">Recent changes to the report.</Tab>
+            <Tab name="archive" label="Archive" disabled />
+        </Tabs>
+    </Card>
 </Stack>

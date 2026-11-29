@@ -1,0 +1,43 @@
+<ShowcasePageHeader title="Progress" description="Show how far an operation has progressed or how a total is divided." />
+
+<div class="row row-cards">
+    <div class="col-12 col-md-6">
+        <Card title="Values and colors" class="h-100">
+            <Stack gap="md">
+                <Progress label="Export prepared" value="38" showValue />
+                <Progress label="Files uploaded" value="68" variant="info" showValue />
+                <Progress label="Checks passed" value="100" variant="success" showValue />
+            </Stack>
+        </Card>
+    </div>
+    <div class="col-12 col-md-6">
+        <Card title="Sizes" class="h-100">
+            <Stack gap="md">
+                <Progress label="Small" size="sm" value="65" />
+                <Progress label="Default" value="65" />
+                <Progress label="Large" size="lg" value="65" />
+            </Stack>
+        </Card>
+    </div>
+    <div class="col-12 col-md-6">
+        <Card title="Indeterminate and striped" class="h-100">
+            <Stack gap="md">
+                <Progress label="Preparing export" />
+                <Progress label="Synchronizing" value="56" striped />
+                <Progress label="Verifying files" value="78" variant="info" animated />
+            </Stack>
+        </Card>
+    </div>
+    <div class="col-12 col-md-6">
+        <Card title="Segmented progress" class="h-100">
+            <Stack gap="sm">
+                <Progress label="Storage used" :segments="$this->storage" showValue aria-describedby="storage-progress-legend" />
+                <div class="legend-list" id="storage-progress-legend">
+                    <Legend color="primary" text="Documents" value="44%" />
+                    <Legend color="info" text="Media" value="19%" />
+                    <Legend color="success" text="Shared" value="9%" />
+                </div>
+            </Stack>
+        </Card>
+    </div>
+</div>

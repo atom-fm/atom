@@ -12,65 +12,64 @@ final class SelectField extends FieldEntry
     public iterable $options = [];
     public string $optionValue = "value";
     public string $optionText = "text";
-    public ?string $value = null;
+    /** @var string|list<string|int>|null */
+    public string|array|null $value = null;
+    public bool $multiple = false;
+    public bool $floating = false;
+
+    public function render(): string
+    {
+        if ($this->multiple) {
+            $label = $this->label === "" ? "" : Html::tag("label", [
+                "class" => "form-label",
+                "for" => $this->fieldId(),
+            ], Html::escape($this->label));
+            return Html::tag("div", [], $label . $this->renderControl() . $this->help() . $this->error());
+        }
+
+        return $this->floating && $this->label !== ""
+            ? $this->floatingField($this->renderControl())
+            : parent::render();
+    }
 
     protected function renderControl(): string
     {
         return Html::tag("select", Html::mergeAttributes([
             "id" => $this->fieldId(),
-            "name" => $this->name,
-            "class" => Html::classes("atom-select", $this->fieldClass()),
-            "aria-invalid" => $this->hasError() ? "true" : null,
-            "aria-describedby" => $this->describedBy(),
+            "name" => $this->multiple && !str_ends_with($this->name, "[]") ? $this->name . "[]" : $this->name,
+            "multiple" => $this->multiple,
+            "class" => Html::classes("form-select", $this->fieldClass()),
+            ...$this->validationAttributes(),
         ], $this->attributes->all()), $this->optionsHtml());
     }
 
     private function optionsHtml(): string
     {
         $html = "";
-        $selected = $this->fieldValue();
+        $value = $this->value ?? $this->boundValue();
+        $values = $this->multiple && is_array($value) ? $value : [$value];
+        $selected = array_map(static fn (mixed $item): string => (string) $item, array_filter($values, is_scalar(...)));
+        if (!$this->multiple && $selected === []) {
+            $selected = [""];
+        }
 
         foreach ($this->options as $key => $option) {
-            $value = $this->optionPart($option, $this->optionValue, $key);
-            $text = $this->optionPart($option, $this->optionText, $value);
+            $value = FieldOption::part($option, $this->optionValue, $key);
+            $text = FieldOption::part($option, $this->optionText, $value);
 
-            $html .= $this->optionHtml($value, $text, (string) $value === $selected);
+            $disabled = is_array($option) ? ($option["disabled"] ?? false) : ($option->disabled ?? false);
+            $html .= $this->optionHtml($value, $text, in_array((string) $value, $selected, true), $disabled === true);
         }
 
         return $html;
     }
 
-    private function optionHtml(mixed $value, mixed $text, bool $selected): string
+    private function optionHtml(mixed $value, mixed $text, bool $selected, bool $disabled): string
     {
-        $attributes = ' value="' . Html::escape($value) . '"'
-            . Html::attributes(["selected" => $selected]);
-
-        return "<option{$attributes}>" . Html::escape($text) . "</option>";
-    }
-
-    private function optionPart(mixed $option, string $name, mixed $fallback): mixed
-    {
-        if (is_array($option) && array_key_exists($name, $option)) {
-            return $option[$name];
-        }
-
-        if (is_object($option) && isset($option->{$name})) {
-            return $option->{$name};
-        }
-
-        if (is_scalar($option) || $option === null) {
-            return $option;
-        }
-
-        return $fallback;
-    }
-
-    protected function fieldValue(): string
-    {
-        if ($this->value !== null) {
-            return $this->value;
-        }
-
-        return parent::fieldValue();
+        return Html::tag("option", [
+            "value" => (string) $value,
+            "selected" => $selected,
+            "disabled" => $disabled,
+        ], Html::escape($text));
     }
 }

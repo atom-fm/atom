@@ -15,7 +15,7 @@ final class SwitchField extends FieldEntry
     {
         $label = $this->label === ""
             ? ""
-            : Html::tag("span", ["class" => "atom-field-label"], Html::escape($this->label));
+            : Html::tag("span", ["class" => "form-check-label"], Html::escape($this->label));
 
         $control = Html::voidTag("input", [
             "type" => "hidden",
@@ -25,11 +25,11 @@ final class SwitchField extends FieldEntry
         $control .= $this->renderControl();
 
         $toggle = Html::tag("label", [
-            "class" => "atom-switch-field",
+            "class" => "form-check form-switch",
             "for" => $this->fieldId(),
         ], $control . $label);
 
-        return Html::tag("div", ["class" => "atom-field atom-choice-field atom-choice-field--switch"], $toggle . $this->help() . $this->error());
+        return Html::tag("div", ["class" => "d-block"], $toggle . $this->help() . $this->error());
     }
 
     protected function renderControl(): string
@@ -41,9 +41,8 @@ final class SwitchField extends FieldEntry
             "name" => $this->name,
             "value" => $this->value,
             "checked" => $this->isChecked(),
-            "class" => Html::classes("atom-switch", $this->fieldClass()),
-            "aria-invalid" => $this->hasError() ? "true" : null,
-            "aria-describedby" => $this->describedBy(),
+            "class" => Html::classes("form-check-input", $this->fieldClass()),
+            ...$this->validationAttributes(),
         ], $this->attributes->all()));
     }
 

@@ -122,3 +122,46 @@
         animation: none;
     }
 }
+
+.spinner-border.atom-spinner-md {
+    --tblr-spinner-width: 1.25rem;
+    --tblr-spinner-height: 1.25rem;
+    --tblr-spinner-border-width: 2px;
+}
+
+.spinner-border.atom-spinner-lg {
+    --tblr-spinner-width: 1.75rem;
+    --tblr-spinner-height: 1.75rem;
+    --tblr-spinner-border-width: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .spinner-border.atom-spinner-motion {
+        animation: none;
+    }
+}
+
+.placeholder.atom-skeleton-size {
+    display: block;
+    width: var(--atom-skeleton-width);
+    height: var(--atom-skeleton-height);
+    min-height: 0;
+    max-width: 100%;
+    cursor: inherit;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .placeholder-glow > .atom-skeleton-size,
+    .placeholder-wave:has(> .atom-skeleton-size) {
+        animation: none;
+    }
+
+    .placeholder-wave:has(> .atom-skeleton-size) {
+        mask-image: none;
+    }
+
+    .progress-bar-indeterminate::before,
+    .progress-bar-indeterminate::after {
+        animation: none;
+    }
+}

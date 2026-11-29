@@ -11,6 +11,8 @@ use Atom\View\Html;
 
 final class Drawer implements ComponentInterface
 {
+    use OverlayHeader;
+
     public ?Fragment $content = null;
 
     public ?Fragment $actions = null;
@@ -28,6 +30,7 @@ final class Drawer implements ComponentInterface
     public string $label = "";
 
     public string $position = "end";
+    public bool $floating = false;
 
     public string $size = "md";
 
@@ -50,9 +53,10 @@ final class Drawer implements ComponentInterface
         $labelId = $this->labelId();
         $descriptionId = $labelId . "-description";
         $drawer = Html::tag("section", Html::mergeAttributes([
-            "class" => Html::classes("atom-drawer", $this->class),
+            "class" => Html::classes("atom-drawer offcanvas show position-relative", $this->class),
             "role" => "dialog",
             "aria-modal" => "true",
+            "tabindex" => "-1",
             "aria-labelledby" => $this->title === "" ? null : $labelId,
             "aria-describedby" => $this->description === "" ? null : $descriptionId,
             "aria-label" => $this->title === "" ? $this->label : null,
@@ -60,7 +64,7 @@ final class Drawer implements ComponentInterface
         ], $this->attributes->all()), $this->body($labelId, $descriptionId));
 
         return Html::tag("div", [
-            "class" => "atom-drawer-backdrop",
+            "class" => Html::classes("atom-drawer-backdrop", ["atom-drawer-floating" => $this->floating]),
             "data-position" => $this->position,
             "atom:transition" => true,
         ], $drawer);
@@ -68,45 +72,18 @@ final class Drawer implements ComponentInterface
 
     private function body(string $labelId, string $descriptionId): string
     {
-        $content = "";
+        $content = $this->renderHeader(
+            $labelId,
+            $descriptionId,
+            "offcanvas-header align-items-start gap-2 border-bottom",
+            "offcanvas-title",
+            "btn-close ms-auto flex-shrink-0",
+        );
 
-        if ($this->title !== "" || $this->description !== "" || $this->closable) {
-            $content .= Html::tag("header", ["class" => "atom-drawer__header"], $this->header($labelId, $descriptionId));
-        }
-
-        $content .= Html::tag("div", ["class" => "atom-drawer__body"], $this->content?->render() ?? "");
+        $content .= Html::tag("div", ["class" => "offcanvas-body"], $this->content?->render() ?? "");
 
         if ($this->actions !== null) {
-            $content .= Html::tag("footer", ["class" => "atom-drawer__actions"], $this->actions->render());
-        }
-
-        return $content;
-    }
-
-    private function header(string $labelId, string $descriptionId): string
-    {
-        $content = "";
-        $heading = "";
-
-        if ($this->title !== "") {
-            $heading .= Html::tag("h2", ["id" => $labelId, "class" => "atom-drawer__title"], Html::escape($this->title));
-        }
-
-        if ($this->description !== "") {
-            $heading .= Html::tag("p", ["id" => $descriptionId, "class" => "atom-drawer__description"], Html::escape($this->description));
-        }
-
-        if ($heading !== "") {
-            $content .= Html::tag("div", ["class" => "atom-drawer__heading"], $heading);
-        }
-
-        if ($this->closable) {
-            $content .= Html::tag("button", [
-                "type" => "button",
-                "class" => "atom-drawer__close",
-                "aria-label" => $this->closeLabel,
-                "atom:action" => $this->closeAction,
-            ], "&times;");
+            $content .= Html::tag("footer", ["class" => "border-top p-3 d-flex flex-wrap justify-content-end gap-2"], $this->actions->render());
         }
 
         return $content;

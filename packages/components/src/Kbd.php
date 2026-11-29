@@ -22,8 +22,11 @@ final class Kbd implements ComponentInterface
         $content = $this->content?->renderOr(Html::escape($this->text)) ?? Html::escape($this->text);
 
         return Html::tag("kbd", Html::mergeAttributes([
-            "class" => Html::classes("atom-kbd", $this->class),
-            "data-size" => $this->size,
+            "class" => Html::classes(match ($this->size) {
+                "sm" => "small",
+                "lg" => "fs-4",
+                default => "",
+            }, $this->class),
         ], $this->attributes->all()), $content);
     }
 }

@@ -1,0 +1,63 @@
+<ShowcasePageHeader title="Clipboard" description="Copy a field, snippet, or preset value and get immediate feedback." />
+
+<div class="row row-cards">
+    <div class="col-12 col-md-6 col-xl-4">
+        <Card title="Labeled button" class="h-100">
+            <label class="form-label" for="clipboard-report-id">Report ID</label>
+            <InputGroup>
+                <input type="text" id="clipboard-report-id" class="form-control" value="RPT-2026-042" readonly>
+                <CopyButton target="clipboard-report-id" aria-label="Copy report ID" />
+            </InputGroup>
+        </Card>
+    </div>
+    <div class="col-12 col-md-6 col-xl-4">
+        <Card title="Icon button" class="h-100">
+            <label class="form-label" for="clipboard-reference">Export reference</label>
+            <InputGroup>
+                <input type="text" id="clipboard-reference" class="form-control" value="EXP-2026-018" readonly>
+                <CopyButton target="clipboard-reference" text="Copy export reference">
+                    <CopyButton.Icon><Icon icon="lucide:clipboard" /></CopyButton.Icon>
+                    <CopyButton.SuccessIcon><Icon icon="lucide:check" /></CopyButton.SuccessIcon>
+                </CopyButton>
+            </InputGroup>
+        </Card>
+    </div>
+    <div class="col-12 col-md-6 col-xl-4">
+        <Card title="Icon inside the field" class="h-100">
+            <label class="form-label" for="clipboard-invite">Invite link</label>
+            <InputGroup class="input-group-flat">
+                <input type="text" id="clipboard-invite" class="form-control" value="https://example.com/invite/reports" readonly>
+                <InputGroup.Suffix>
+                    <CopyButton target="clipboard-invite" text="Copy invite link" flat>
+                        <CopyButton.Icon><Icon icon="lucide:clipboard" /></CopyButton.Icon>
+                        <CopyButton.SuccessIcon><Icon icon="lucide:check" variant="success" /></CopyButton.SuccessIcon>
+                    </CopyButton>
+                </InputGroup.Suffix>
+            </InputGroup>
+        </Card>
+    </div>
+    <div class="col-12 col-md-6 col-xl-4">
+        <Card title="Preset text" class="h-100">
+            <CopyButton value="https://example.com/reports" text="Copy report link" copied="Link copied" />
+        </Card>
+    </div>
+    <div class="col-12 col-md-6 col-xl-4">
+        <Card title="Code snippet" class="h-100">
+            <Inline align="center" gap="sm">
+                <code id="clipboard-command">composer require atom-fm/components</code>
+                <CopyButton target="clipboard-command" text="Copy install command" class="btn-sm">
+                    <CopyButton.Icon><Icon icon="lucide:clipboard" /></CopyButton.Icon>
+                    <CopyButton.SuccessIcon><Icon icon="lucide:check" /></CopyButton.SuccessIcon>
+                </CopyButton>
+            </Inline>
+        </Card>
+    </div>
+    <div class="col-12 col-md-6 col-xl-4">
+        <Card title="Feedback duration" class="h-100">
+            <Inline gap="sm">
+                <CopyButton value="Weekly report" text="Copy with 0.5s feedback" delay="500" />
+                <CopyButton value="Weekly report" text="Copy with 6s feedback" delay="6000" />
+            </Inline>
+        </Card>
+    </div>
+</div>

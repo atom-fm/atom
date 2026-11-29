@@ -12,7 +12,7 @@ use Showcase\SupportDesk\Tickets;
 #[PageRoute("/examples/support-desk", name: "showcase.examples.support-desk")]
 final class SupportInboxPage extends AppPage
 {
-    public string $title = "Support Desk - Atom Showcase";
+    public string $title = "Support Desk - Atom Components";
     public string $contentWidth = "full";
     public string $query = "";
     public string $status = "";

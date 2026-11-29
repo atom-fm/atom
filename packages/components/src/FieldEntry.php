@@ -4,10 +4,7 @@ declare(strict_types=1);
 
 namespace Atom\Components;
 
-use Atom\Page\Form;
-use Atom\Page\Page;
 use Atom\Validation\Rules\MaxLength;
-use Atom\Validation\ValidationResult;
 use Atom\View\Component\AttributeBag;
 use Atom\View\Component\ComponentInterface;
 use Atom\View\Component\FromContext;
@@ -16,7 +13,10 @@ use ReflectionClass;
 
 abstract class FieldEntry implements ComponentInterface
 {
-    public Page $page;
+    use FieldControlAttributes;
+
+    #[FromContext("page")]
+    public ?object $page = null;
     public AttributeBag $attributes;
     public string $name;
     public string $label = "";
@@ -24,6 +24,8 @@ abstract class FieldEntry implements ComponentInterface
     public ?string $bind = null;
     public string $help = "";
     public string $class = "";
+    public ?string $errorMessage = null;
+    public ?string $errorRole = null;
     public string $invalidClass = "is-invalid";
     #[FromContext("model")]
     public mixed $model = null;
@@ -37,41 +39,42 @@ abstract class FieldEntry implements ComponentInterface
 
     protected function field(string $content): string
     {
-        $label = $this->label === "" ? "" : Html::tag("span", ["class" => "atom-field-label"], Html::escape($this->label));
+        $label = $this->label === "" ? "" : Html::tag("span", ["class" => "form-label"], Html::escape($this->label));
 
         return Html::tag("label", [
-            "class" => "atom-field",
+            "class" => "d-block",
             "for" => $this->fieldId(),
         ], $label . $content);
     }
 
-    private function errors(): ValidationResult
+    private function errors(): ?object
     {
-        return $this->model instanceof Form ? $this->model->errors() : $this->page->errors();
+        return FieldErrors::from($this->model) ?? FieldErrors::from($this->page);
     }
 
     protected function error(): string
     {
-        $message = $this->errors()->first($this->boundName());
+        $message = $this->errorMessage ?? $this->errors()?->first($this->boundName());
 
-        return $message === null
+        return $message === null || $message === ""
             ? ""
-            : Html::tag("p", ["id" => $this->fieldId() . "-error", "class" => "atom-field-error"], Html::escape($message));
+            : Html::tag("p", ["id" => $this->fieldId() . "-error", "class" => "invalid-feedback d-block", "role" => $this->errorRole], Html::escape($message));
     }
 
     protected function help(): string
     {
         return $this->help === ""
             ? ""
-            : Html::tag("p", ["id" => $this->fieldId() . "-help", "class" => "atom-field-help"], Html::escape($this->help));
-    }
-
-    protected function fieldId(): string
-    {
-        return $this->id ?? str_replace([".", "[", "]"], "-", $this->name);
+            : Html::tag("p", ["id" => $this->fieldId() . "-help", "class" => "form-text"], Html::escape($this->help));
     }
 
     protected function fieldValue(): string
+    {
+        $value = $this->boundValue();
+        return is_scalar($value) ? (string) $value : "";
+    }
+
+    protected function boundValue(): mixed
     {
         $property = $this->boundName();
         $field = $this->readField($this->model, $property);
@@ -79,7 +82,13 @@ abstract class FieldEntry implements ComponentInterface
             $field = $this->readField($this->page, $property);
         }
 
-        return is_scalar($field["value"]) ? (string) $field["value"] : "";
+        return $field["value"];
+    }
+
+    protected function floatingField(string $control): string
+    {
+        $label = Html::tag("label", ["for" => $this->fieldId()], Html::escape($this->label));
+        return Html::tag("div", ["class" => "form-floating"], $control . $label) . $this->help() . $this->error();
     }
 
     protected function fieldClass(): string
@@ -89,7 +98,11 @@ abstract class FieldEntry implements ComponentInterface
 
     protected function hasError(): bool
     {
-        return $this->errors()->has($this->boundName());
+        if ($this->errorMessage !== null) {
+            return $this->errorMessage !== "";
+        }
+
+        return $this->errors()?->has($this->boundName()) ?? false;
     }
 
     protected function describedBy(): ?string

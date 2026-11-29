@@ -11,52 +11,39 @@ use Atom\View\Html;
 
 final class Card implements ComponentInterface
 {
+    use CardSections;
+
     public ?Fragment $content = null;
     public ?Fragment $actions = null;
+    public ?Fragment $headerActions = null;
     public AttributeBag $attributes;
     public string $title = "";
     public string $description = "";
     public ?string $href = null;
     public string $class = "";
+    public string $bodyClass = "";
 
     public function render(): string
     {
         $content = "";
 
-        if ($this->title !== "" || $this->description !== "") {
-            $content .= Html::tag("header", ["class" => "atom-card__header"], $this->header());
+        $header = $this->headerText("h3", $this->href);
+        if ($this->headerActions !== null) {
+            $header = Html::tag("div", [], $header)
+                . Html::tag("div", ["class" => "card-actions d-flex flex-wrap align-items-center gap-2"], $this->headerActions->render());
+            $content .= Html::tag("header", ["class" => "card-header gap-3"], $header);
+        } elseif ($header !== "") {
+            $content .= Html::tag("header", ["class" => "card-header d-block"], $header);
         }
 
         if ($this->content !== null) {
-            $content .= Html::tag("div", ["class" => "atom-card__body"], $this->content->render());
+            $content .= $this->renderBody($this->bodyClass);
         }
 
-        if ($this->actions !== null) {
-            $content .= Html::tag("footer", ["class" => "atom-card__actions"], $this->actions->render());
-        }
+        $content .= $this->renderFooter($this->actions);
 
         return Html::tag("article", Html::mergeAttributes([
-            "class" => Html::classes("atom-card", $this->class),
+            "class" => Html::classes("card", $this->class),
         ], $this->attributes->all()), $content);
-    }
-
-    private function header(): string
-    {
-        $content = "";
-
-        if ($this->title !== "") {
-            $title = Html::escape($this->title);
-            if ($this->href !== null) {
-                $title = Html::tag("a", ["href" => $this->href, "class" => "atom-card__link"], $title);
-            }
-
-            $content .= Html::tag("h3", ["class" => "atom-card__title"], $title);
-        }
-
-        if ($this->description !== "") {
-            $content .= Html::tag("p", ["class" => "atom-card__description"], Html::escape($this->description));
-        }
-
-        return $content;
     }
 }

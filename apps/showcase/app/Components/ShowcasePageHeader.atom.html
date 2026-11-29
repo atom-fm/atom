@@ -1,7 +1,15 @@
-<section class="story-header">
-    <div>
-        <h1>{{ $this->title }}</h1>
-        <p>{{ $this->description }}</p>
+<header class="page-header showcase-page-header">
+    <div class="row g-2 align-items-center">
+        <div class="col">
+            <h1 class="page-title">{{ $this->title }}</h1>
+            @if($this->description !== "")
+                <p class="text-secondary mt-1 mb-0">{{ $this->description }}</p>
+            @endif
+        </div>
+        @if($this->badge !== "")
+            <div class="col-auto">
+                <Badge>{{ $this->badge }}</Badge>
+            </div>
+        @endif
     </div>
-    <Badge>{{ $this->badge }}</Badge>
-</section>
+</header>

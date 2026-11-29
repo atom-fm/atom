@@ -17,7 +17,7 @@ final class ShowcaseLayout extends TemplateComponent
 
     public function title(): string
     {
-        return property_exists($this->page, "title") ? (string) $this->page->title : "Atom Showcase";
+        return property_exists($this->page, "title") ? (string) $this->page->title : "Atom Components";
     }
 
     public function contentWidth(): string

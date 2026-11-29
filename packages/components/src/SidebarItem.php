@@ -38,11 +38,12 @@ final class SidebarItem implements ComponentInterface
         $content .= Html::tag("span", ["class" => "atom-sidebar-item__label"], $this->label());
 
         $tag = $this->href === "" ? "span" : "a";
+        $active = $this->isActive();
 
         return Html::tag($tag, Html::mergeAttributes([
             "href" => $tag === "a" ? $this->href : null,
-            "class" => Html::classes("atom-sidebar-item", ["is-active" => $this->isActive()], $this->class),
-            "aria-current" => $this->isActive() && $tag === "a" ? "page" : null,
+            "class" => Html::classes("nav-link d-flex align-items-center gap-2", ["active" => $active], $this->class),
+            "aria-current" => $active && $tag === "a" ? "page" : null,
         ], $this->attributes->all()), $content);
     }
 

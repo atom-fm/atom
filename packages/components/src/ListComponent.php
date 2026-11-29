@@ -17,12 +17,15 @@ final class ListComponent implements ComponentInterface
     public string $as = "item";
     public string $class = "";
     public string $divided = "";
+    public bool $flush = false;
 
     public function render(): string
     {
         return Html::tag("ul", Html::mergeAttributes([
-            "class" => Html::classes("atom-list", $this->class),
-            "data-divided" => $this->divided,
+            "class" => Html::classes("list-group", [
+                "list-group-flush" => $this->flush,
+                "atom-list-undivided" => $this->divided !== "true" && !($this->flush && $this->divided === ""),
+            ], $this->class),
         ], $this->attributes->all()), $this->itemsHtml());
     }
 

@@ -11,6 +11,8 @@ use Atom\View\Html;
 
 final class Panel implements ComponentInterface
 {
+    use CardSections;
+
     public ?Fragment $content = null;
     public ?Fragment $actions = null;
     public ?Fragment $footer = null;
@@ -24,37 +26,28 @@ final class Panel implements ComponentInterface
     {
         $content = "";
         if ($this->title !== "" || $this->description !== "" || $this->actions !== null) {
-            $content .= Html::tag("header", ["class" => "atom-panel__header"], $this->header());
+            $content .= Html::tag("header", ["class" => "card-header align-items-start flex-wrap gap-2"], $this->header());
         }
 
-        $content .= Html::tag("div", ["class" => "atom-panel__body"], $this->content?->render() ?? "");
-
-        if ($this->footer !== null) {
-            $content .= Html::tag("footer", ["class" => "atom-panel__footer"], $this->footer->render());
-        }
+        $bodyClass = match ($this->padding) {
+            "sm" => "p-3",
+            "none" => "p-0 atom-panel-flush",
+            default => "",
+        };
+        $content .= $this->renderBody($bodyClass);
+        $content .= $this->renderFooter($this->footer, "justify-content-end");
 
         return Html::tag("section", Html::mergeAttributes([
-            "class" => Html::classes("atom-panel", $this->class),
-            "data-padding" => $this->padding,
+            "class" => Html::classes("card", $this->class),
         ], $this->attributes->all()), $content);
     }
 
     private function header(): string
     {
-        $main = "";
-
-        if ($this->title !== "") {
-            $main .= Html::tag("h2", ["class" => "atom-panel__title"], Html::escape($this->title));
-        }
-
-        if ($this->description !== "") {
-            $main .= Html::tag("p", ["class" => "atom-panel__description"], Html::escape($this->description));
-        }
-
-        $content = Html::tag("div", ["class" => "atom-panel__main"], $main);
+        $content = Html::tag("div", [], $this->headerText("h2"));
 
         if ($this->actions !== null) {
-            $content .= Html::tag("div", ["class" => "atom-panel__actions"], $this->actions->render());
+            $content .= Html::tag("div", ["class" => "ms-auto d-flex flex-wrap align-items-center gap-2"], $this->actions->render());
         }
 
         return $content;

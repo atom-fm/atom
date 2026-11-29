@@ -1,0 +1,57 @@
+<ShowcasePageHeader title="Data Grid" description="Arrange labeled details in a responsive grid or place each label beside its value." />
+
+<div class="row row-cards">
+    <div class="col-12">
+        <Card title="Workspace details">
+            <DataGrid aria-label="Workspace details">
+                <DataGridItem label="Workspace" value="Reporting" />
+                <DataGridItem label="Plan" value="Business" />
+                <DataGridItem label="Owner">
+                    <Inline gap="sm" align="center">
+                        <Avatar size="sm" name="Sam Rivera" src="/activity-avatars/001m.jpg" alt="" aria-hidden="true" />
+                        <span>Sam Rivera</span>
+                    </Inline>
+                </DataGridItem>
+                <DataGridItem label="Billing email">
+                    <a href="mailto:billing@example.com">billing@example.com</a>
+                </DataGridItem>
+                <DataGridItem label="Status"><Badge variant="success" appearance="soft">Active</Badge></DataGridItem>
+                <DataGridItem label="Storage used">
+                    <Progress label="Storage used" value="65" showValue />
+                </DataGridItem>
+            </DataGrid>
+        </Card>
+    </div>
+    <div class="col-12 col-lg-6">
+        <Card title="Compact grid" class="h-100">
+            <DataGrid style="--tblr-datagrid-item-width: 7rem; --tblr-datagrid-padding: 0.75rem">
+                <DataGridItem label="CPU" value="8 cores" />
+                <DataGridItem label="Memory" value="32 GB" />
+                <DataGridItem label="Storage" value="512 GB" />
+                <DataGridItem label="Region" value="eu-central" />
+                <DataGridItem label="Uptime" value="99.98%" />
+                <DataGridItem label="Backups" value="Daily" />
+            </DataGrid>
+        </Card>
+    </div>
+    <div class="col-12 col-lg-6">
+        <Card title="Horizontal labels" class="h-100">
+            <DataGrid horizontal style="--tblr-datagrid-title-width: 7rem">
+                <DataGridItem label="Plan" value="Business" />
+                <DataGridItem label="Billing period" value="Monthly" />
+                <DataGridItem label="Next invoice" value="December 18, 2026" />
+                <DataGridItem label="Seats" value="8 of 10 used" />
+            </DataGrid>
+        </Card>
+    </div>
+    <div class="col-12 col-lg-6">
+        <Card title="Two columns">
+            <DataGrid columns="2">
+                <DataGridItem label="Report format" value="PDF" />
+                <DataGridItem label="Delivery" value="Email" />
+                <DataGridItem label="Frequency" value="Weekly" />
+                <DataGridItem label="Time zone" value="Europe/Sarajevo" />
+            </DataGrid>
+        </Card>
+    </div>
+</div>

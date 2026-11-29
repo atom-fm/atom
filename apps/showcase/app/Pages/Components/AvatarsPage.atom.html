@@ -1,0 +1,94 @@
+<ShowcasePageHeader title="Avatars" description="Represent people and teams with photos, initials, or icons." />
+
+<div class="row row-cards">
+    <div class="col-12 col-md-6">
+        <Card title="Photos and initials" class="h-100">
+            <AvatarList aria-label="Report contributors">
+                <Avatar name="Sam Rivera" src="/activity-avatars/001m.jpg" />
+                <Avatar name="Jamie Chen" src="/activity-avatars/001f.jpg" />
+                <Avatar name="Alex Morgan" />
+            </AvatarList>
+        </Card>
+    </div>
+    <div class="col-12 col-md-6">
+        <Card title="Icons and colors" class="h-100">
+            <AvatarList aria-label="Icon avatars">
+                <Avatar name="Guest"><Icon icon="lucide:user" aria-hidden="true" /></Avatar>
+                <Avatar name="Favorite" class="bg-warning-lt"><Icon icon="lucide:star" aria-hidden="true" /></Avatar>
+                <Avatar name="Report team" class="bg-primary-lt"><Icon icon="lucide:users" aria-hidden="true" /></Avatar>
+            </AvatarList>
+        </Card>
+    </div>
+    <div class="col-12 col-md-6">
+        <Card title="Shapes and colors" class="h-100">
+            <AvatarList aria-label="Avatar shapes and colors">
+                <Avatar name="Riley Davis" shape="square" class="rounded-0" />
+                <Avatar name="Priya Rao" shape="square" class="bg-primary-lt" />
+                <Avatar name="Sam Chen" class="rounded-circle bg-success-lt" />
+            </AvatarList>
+        </Card>
+    </div>
+    <div class="col-12 col-md-6">
+        <Card title="Stacked contributors" class="h-100">
+            <Stack gap="sm">
+                @foreach(['sm', 'md', 'lg'] as $size)
+                    <AvatarList stacked :size="$size" :aria-label="strtoupper($size) . ' contributor stack'">
+                        <Avatar name="Sam Rivera" src="/activity-avatars/001m.jpg" />
+                        <Avatar name="Jamie Chen" src="/activity-avatars/001f.jpg" />
+                        <Avatar name="Alex Morgan" />
+                    </AvatarList>
+                @endforeach
+            </Stack>
+        </Card>
+    </div>
+    <div class="col-12">
+        <Card title="Sizes">
+            <Stack gap="md">
+                <AvatarList aria-label="Photo sizes">
+                    @foreach(['xxs', 'xs', 'sm', 'md', 'lg', 'xl'] as $size)
+                        <Avatar name="Jamie Chen" :alt="'Jamie Chen, ' . strtoupper($size)" src="/activity-avatars/001f.jpg" :size="$size" />
+                    @endforeach
+                </AvatarList>
+                <AvatarList aria-label="Initials sizes">
+                    @foreach(['xxs', 'xs', 'sm', 'md', 'lg', 'xl'] as $size)
+                        <Avatar name="Alex Morgan" :alt="'Alex Morgan, ' . strtoupper($size)" :size="$size" />
+                    @endforeach
+                </AvatarList>
+            </Stack>
+        </Card>
+    </div>
+    <div class="col-12 col-md-6">
+        <Card title="Statuses" class="h-100">
+            <AvatarList aria-label="Availability">
+                <Avatar name="Sasha Torres, online" class="overflow-visible">
+                    <span>ST</span><Badge variant="success" appearance="solid" aria-hidden="true" />
+                </Avatar>
+                <Avatar name="Jordan Diaz, away" class="overflow-visible">
+                    <span>JD</span><Badge variant="warning" appearance="solid" aria-hidden="true" />
+                </Avatar>
+                <Avatar name="Blair Jones, busy" class="overflow-visible">
+                    <span>BJ</span><Badge variant="danger" appearance="solid" aria-hidden="true" />
+                </Avatar>
+            </AvatarList>
+        </Card>
+    </div>
+    <div class="col-12 col-md-6">
+        <Card title="Brands" class="h-100">
+            <AvatarList aria-label="Brand avatars">
+                <Avatar name="GitHub" class="bg-dark text-white"><Icon icon="fa-brands fa-github" aria-hidden="true" /></Avatar>
+                <Avatar name="LinkedIn" class="bg-primary text-primary-fg"><Icon icon="fa-brands fa-linkedin-in" aria-hidden="true" /></Avatar>
+            </AvatarList>
+        </Card>
+    </div>
+    <div class="col-12 col-md-6">
+        <Card title="Profile photo picker" class="h-100">
+            <div class="d-flex align-items-center gap-3">
+                <Avatar aria-hidden="true" class="bg-primary-lt"><Icon icon="lucide:upload" aria-hidden="true" /></Avatar>
+                <div class="flex-grow-1 min-w-0">
+                    <label for="avatar-photo" class="form-label">Choose a photo</label>
+                    <input id="avatar-photo" class="form-control" type="file" accept="image/*">
+                </div>
+            </div>
+        </Card>
+    </div>
+</div>

@@ -1,0 +1,34 @@
+<div>
+    <Card :title="$this->heading . ' form'">
+        <atom-auth-preview :id="'auth-preview-' . $this->example" class="d-block">
+            <Form>
+                @if($this->example === 'sign-up')
+                    <TextField name="name" label="Name" autocomplete="name" placeholder="Sam Rivera" required />
+                @endif
+                <TextField name="email" label="Email address" type="email" autocomplete="email" placeholder="you@example.com" required />
+                @if($this->example === 'sign-in')
+                    <PasswordField name="password" label="Password" autocomplete="current-password" required />
+                    <CheckField name="remember" label="Remember me on this device" />
+                    <a href="/examples/account?tab=password-reset" atom:navigate>Forgot password?</a>
+                @elseif($this->example === 'sign-up')
+                    <PasswordField name="password" label="Password" autocomplete="new-password" minlength="8" help="Use at least eight characters in this example." required />
+                    <CheckField name="terms" label="I agree to the example terms" required />
+                @else
+                    <p class="text-secondary mb-0">Enter the email address that would receive a password reset link.</p>
+                @endif
+                <Button type="submit" variant="primary" class="w-100" disabled data-auth-preview-submit>
+                    {{ $this->example === 'password-reset' ? 'Send reset link' : $this->heading }}
+                </Button>
+                <div class="text-success" role="status" data-auth-preview-feedback hidden></div>
+            </Form>
+        </atom-auth-preview>
+    </Card>
+
+    <div class="text-center text-secondary mt-3">
+        @if($this->example === 'sign-in')
+            New to the workspace? <a href="/examples/account?tab=sign-up" atom:navigate>Create an account</a>
+        @else
+            <a href="/examples/account?tab=sign-in" atom:navigate>Back to sign in</a>
+        @endif
+    </div>
+</div>

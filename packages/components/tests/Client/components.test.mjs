@@ -130,8 +130,8 @@ try {
         return { batched, escaped, reconnect, isolated, parentClicks };
     });
     assert.deepEqual(core, { batched: true, escaped: true, reconnect: true, isolated: true, parentClicks: 0 });
-    await page.addScriptTag({ url: "/vendor/atom-fm/framework/src/Modules/Client/Resources/atom.js" });
-    await page.addScriptTag({ url: "/vendor/atom-fm/framework/src/Modules/Client/Resources/atom-morphdom.js" });
+    await page.addScriptTag({ url: "/vendor/atom-fm/client/resources/atom.js" });
+    await page.addScriptTag({ url: "/vendor/atom-fm/client/resources/atom-morphdom.js" });
     const preserved = await page.evaluate(async () => {
         const parent = document.querySelector("test-parent");
         const nested = parent.querySelector("test-counter");
@@ -143,9 +143,125 @@ try {
         return nested.querySelector("button") === button && nested.getAttribute("title") === "Updated by server";
     });
     assert.equal(preserved, true);
+
+    await page.evaluate(() => {
+        const fixtures = document.createElement("div");
+        fixtures.innerHTML = `
+            <form id="number-fixture">
+                <atom-number-input>
+                    <button type="button" data-bs-number-input-action="decrement">Decrease</button>
+                    <input type="number" aria-label="Quantity" value="1" min="0" max="2" step="0.5">
+                    <button type="button" data-bs-number-input-action="increment">Increase</button>
+                </atom-number-input>
+                <button type="reset">Reset quantity</button>
+            </form>
+            <atom-nav-overflow style="display:block;width:320px">
+                <nav style="display:flex;white-space:nowrap">
+                    <a style="flex:0 0 100px" href="#overview">Overview</a>
+                    <a style="flex:0 0 100px" href="#reports">Reports</a>
+                    <a style="flex:0 0 100px" href="#settings">Settings</a>
+                    <button type="button" style="flex:0 0 70px" popovertarget="overflow-fixture" hidden>More</button>
+                    <div id="overflow-fixture" popover>
+                        <a href="#overview">Overview</a><a href="#reports">Reports</a><a href="#settings">Settings</a>
+                    </div>
+                </nav>
+            </atom-nav-overflow>
+            <input type="password" id="strength-fixture" aria-label="Sample password">
+            <atom-password-strength data-atom-strength-target="strength-fixture" data-atom-strength-hint="Try a sample">
+                <span class="strength"><span class="strength-segment"></span><span class="strength-segment"></span><span class="strength-segment"></span><span class="strength-segment"></span></span>
+                <div class="strength-text" role="status">Try a sample</div>
+            </atom-password-strength>
+            <atom-scroll-spy>
+                <nav aria-label="Sections">
+                    <a href="#section-first" data-atom-spy-target="section-first">First</a>
+                    <a href="#section-second" data-atom-spy-target="section-second">Second</a>
+                </nav>
+                <div data-atom-spy-body style="height:120px;overflow:auto">
+                    <section id="section-first" style="height:120px">First</section>
+                    <section id="section-second" style="height:120px">Second</section>
+                </div>
+            </atom-scroll-spy>
+            <button type="button" data-atom-switch-icon aria-pressed="false">Favorite</button>
+            <button type="button" id="open-overlay">Open preview</button>`;
+        document.body.append(fixtures);
+    });
+
+    const number = page.getByRole("spinbutton", { name: "Quantity" });
+    const increase = page.getByRole("button", { name: "Increase", exact: true });
+    await increase.press("Enter");
+    assert.equal(await number.inputValue(), "1.5");
+    await increase.click();
+    assert.equal(await number.inputValue(), "2");
+    assert.equal(await increase.isDisabled(), true);
+    await page.getByRole("button", { name: "Reset quantity" }).click();
+    await page.waitForFunction(() => !document.querySelector('atom-number-input [data-bs-number-input-action="increment"]').disabled);
+    assert.equal(await number.inputValue(), "1");
+
+    const overflow = page.locator("atom-nav-overflow");
+    const more = overflow.getByRole("button", { name: "More", exact: true, includeHidden: true });
+    await more.waitFor({ state: "hidden" });
+    await overflow.evaluate(element => { element.style.width = "220px"; });
+    await more.waitFor();
+    await more.press("Enter");
+    const overflowMenu = overflow.locator(":popover-open");
+    assert.deepEqual(await overflowMenu.getByRole("link").allTextContents(), ["Reports", "Settings"]);
+    await overflowMenu.evaluate(menu => { menu.firstElementChild.hidden = false; });
+    await page.waitForFunction(() => document.querySelector("#overflow-fixture").firstElementChild.hidden);
+    assert.deepEqual(await overflowMenu.getByRole("link").allTextContents(), ["Reports", "Settings"]);
+    await overflow.locator("nav > a").last().evaluate(link => link.setAttribute("data-atom-nav-keep", ""));
+    await page.waitForFunction(() => !document.querySelector('atom-nav-overflow nav > a[href="#settings"]').hidden);
+    assert.deepEqual(await overflowMenu.getByRole("link").allTextContents(), ["Overview", "Reports"]);
+    await overflowMenu.getByRole("link", { name: "Reports" }).focus();
+    await overflow.evaluate(element => { element.style.width = "320px"; });
+    await more.waitFor({ state: "hidden" });
+    assert.equal(await overflowMenu.count(), 0);
+    assert.equal(await overflow.locator('nav > a[href="#reports"]').evaluate(link => link === document.activeElement), true);
+
+    const strength = page.locator("atom-password-strength");
+    await page.getByLabel("Sample password").fill("abcdefghijklmnop");
+    assert.equal(await strength.locator(".strength-segment.active").count(), 1);
+    await page.getByLabel("Sample password").fill("demo-river-sky-planet-53");
+    assert.equal(await strength.locator(".strength-segment.active").count(), 4);
+    await strength.locator(".strength-text").evaluate(status => { status.textContent = "Try a sample"; });
+    await page.waitForFunction(() => document.querySelector(".strength-text").textContent === "Estimated strength: strong");
+    await page.getByLabel("Sample password").fill("");
+    assert.equal(await strength.locator(".strength-text").textContent(), "Try a sample");
+
+    const sections = page.getByRole("navigation", { name: "Sections", exact: true });
+    assert.equal(await sections.locator('[aria-current="location"]').textContent(), "First");
+    await sections.getByRole("link", { name: "Second" }).press("Enter");
+    await sections.locator('a[aria-current="location"]').filter({ hasText: "Second" }).waitFor();
+    const favorite = page.getByRole("button", { name: "Favorite" });
+    await favorite.press("Space");
+    assert.equal(await favorite.getAttribute("aria-pressed"), "true");
+
+    await page.evaluate(() => {
+        const opener = document.querySelector("#open-overlay");
+        opener.onclick = () => {
+            const backdrop = document.createElement("div");
+            backdrop.className = "atom-dialog-backdrop";
+            backdrop.innerHTML = `<section role="dialog" aria-modal="true" aria-label="Preview" tabindex="-1">
+                <button data-atom-overlay-close>Close preview</button><button>Confirm preview</button>
+            </section>`;
+            backdrop.querySelector("[data-atom-overlay-close]").onclick = () => backdrop.remove();
+            opener.after(backdrop);
+        };
+    });
+    const opener = page.getByRole("button", { name: "Open preview" });
+    await opener.press("Enter");
+    const preview = page.getByRole("dialog", { name: "Preview" });
+    await page.waitForFunction(() => document.activeElement.textContent === "Close preview");
+    await page.keyboard.press("Shift+Tab");
+    assert.equal(await preview.getByRole("button", { name: "Confirm preview" }).evaluate(el => el === document.activeElement), true);
+    await page.keyboard.press("Tab");
+    assert.equal(await preview.getByRole("button", { name: "Close preview" }).evaluate(el => el === document.activeElement), true);
+    await page.keyboard.press("Escape");
+    await preview.waitFor({ state: "detached" });
+    assert.equal(await opener.evaluate(el => el === document.activeElement), true);
+
     assert.deepEqual(errors, []);
     if (process.env.ATOM_SCREENSHOT) await page.screenshot({ path: process.env.ATOM_SCREENSHOT, fullPage: true });
-    console.log("PASS: lookup keyboard/form values, async races, date bounds/month focus, reset, batching, escaping, reconnect, nested isolation.");
+    console.log("PASS: lookup, date picker, custom element lifecycle, number input, responsive navigation, strength, scroll spy, switch icons, and overlay focus.");
 } finally {
     await browser.close();
     await new Promise(resolve => server.close(resolve));

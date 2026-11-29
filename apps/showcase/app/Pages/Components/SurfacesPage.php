@@ -10,7 +10,7 @@ use Showcase\Pages\AppPage;
 #[PageRoute("/components/surfaces", name: "showcase.components.surfaces")]
 final class SurfacesPage extends AppPage
 {
-    public string $title = "Surfaces - Atom Showcase";
+    public string $title = "Surfaces - Atom Components";
 
     /**
      * @var array<int, array{title: string, status: string, updated: string}>

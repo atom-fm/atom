@@ -1,0 +1,15 @@
+<ShowcasePageHeader title="Account" description="Use sample details to try the forms locally." />
+
+<div class="showcase-preview-tabs container-tight flex-grow-1 d-grid align-content-center">
+    <Tabs label="Account forms" class="justify-content-center" :active="$this->tab">
+        <Tab name="sign-in" label="Sign In" href="/examples/account?tab=sign-in" atom:navigate>
+            <AuthenticationPreview example="sign-in" heading="Sign in" />
+        </Tab>
+        <Tab name="sign-up" label="Sign Up" href="/examples/account?tab=sign-up" atom:navigate>
+            <AuthenticationPreview example="sign-up" heading="Create an account" />
+        </Tab>
+        <Tab name="password-reset" label="Password Reset" href="/examples/account?tab=password-reset" atom:navigate>
+            <AuthenticationPreview example="password-reset" heading="Reset your password" />
+        </Tab>
+    </Tabs>
+</div>

@@ -18,12 +18,20 @@ final class Spinner implements ComponentInterface
 
     public function render(): string
     {
-        $label = Html::tag("span", ["class" => "atom-visually-hidden"], Html::escape($this->label));
+        $label = Html::tag("span", ["class" => "visually-hidden"], Html::escape($this->label));
 
         return Html::tag("span", Html::mergeAttributes([
-            "class" => Html::classes("atom-spinner", $this->class),
-            "data-variant" => $this->variant,
-            "data-size" => $this->size,
+            "class" => Html::classes("spinner-border atom-spinner-motion", match ($this->variant) {
+                "success" => "text-success",
+                "warning" => "text-warning",
+                "danger" => "text-danger",
+                "neutral" => "text-secondary",
+                default => "text-primary",
+            }, match ($this->size) {
+                "sm" => "spinner-border-sm",
+                "lg" => "atom-spinner-lg",
+                default => "atom-spinner-md",
+            }, $this->class),
             "role" => "status",
         ], $this->attributes->all()), $label);
     }

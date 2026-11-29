@@ -10,5 +10,5 @@ use Showcase\Pages\AppPage;
 #[PageRoute("/components/navigation", name: "showcase.components.navigation")]
 final class NavigationPage extends AppPage
 {
-    public string $title = "Navigation - Atom Showcase";
+    public string $title = "Navigation - Atom Components";
 }

@@ -1,0 +1,16 @@
+{
+    "name": "atom-fm/client",
+    "type": "library",
+    "description": "Standalone Atom browser runtime for server-rendered HTML",
+    "license": "MIT",
+    "autoload": {
+        "psr-4": {
+            "Atom\\Client\\": "src/"
+        }
+    },
+    "extra": {
+        "branch-alias": {
+            "dev-master": "0.1.x-dev"
+        }
+    }
+}

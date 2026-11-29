@@ -21,6 +21,8 @@ final class ListItem implements ComponentInterface
     public string $description = "";
     public string $href = "";
     public string $class = "";
+    public bool $active = false;
+    public bool $disabled = false;
 
     public function __construct(
         private ?Paths $paths = null,
@@ -31,14 +33,19 @@ final class ListItem implements ComponentInterface
 
     public function render(): string
     {
-        $content = $this->iconHtml() . Html::tag("div", ["class" => "atom-list-item__main"], $this->main());
+        $content = $this->iconHtml() . Html::tag("div", ["class" => "flex-grow-1"], $this->main());
 
         if ($this->actions !== null) {
-            $content .= Html::tag("div", ["class" => "atom-list-item__actions"], $this->actions->render());
+            $content .= Html::tag("div", ["class" => "d-flex flex-wrap flex-shrink-0 align-items-center gap-2"], $this->actions->render());
         }
 
         return Html::tag("li", Html::mergeAttributes([
-            "class" => Html::classes("atom-list-item", $this->class),
+            "class" => Html::classes("list-group-item d-flex align-items-center gap-3", [
+                "active" => $this->active,
+                "disabled" => $this->disabled,
+            ], $this->class),
+            "aria-current" => $this->active ? "true" : null,
+            "aria-disabled" => $this->disabled ? "true" : null,
         ], $this->attributes->all()), $content);
     }
 
@@ -48,19 +55,19 @@ final class ListItem implements ComponentInterface
 
         if ($this->title !== "") {
             $title = Html::escape($this->title);
-            if ($this->href !== "") {
-                $title = Html::tag("a", ["href" => $this->href, "class" => "atom-list-item__link"], $title);
+            if ($this->href !== "" && !$this->disabled) {
+                $title = Html::tag("a", ["href" => $this->href, "class" => $this->active ? "text-reset" : "link-primary"], $title);
             }
 
-            $content .= Html::tag("div", ["class" => "atom-list-item__title"], $title);
+            $content .= Html::tag("div", ["class" => "fw-semibold"], $title);
         }
 
         if ($this->description !== "") {
-            $content .= Html::tag("div", ["class" => "atom-list-item__description"], Html::escape($this->description));
+            $content .= Html::tag("div", ["class" => "text-secondary"], Html::escape($this->description));
         }
 
         if ($this->content !== null) {
-            $content .= Html::tag("div", ["class" => "atom-list-item__content"], $this->content->render());
+            $content .= Html::tag("div", ["class" => "text-secondary"], $this->content->render());
         }
 
         return $content;
@@ -69,13 +76,13 @@ final class ListItem implements ComponentInterface
     private function iconHtml(): string
     {
         if ($this->icon instanceof Fragment) {
-            return Html::tag("div", ["class" => "atom-list-item__icon"], $this->icon->render());
+            return Html::tag("div", ["class" => "flex-shrink-0"], $this->icon->render());
         }
 
         if ($this->icon === null || $this->icon === "") {
             return "";
         }
 
-        return Html::tag("div", ["class" => "atom-list-item__icon"], Icon::from($this->icon, $this->paths, $this->icons)->render());
+        return Html::tag("div", ["class" => "flex-shrink-0"], Icon::from($this->icon, $this->paths, $this->icons)->render());
     }
 }

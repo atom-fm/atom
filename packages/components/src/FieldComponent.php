@@ -4,12 +4,15 @@ declare(strict_types=1);
 
 namespace Atom\Components;
 
-use Atom\Page\Page;
 use Atom\View\Component\AttributeBag;
+use Atom\View\Component\FromContext;
 
 trait FieldComponent
 {
-    public Page $page;
+    use FieldControlAttributes;
+
+    #[FromContext("page")]
+    public ?object $page = null;
     public string $name;
     public ?string $id = null;
     public ?string $value = null;
@@ -17,18 +20,13 @@ trait FieldComponent
     public string $invalidClass = "is-invalid";
     public AttributeBag $attributes;
 
-    private function fieldId(): string
-    {
-        return $this->id ?? str_replace([".", "[", "]"], "-", $this->name);
-    }
-
     private function fieldValue(): string
     {
         if ($this->value !== null) {
             return $this->value;
         }
 
-        if (!property_exists($this->page, $this->name)) {
+        if ($this->page === null || !property_exists($this->page, $this->name)) {
             return "";
         }
 
@@ -47,9 +45,9 @@ trait FieldComponent
         return $classes;
     }
 
-    private function hasError(): bool
+    protected function hasError(): bool
     {
-        return $this->page->errors()->has($this->name);
+        return FieldErrors::from($this->page)?->has($this->name) ?? false;
     }
 
     /**

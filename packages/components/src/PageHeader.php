@@ -20,14 +20,14 @@ final class PageHeader implements ComponentInterface
 
     public function render(): string
     {
-        $main = Html::tag("div", ["class" => "atom-page-header__main"], $this->mainContent());
+        $main = Html::tag("div", ["class" => "col"], $this->mainContent());
         $actions = $this->actions === null
             ? ""
-            : Html::tag("div", ["class" => "atom-page-header__actions"], $this->actions->render());
+            : Html::tag("div", ["class" => "col-auto ms-auto atom-page-header__actions"], $this->actions->render());
 
         return Html::tag("header", Html::mergeAttributes([
-            "class" => Html::classes("atom-page-header", $this->class),
-        ], $this->attributes->all()), $main . $actions);
+            "class" => Html::classes("page-header m-0", $this->class),
+        ], $this->attributes->all()), Html::tag("div", ["class" => "row g-2 align-items-center"], $main . $actions));
     }
 
     private function mainContent(): string
@@ -35,11 +35,11 @@ final class PageHeader implements ComponentInterface
         $content = "";
 
         if ($this->title !== "") {
-            $content .= Html::tag("h1", ["class" => "atom-page-header__title"], Html::escape($this->title));
+            $content .= Html::tag("h1", ["class" => "page-title"], Html::escape($this->title));
         }
 
         if ($this->description !== "") {
-            $content .= Html::tag("p", ["class" => "atom-page-header__description"], Html::escape($this->description));
+            $content .= Html::tag("p", ["class" => "text-secondary mt-1 mb-0"], Html::escape($this->description));
         }
 
         return $content . ($this->content?->render() ?? "");

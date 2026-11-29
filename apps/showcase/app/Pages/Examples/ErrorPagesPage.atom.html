@@ -1,0 +1,15 @@
+<ShowcasePageHeader title="Error Pages" description="Preview how missing pages, server errors, and scheduled maintenance can be presented." />
+
+<div class="showcase-preview-tabs container-tight flex-grow-1 d-grid align-content-center">
+    <Tabs label="Error previews" class="justify-content-center" :active="$this->tab">
+        <Tab name="not-found" label="404" href="/examples/error-pages?tab=not-found" atom:navigate>
+            <ErrorPreview :example="$this->examples['not-found']" />
+        </Tab>
+        <Tab name="server-error" label="500" href="/examples/error-pages?tab=server-error" atom:navigate>
+            <ErrorPreview :example="$this->examples['server-error']" />
+        </Tab>
+        <Tab name="maintenance" label="Maintenance" href="/examples/error-pages?tab=maintenance" atom:navigate>
+            <ErrorPreview :example="$this->examples['maintenance']" />
+        </Tab>
+    </Tabs>
+</div>

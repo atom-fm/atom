@@ -30,24 +30,24 @@ final class Sidebar implements ComponentInterface
         if ($this->brand !== "") {
             $brand = Html::escape($this->brand);
             if ($this->href !== "") {
-                $brand = Html::tag("a", ["href" => $this->href, "class" => "atom-sidebar__brand-link"], $brand);
+                $brand = Html::tag("a", ["href" => $this->href, "class" => "link-primary"], $brand);
             }
 
-            $content .= Html::tag("div", ["class" => "atom-sidebar__brand"], $brand);
+            $content .= Html::tag("div", ["class" => "px-3 pt-3 pb-2 fw-bold"], $brand);
         }
 
         $content .= Html::tag(
             "nav",
-            ["class" => "atom-sidebar__nav", "aria-label" => $this->label],
+            ["class" => "nav nav-pills flex-column flex-grow-1 flex-nowrap gap-3 p-2 overflow-auto", "aria-label" => $this->label],
             $this->content?->render(["currentPath" => $this->resolvedCurrentPath()]) ?? ""
         );
 
         if ($this->footer !== null) {
-            $content .= Html::tag("footer", ["class" => "atom-sidebar__footer"], $this->footer->render());
+            $content .= Html::tag("footer", ["class" => "border-top p-2"], $this->footer->render());
         }
 
         return Html::tag("section", Html::mergeAttributes([
-            "class" => Html::classes("atom-sidebar", $this->class),
+            "class" => Html::classes("d-flex flex-column h-100", $this->class),
         ], $this->attributes->all()), $content);
     }
 

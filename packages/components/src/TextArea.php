@@ -16,9 +16,8 @@ final class TextArea implements ComponentInterface
         return Html::tag("textarea", Html::mergeAttributes([
             "id" => $this->fieldId(),
             "name" => $this->name,
-            "class" => Html::classes("atom-textarea", $this->fieldClass()),
-            "aria-invalid" => $this->hasError() ? "true" : null,
-            "aria-describedby" => $this->hasError() ? $this->fieldId() . "-error" : null,
+            "class" => Html::classes("form-control", $this->fieldClass()),
+            ...$this->validationAttributes(),
         ], $this->extraAttributes()), Html::escape($this->fieldValue()));
     }
 }

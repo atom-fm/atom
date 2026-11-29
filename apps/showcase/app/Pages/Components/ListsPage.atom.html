@@ -1,0 +1,55 @@
+<ShowcasePageHeader title="Lists" description="Browse text lists and list groups with links, avatars, metadata, and actions." />
+
+<Stack gap="md">
+    <ListExamples />
+
+    <div class="row row-cards">
+        <div class="col-12 col-lg-6">
+            <Card title="Titles and descriptions" bodyClass="p-0" class="h-100">
+                <List flush>
+                    <ListItem title="Saved reports" description="Reports you can open and share again." />
+                    <ListItem title="Draft reports" description="Reports that are still in progress." />
+                    <ListItem title="Scheduled reports" description="Reports sent automatically to your workspace." />
+                </List>
+            </Card>
+        </div>
+        <div class="col-12 col-lg-6">
+            <Card title="Links and metadata" bodyClass="p-0" class="h-100">
+                <List flush>
+                    <ListItem title="Export instructions" href="#lists" description="How to choose, configure, and export a report." icon="lucide:file-text">
+                        <ListItem.Actions><Badge appearance="soft" variant="info">Guide</Badge></ListItem.Actions>
+                    </ListItem>
+                    <ListItem title="Available views" href="#list-groups" description="Browse the report navigation examples." icon="lucide:layout-grid">
+                        <ListItem.Actions><Badge appearance="soft" variant="secondary">5 views</Badge></ListItem.Actions>
+                    </ListItem>
+                </List>
+            </Card>
+        </div>
+        <div class="col-12 col-lg-6">
+            <Card title="Avatars and actions" bodyClass="p-0" class="h-100">
+                <List flush>
+                    <ListItem title="Sam Rivera" description="Sales reporting">
+                        <ListItem.Icon><Avatar size="sm" src="/activity-avatars/001m.jpg" aria-hidden="true" /></ListItem.Icon>
+                        <ListItem.Actions><Button size="sm" href="mailto:sam.rivera@example.com" aria-label="Email Sam Rivera">Email</Button></ListItem.Actions>
+                    </ListItem>
+                    <ListItem title="Jamie Chen" description="Traffic analysis">
+                        <ListItem.Icon><Avatar size="sm" src="/activity-avatars/001f.jpg" aria-hidden="true" /></ListItem.Icon>
+                        <ListItem.Actions><Button size="sm" href="mailto:jamie.chen@example.com" aria-label="Email Jamie Chen">Email</Button></ListItem.Actions>
+                    </ListItem>
+                </List>
+            </Card>
+        </div>
+        <div class="col-12 col-lg-6">
+            <Card title="Checkboxes" bodyClass="p-0" class="h-100">
+                <List flush>
+                    <ListItem title="Sales summary" description="Revenue, orders, and conversions.">
+                        <ListItem.Actions><CheckField name="select-sales-summary" aria-label="Select Sales summary" /></ListItem.Actions>
+                    </ListItem>
+                    <ListItem title="Traffic summary" description="Visits by channel and source.">
+                        <ListItem.Actions><CheckField name="select-traffic-summary" aria-label="Select Traffic summary" /></ListItem.Actions>
+                    </ListItem>
+                </List>
+            </Card>
+        </div>
+    </div>
+</Stack>

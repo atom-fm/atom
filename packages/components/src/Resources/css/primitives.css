@@ -171,3 +171,79 @@
 @media (prefers-reduced-motion: reduce) {
     .atom-details__summary::before { transition: none; }
 }
+
+.status-dot.atom-status-dot-sm { --tblr-status-size: 0.5rem; }
+.status-dot.atom-status-dot-lg { --tblr-status-size: 0.75rem; }
+
+.tag.atom-tag-sm { --tblr-tag-height: 1.375rem; }
+.tag.atom-tag-lg { --tblr-tag-height: 2rem; }
+
+.atom-disclosure-summary:focus-visible {
+    outline: 2px solid var(--tblr-primary);
+    outline-offset: -2px;
+}
+
+.atom-pointer-tooltip {
+    position: fixed;
+    z-index: 70;
+    pointer-events: none;
+    background: var(--tblr-bg-surface);
+    color: var(--tblr-body-color);
+}
+
+.atom-tooltip {
+    display: none;
+    position: fixed;
+    inset: auto;
+    width: max-content;
+    max-width: calc(100vw - 16px);
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    overflow: visible;
+}
+
+.atom-tooltip:popover-open {
+    display: block;
+}
+
+.atom-tooltip .tooltip-arrow {
+    position: absolute;
+}
+
+.atom-tooltip[data-popper-placement="top"] .tooltip-arrow,
+.atom-tooltip[data-popper-placement="bottom"] .tooltip-arrow {
+    left: var(--atom-tooltip-arrow-offset, 50%);
+    transform: translateX(-50%);
+}
+
+.atom-tooltip[data-popper-placement="left"] .tooltip-arrow,
+.atom-tooltip[data-popper-placement="right"] .tooltip-arrow {
+    top: var(--atom-tooltip-arrow-offset, 50%);
+    transform: translateY(-50%);
+}
+
+.atom-traffic-map__plot path {
+    stroke: #64748b;
+    stroke-opacity: 0.45;
+    stroke-width: 0.7;
+}
+
+.atom-traffic-map__plot path:hover {
+    filter: brightness(0.87);
+    stroke: #206bc4;
+    stroke-opacity: 1;
+    stroke-width: 1.7;
+}
+
+.atom-traffic-map__scale {
+    height: 0.5rem;
+    background: linear-gradient(to right, #dbeafe, #206bc4);
+}
+
+.atom-traffic-map__no-data {
+    width: 0.5rem;
+    height: 0.5rem;
+    background: #94a3b8;
+}

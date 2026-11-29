@@ -19,11 +19,11 @@ final class Details implements ComponentInterface
 
     public function render(): string
     {
-        $summary = Html::tag("summary", ["class" => "atom-details__summary"], Html::escape($this->summary));
-        $content = Html::tag("div", ["class" => "atom-details__content"], $this->content?->render() ?? "");
+        $summary = Html::tag("summary", ["class" => "atom-disclosure-summary px-3 py-2 fw-semibold cursor-pointer"], Html::escape($this->summary));
+        $content = Html::tag("div", ["class" => "card-body border-top"], $this->content?->render() ?? "");
 
         return Html::tag("details", Html::mergeAttributes([
-            "class" => Html::classes("atom-details", $this->class),
+            "class" => Html::classes("card d-block", $this->class),
             "open" => $this->open,
         ], $this->attributes->all()), $summary . $content);
     }

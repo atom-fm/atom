@@ -21,10 +21,7 @@ final class Inline implements ComponentInterface
     public function render(): string
     {
         return Html::tag("div", Html::mergeAttributes([
-            "class" => Html::classes("atom-inline", $this->class),
-            "data-gap" => $this->gap,
-            "data-align" => $this->align,
-            "data-justify" => $this->justify,
+            "class" => Html::classes("d-flex flex-wrap", LayoutClasses::flow($this->gap, $this->align, $this->justify), $this->class),
         ], $this->attributes->all()), $this->content?->render() ?? "");
     }
 }

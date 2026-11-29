@@ -32,7 +32,7 @@ final class Form implements ComponentInterface
             "method" => $this->method,
             "action" => $this->action,
             "atom:submit" => $this->submit,
-            "class" => Html::classes("atom-form", $this->class),
+            "class" => Html::classes("atom-form d-grid gap-3", $this->class),
         ], $this->attributes->all()), $this->csrfField() . $this->actionField() . ($this->content?->render($this->contentVariables()) ?? ""));
     }
 

@@ -64,27 +64,62 @@ use Atom\Components\TextInput;
 use Atom\Components\Toast;
 use Atom\Components\Toolbar;
 use Atom\Components\ValidationSummary;
+use Atom\View\Component\ComponentRegistry;
 use Atom\View\Component\ComponentSet;
+use Atom\View\Render\ViewRenderer;
 
 final readonly class Components
 {
     public const DEFAULT_RESOURCE_PATH = "/atom/components/resources";
-    public const STYLES_VERSION = "12";
-    public const SCRIPTS_VERSION = "2";
+    public const STYLES_VERSION = "43";
+    public const SCRIPTS_VERSION = "18";
+
+    public static function renderer(): ViewRenderer
+    {
+        return new ViewRenderer(components: (new ComponentRegistry())->import(self::definitions())->seal());
+    }
 
     public static function definitions(): ComponentSet
     {
         return ComponentSet::from([
+            "Accordion" => Accordion::class,
+            "AccordionItem" => AccordionItem::class,
             "Alert" => Alert::class,
             "AppShell" => AppShell::class,
             "Avatar" => Avatar::class,
+            "AvatarList" => AvatarList::class,
             "Badge" => Badge::class,
             "Breadcrumb" => Breadcrumb::class,
             "Breadcrumbs" => Breadcrumbs::class,
             "Button" => Button::class,
             "ButtonGroup" => ButtonGroup::class,
             "Card" => Card::class,
+            "ChartLegend" => ChartLegend::class,
             "CheckField" => CheckField::class,
+            "Blockquote" => Blockquote::class,
+            "Carousel" => Carousel::class,
+            "CodeBlock" => CodeBlock::class,
+            "CopyButton" => CopyButton::class,
+            "ConfettiTrigger" => ConfettiTrigger::class,
+            "DataGrid" => DataGrid::class,
+            "DataGridItem" => DataGridItem::class,
+            "HoverGallery" => HoverGallery::class,
+            "ImageLabel" => ImageLabel::class,
+            "Legend" => Legend::class,
+            "MockupBrowser" => MockupBrowser::class,
+            "Prose" => Prose::class,
+            "NavOverflow" => NavOverflow::class,
+            "Tracking" => Tracking::class,
+            "ScrollSpy" => ScrollSpy::class,
+            "NumberInput" => NumberInput::class,
+            "TextShimmer" => TextShimmer::class,
+            "PasswordStrength" => PasswordStrength::class,
+            "Signal" => Signal::class,
+            "SwitchIcon" => SwitchIcon::class,
+            "Shape" => Shape::class,
+            "BackgroundPattern" => BackgroundPattern::class,
+            "Collapse" => Collapse::class,
+            "CollapseTrigger" => CollapseTrigger::class,
             "Column" => Column::class,
             "ComponentsStyles" => ComponentsStyles::class,
             "ComponentsScripts" => ComponentsScripts::class,
@@ -93,10 +128,12 @@ final readonly class Components
             "Details" => Details::class,
             "Divider" => Divider::class,
             "Drawer" => Drawer::class,
+            "Dropdown" => Dropdown::class,
             "EmptyState" => EmptyState::class,
             "Field" => Field::class,
             "FieldError" => FieldError::class,
             "FileField" => FileField::class,
+            "Flag" => Flag::class,
             "Form" => Form::class,
             "FormView" => FormView::class,
             "FormActions" => FormActions::class,
@@ -109,22 +146,34 @@ final readonly class Components
             "Kbd" => Kbd::class,
             "List" => ListComponent::class,
             "ListItem" => ListItem::class,
+            "MiniBarChart" => MiniBarChart::class,
             "Navbar" => Navbar::class,
             "Panel" => Panel::class,
+            "Popover" => Popover::class,
             "PageHeader" => PageHeader::class,
             "Pagination" => Pagination::class,
+            "PaymentIcon" => PaymentIcon::class,
             "PasswordField" => PasswordField::class,
             "Progress" => Progress::class,
+            "RadialGauge" => RadialGauge::class,
+            "RangeSlider" => RangeSlider::class,
+            "Ribbon" => Ribbon::class,
             "RadioField" => RadioField::class,
             "SelectField" => SelectField::class,
+            "SegmentedControl" => SegmentedControl::class,
+            "SelectGroup" => SelectGroup::class,
             "Sidebar" => Sidebar::class,
             "SidebarGroup" => SidebarGroup::class,
             "SidebarItem" => SidebarItem::class,
             "SnackBar" => SnackBar::class,
             "Skeleton" => Skeleton::class,
             "Spinner" => Spinner::class,
+            "Sparkline" => Sparkline::class,
             "SplitView" => SplitView::class,
             "Stack" => Stack::class,
+            "StackedBarChart" => StackedBarChart::class,
+            "StarRating" => StarRating::class,
+            "Steps" => Steps::class,
             "Stats" => Stats::class,
             "StatusDot" => StatusDot::class,
             "SwitchField" => SwitchField::class,
@@ -136,9 +185,13 @@ final readonly class Components
             "TextAreaField" => TextAreaField::class,
             "TextField" => TextField::class,
             "TextInput" => TextInput::class,
+            "Timeline" => Timeline::class,
+            "TimelineItem" => TimelineItem::class,
             "Toast" => Toast::class,
             "Toolbar" => Toolbar::class,
+            "Tooltip" => Tooltip::class,
             "ValidationSummary" => ValidationSummary::class,
+            "WorldTrafficMap" => WorldTrafficMap::class,
         ]);
     }
 

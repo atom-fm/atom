@@ -1,0 +1,288 @@
+<ShowcasePageHeader title="Dashboard" description="An overview of sales, growth, and user activity using sample data." />
+
+<div class="row row-deck row-cards">
+    <div class="col-12 col-xl-6">
+        <Card class="card-gradient" body-class="d-flex flex-column gap-3" data-metric="welcome">
+            <div>
+                <h2 class="mb-2">Welcome back</h2>
+                <p class="text-secondary mb-0">You have 5 new messages and 2 new notifications.</p>
+            </div>
+            <div class="mt-auto">
+                <div class="row g-3">
+                    <div class="col-12 col-sm-6">
+                        <div class="subheader">Today's sales</div>
+                        <div class="h3 mb-2">6,782 <span class="text-success-emphasis small">+7%</span></div>
+                        <Progress size="sm" variant="success" value="75" aria-label="Sales target" />
+                    </div>
+                    <div class="col-12 col-sm-6">
+                        <div class="subheader">Growth rate</div>
+                        <div class="h3 mb-2">78.4% <span class="text-danger-emphasis small">−1%</span></div>
+                        <Progress size="sm" variant="danger" value="78.4" aria-label="Growth rate" />
+                    </div>
+                </div>
+            </div>
+        </Card>
+    </div>
+    <div class="col-12 col-sm-6 col-xl-3">
+        <Stats label="Total users" value="75,782" trend="+2%" description="24,635 more users than last month" details-flush data-metric="total-users">
+            <Stats.Details>
+                <Sparkline flush :values="$this->visitors" :comparison="$this->previousVisitors" label="Visitors rose overall and ended above the same point last month. The dashed line shows last month." />
+            </Stats.Details>
+        </Stats>
+    </div>
+    <div class="col-12 col-sm-6 col-xl-3">
+        <Stats label="Active users" value="25,782" trend="−1%" trend-variant="danger" details-center data-metric="active-users">
+            <Stats.Details>
+                <RadialGauge label="Active user rate" value="58" />
+            </Stats.Details>
+        </Stats>
+    </div>
+    @foreach($this->dashboardMetrics() as $metric)
+        <div class="col-12 col-sm-6 col-xl-3">
+            <Stats :label="$metric['label']" :value="$metric['value']" :trend="$metric['trend']" :trend-variant="$metric['trendVariant']" :details-flush="$metric['id'] === 'revenue'" :data-metric="$metric['id']">
+                <Stats.Actions>
+                    <Dropdown :id="'metric-range-' . $metric['id']" appearance="plain" size="sm" :text="'Last ' . $metric['days'] . ' days'" :aria-label="$metric['label'] . ' date range, last ' . $metric['days'] . ' days'">
+                        @foreach($this->metricRangeOptions as $days)
+                            <button type="button" :class="$metric['days'] === $days ? 'dropdown-item active' : 'dropdown-item'" :aria-current="$metric['days'] === $days ? 'true' : null" atom:action="setMetricRange('{{ $metric['id'] }}', {{ $days }})">Last {{ $days }} days</button>
+                        @endforeach
+                    </Dropdown>
+                </Stats.Actions>
+                <Stats.Details>
+                    @if($metric['id'] === 'sales')
+                        <Progress label="Conversion rate" :value="$metric['values'][0]" size="sm" />
+                    @elseif($metric['id'] === 'active-subscriptions')
+                        <MiniBarChart :values="$metric['values']" :label="'Active subscriptions over the last ' . $metric['days'] . ' days'" />
+                    @else
+                        <Sparkline :flush="$metric['id'] === 'revenue'" :values="$metric['values']" :comparison="$metric['comparison']" :label="$metric['label'] . ' over the last ' . $metric['days'] . ' days'" />
+                    @endif
+                </Stats.Details>
+            </Stats>
+        </div>
+    @endforeach
+    <div class="col-12 col-sm-6 col-xl-3">
+        <Stats compact label="Sales" value="132" description="12 waiting payments" data-metric="sales-count">
+            <Stats.Icon>
+                <span class="avatar avatar-square bg-primary text-primary-fg" aria-hidden="true"><Icon icon="lucide:dollar-sign" /></span>
+            </Stats.Icon>
+        </Stats>
+    </div>
+    <div class="col-12 col-sm-6 col-xl-3">
+        <Stats compact label="Orders" value="78" description="32 shipped" data-metric="orders">
+            <Stats.Icon>
+                <span class="avatar avatar-square bg-success text-success-fg" aria-hidden="true"><Icon icon="lucide:shopping-cart" /></span>
+            </Stats.Icon>
+        </Stats>
+    </div>
+    <div class="col-12 col-sm-6 col-xl-3">
+        <Stats compact label="Shares" value="623" description="16 today" data-metric="shares">
+            <Stats.Icon>
+                <span class="avatar avatar-square bg-dark text-dark-fg" aria-hidden="true"><Icon icon="lucide:share-2" /></span>
+            </Stats.Icon>
+        </Stats>
+    </div>
+    <div class="col-12 col-sm-6 col-xl-3">
+        <Stats compact label="Likes" value="132" description="21 today" data-metric="likes">
+            <Stats.Icon>
+                <span class="avatar avatar-square bg-blue text-blue-fg" aria-hidden="true"><Icon icon="lucide:thumbs-up" /></span>
+            </Stats.Icon>
+        </Stats>
+    </div>
+    <div class="col-12 col-xl-6">
+        <Card body-class="d-flex flex-column" data-metric="traffic-summary">
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+                <h2 class="card-title mb-0">Traffic summary</h2>
+                <ChartLegend :series="$this->traffic" :hidden="$this->hiddenTraffic" action="toggleTraffic({series})" label="Traffic sources" />
+            </div>
+            <StackedBarChart :series="$this->traffic" :hidden="$this->hiddenTraffic" :x-labels="$this->trafficDateLabels()" max="100" show-axes show-grid tooltip-data class="mt-auto" label="Daily traffic by source from 20 June to 26 July, on a scale of 0 to 100." />
+            <div class="atom-pointer-tooltip dashboard-traffic-tooltip rounded border shadow-sm px-2 py-1 small" hidden aria-hidden="true">
+                <div class="fw-semibold mb-1" data-traffic-date></div>
+                <div class="d-grid gap-1" data-traffic-series></div>
+            </div>
+        </Card>
+    </div>
+    <div class="col-12 col-xl-6">
+        <Card body-class="d-flex flex-column" data-metric="locations">
+            <h2 class="card-title mb-3">Locations</h2>
+            <div class="mt-auto">
+                <WorldTrafficMap :values="$this->locationVisits" max="1000" label="World map of sample traffic" legend-label="Sample visits" />
+            </div>
+        </Card>
+    </div>
+    <div class="col-12 col-xl-6">
+        <Stack gap="md" class="w-100">
+            <Card data-metric="storage-usage">
+                <Stack gap="sm">
+                    <h2 class="card-title mb-0">Storage usage</h2>
+                    <p class="mb-0"><strong>{{ number_format($this->storageUsed()) }} MB</strong> used of {{ $this->storageCapacity / 1000 }} GB</p>
+                    <Progress :segments="$this->storage" :max="$this->storageCapacity" size="sm" aria-label="Storage used in megabytes" aria-describedby="dashboard-storage-legend" />
+                    <ChartLegend id="dashboard-storage-legend" :series="$this->storageLegend()" label="Storage breakdown" />
+                </Stack>
+            </Card>
+            <Card class="overflow-hidden" body-class="p-0 d-flex flex-column" data-metric="activity">
+                <div class="overflow-auto flex-grow-1" style="max-height: 28rem;" tabindex="0" role="region" aria-label="Recent activity">
+                    <List :items="$this->activity" as="event" divided="true" class="list-group-flush px-3">
+                        <ListItem class="px-0 py-3">
+                            <ListItem.Icon>
+                                <Avatar :name="$event['person']" :src="$event['photo'] ?? ''" aria-hidden="true" />
+                            </ListItem.Icon>
+                            <div class="text-body"><strong>{{ $event['person'] }}</strong> {{ $event['action'] }} <strong>{{ $event['subject'] }}</strong></div>
+                            <div>{{ $event['time'] }}</div>
+                            <ListItem.Actions>
+                                @if($event['unread'])
+                                    <StatusDot variant="primary" label="Unread" />
+                                @endif
+                            </ListItem.Actions>
+                        </ListItem>
+                    </List>
+                </div>
+            </Card>
+        </Stack>
+    </div>
+    <div class="col-12 col-xl-6">
+        <Card class="overflow-hidden" body-class="p-0 atom-panel-flush" data-metric="development-activity">
+            <h2 class="card-title px-3 pt-3 mb-2">Development activity</h2>
+            <div class="dashboard-development-chart">
+                <div class="dashboard-development-plot">
+                    <div class="dashboard-development-summary d-flex align-items-center gap-2 px-3">
+                        <div class="flex-shrink-0">
+                            <RadialGauge value="35" label="Daily goal reached" width="72" />
+                        </div>
+                        <div>
+                            <div class="fw-semibold">Today's earnings: $4,262.40</div>
+                            <div class="text-secondary"><span class="text-success-emphasis">+5%</span> from yesterday</div>
+                        </div>
+                    </div>
+                    <Sparkline area flush height="80" :values="$this->purchases" label="Sample purchases trend upward, ending at their highest point." />
+                </div>
+            </div>
+            <Table :items="$this->commits" as="commit" aria-label="Recent commits">
+                <Column label="User"><Avatar :name="$commit['author']" :src="$this->personPhoto($commit['author'])" size="sm" /></Column>
+                <Column label="Commit" field="description" />
+                <Column label="Date" field="date" class="text-nowrap text-secondary" />
+            </Table>
+        </Card>
+    </div>
+    <div class="col-12 col-xl-6">
+        <Card title="Most visited pages" class="overflow-hidden" body-class="p-0 d-flex atom-panel-flush" data-metric="most-visited-pages">
+            <Table :items="$this->visitedPages" as="visit" class="h-100" aria-label="Most visited pages">
+                <Column label="Page" field="path" />
+                <Column label="Visitors" field="visitors" align="end" />
+                <Column label="Unique" field="unique" align="end" />
+                <Column label="Bounce rate" align="end">
+                    <div class="d-inline-flex align-items-center gap-2 text-nowrap">
+                        <span>{{ $visit['bounce'] }}</span>
+                        <span style="width: 4rem;">
+                            <Sparkline :values="$visit['trend']" :label="'Bounce rate trend for ' . $visit['path']" />
+                        </span>
+                    </div>
+                </Column>
+            </Table>
+        </Card>
+    </div>
+    <div class="col-12 col-xl-6">
+        <Card title="Social traffic" class="overflow-hidden" body-class="p-0 d-flex atom-panel-flush" data-metric="social-traffic">
+            <Table :items="$this->socialTraffic" as="source" class="h-100" aria-label="Social traffic by network">
+                <Column label="Network" field="network" />
+                <Column label="Visitors" align="end">
+                    {{ number_format($source['visitors']) }}
+                </Column>
+                <Column label="Visitors out of 5,000" class="w-50">
+                    <Progress :value="$source['visitors']" max="5000" size="sm" :aria-label="$source['network'] . ' visitors'" />
+                </Column>
+            </Table>
+        </Card>
+    </div>
+    <div class="col-12">
+        <Card title="Tasks" class="overflow-hidden" body-class="p-0" data-metric="tasks">
+            <List :items="$this->tasks" as="task" divided="true" class="list-group-flush dashboard-task-list" aria-label="Tasks">
+                <ListItem :id="'dashboard-task-' . $task['id']" :class="$this->taskIsComplete($task['id']) ? 'dashboard-selection-start bg-primary-subtle' : 'dashboard-selection-start'">
+                    <ListItem.Icon>
+                        <div class="dashboard-inline-check">
+                            <CheckField :name="'task-' . $task['id']" :checked="$this->taskIsComplete($task['id'])" :aria-label="$task['title']" atom:change="setTaskCompleted({{ $task['id'] }}, {{ $this->taskIsComplete($task['id']) ? 'false' : 'true' }})" class="m-0" />
+                        </div>
+                    </ListItem.Icon>
+                    <div class="d-flex flex-column flex-lg-row align-items-lg-center justify-content-between gap-2">
+                        <span class="text-body">{{ $task['title'] }}</span>
+                        <div class="dashboard-task-meta d-flex d-lg-grid flex-wrap align-items-center gap-2 gap-lg-3 small">
+                            <span class="text-nowrap"><Icon icon="lucide:calendar" aria-hidden="true" /> <span class="visually-hidden">Due </span>{{ $task['due'] }}</span>
+                            <span class="text-nowrap"><Icon icon="lucide:check" aria-hidden="true" /> {{ $task['progress'] }}<span class="visually-hidden"> checks</span></span>
+                            <span class="text-nowrap"><Icon icon="lucide:message-square" aria-hidden="true" /> {{ $task['comments'] }}<span class="visually-hidden"> comments</span></span>
+                        </div>
+                    </div>
+                    <ListItem.Actions>
+                        <Avatar :name="$task['assignee']" :src="$this->personPhoto($task['assignee'])" size="sm" />
+                    </ListItem.Actions>
+                </ListItem>
+            </List>
+        </Card>
+    </div>
+    <div class="col-12">
+        <Card title="Invoices" class="overflow-hidden" body-class="p-0 dashboard-invoices" data-metric="invoices">
+            <div role="status">
+                @if($this->invoiceNotice !== "")
+                    <div class="px-3 pt-3">
+                        <Alert variant="success" role="" :text="$this->invoiceNotice" />
+                    </div>
+                @endif
+            </div>
+            <Table :items="$this->invoiceRows()" as="invoice" class="text-nowrap" aria-label="Invoices">
+                <Table.Toolbar>
+                    <Toolbar appearance="plain" align="end" gap="sm" class="justify-content-between">
+                        <div>
+                            <SelectField aria-label="Rows per page" name="requestedInvoicePageSize" :value="(string) $this->invoicePageSize" :options="$this->invoicePageSizes()" atom:change="resizeInvoicePage()" class="form-select-sm" />
+                        </div>
+                        <Form id="invoice-search" submit="searchInvoices">
+                            <div class="input-icon">
+                                <span class="input-icon-addon" aria-hidden="true"><Icon icon="lucide:search" /></span>
+                                <TextInput aria-label="Search invoices" name="invoiceQuery" type="search" placeholder="Search…" atom:input="searchInvoices()" class="form-control-sm" />
+                            </div>
+                        </Form>
+                    </Toolbar>
+                </Table.Toolbar>
+                <Column label="" class="w-1 dashboard-selection-start">
+                    <div class="dashboard-inline-check">
+                        <CheckField :name="'invoice-' . $invoice['number']" :aria-label="'Select invoice ' . $invoice['number']" class="m-0" />
+                    </div>
+                </Column>
+                <Column label="No." field="number" class="text-secondary" />
+                <Column label="Subject" field="subject" />
+                <Column label="Client" field="client" />
+                <Column label="VAT no." field="vat" />
+                <Column label="Created" field="date" />
+                <Column label="Status">
+                    <Badge appearance="soft" :variant="$invoice['variant']">{{ $invoice['status'] }}</Badge>
+                </Column>
+                <Column label="Price" field="price" align="end" />
+                <Column label="Actions">
+                    <Column.Actions>
+                        <Dropdown :id="'invoice-actions-' . $invoice['number']" size="sm" :aria-label="'Actions for invoice ' . $invoice['number']">
+                            <button type="button" class="dropdown-item" atom:action="viewInvoice('{{ $invoice['number'] }}')" :aria-label="'View invoice ' . $invoice['number']">View</button>
+                            @if(in_array($invoice['status'], ['Pending', 'Overdue'], true))
+                                <button type="button" class="dropdown-item" atom:action="markInvoicePaid('{{ $invoice['number'] }}')" :aria-label="'Mark invoice ' . $invoice['number'] . ' paid'">Mark paid</button>
+                            @endif
+                        </Dropdown>
+                    </Column.Actions>
+                </Column>
+                <Table.Empty>
+                    <EmptyState title="No matching invoices" description="Try a different search or clear the filter." />
+                </Table.Empty>
+                <Table.Summary>
+                    Showing {{ $from }}–{{ $to }} of {{ $total }} {{ $total === 1 ? "invoice" : "invoices" }}.
+                </Table.Summary>
+                <Table.Pagination>
+                    @if($total > $pageSize)
+                        <Pagination action="setInvoicePage({page})" label="Invoice pages" />
+                    @endif
+                </Table.Pagination>
+            </Table>
+            <Dialog :show="$this->selectedInvoice !== ''" :title="'Invoice ' . $this->selectedInvoice" closable closeAction="closeInvoice()">
+                <dl class="mb-0">
+                    @foreach($this->invoiceDetails() as $label => $value)
+                        <dt>{{ $label }}</dt>
+                        <dd>{{ $value }}</dd>
+                    @endforeach
+                </dl>
+            </Dialog>
+        </Card>
+    </div>
+</div>

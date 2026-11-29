@@ -63,9 +63,14 @@ final class FormView extends StructuralComponent
             if ($source === false) {
                 throw new ViewRenderException("Cannot read form template '{$path}'.");
             }
+            $parse = fn(): TemplateNode => (new ViewParser())->parse($source);
+            if (!class_exists(Profile::class)) {
+                return $parse();
+            }
+
             return Profile::measure(
                 "view.parse",
-                fn(): TemplateNode => (new ViewParser())->parse($source),
+                $parse,
                 ["form" => $reflection->getName(), "template" => $path]
             );
         });

@@ -20,12 +20,12 @@ final class SidebarGroup implements ComponentInterface
     {
         $content = $this->label === ""
             ? ""
-            : Html::tag("div", ["class" => "atom-sidebar-group__label"], Html::escape($this->label));
+            : Html::tag("div", ["class" => "px-2 text-secondary text-uppercase small fw-semibold"], Html::escape($this->label));
 
-        $content .= Html::tag("div", ["class" => "atom-sidebar-group__items"], $this->content?->render() ?? "");
+        $content .= Html::tag("div", ["class" => "atom-sidebar-group__items d-grid gap-1"], $this->content?->render() ?? "");
 
         return Html::tag("section", Html::mergeAttributes([
-            "class" => Html::classes("atom-sidebar-group", $this->class),
+            "class" => Html::classes("d-grid gap-1", $this->class),
         ], $this->attributes->all()), $content);
     }
 }

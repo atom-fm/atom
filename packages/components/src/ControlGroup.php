@@ -20,7 +20,7 @@ final class ControlGroup implements ComponentInterface
     public function render(): string
     {
         return Html::tag("div", Html::mergeAttributes([
-            "class" => Html::classes("atom-control-group", $this->class),
+            "class" => Html::classes("atom-control-group d-flex flex-column", $this->class),
         ], $this->attributes->all()), $this->label() . Html::tag(
             "div",
             ["class" => "atom-control-group__controls"],
@@ -31,13 +31,13 @@ final class ControlGroup implements ComponentInterface
     private function label(): string
     {
         if ($this->label !== "") {
-            return Html::tag("span", ["class" => "atom-field-label atom-control-group__label"], Html::escape($this->label));
+            return Html::tag("span", ["class" => "form-label atom-control-group__label"], Html::escape($this->label));
         }
 
         if (!$this->spacer) {
             return "";
         }
 
-        return Html::tag("span", ["class" => "atom-field-label atom-control-group__label", "aria-hidden" => "true"], "&nbsp;");
+        return Html::tag("span", ["class" => "form-label atom-control-group__label", "aria-hidden" => "true"], "&nbsp;");
     }
 }

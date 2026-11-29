@@ -1,38 +1,69 @@
-<ShowcasePageHeader title="Badges" description="Badges label short metadata such as status, category, and counts." badge="Primitive" />
+<ShowcasePageHeader title="Badges" description="Show a count, status, or short label alongside other content." badge="Primitive" />
 
 <Stack gap="md">
-    <ComponentExample title="Variants" description="Badges use the shared primitive variant vocabulary.">
-        <Inline gap="sm">
-            <Badge>Primary</Badge>
-            <Badge variant="secondary">Secondary</Badge>
-            <Badge variant="success">Success</Badge>
-            <Badge variant="info">Info</Badge>
-            <Badge variant="warning">Warning</Badge>
-            <Badge variant="danger">Danger</Badge>
-            <Badge variant="neutral">Neutral</Badge>
-        </Inline>
-    </ComponentExample>
+    <div class="row g-3">
+        <div class="col-12 col-md-6 col-xl-4">
+            <Card title="In headings" class="h-100">
+                @foreach(['h1', 'h2', 'h3', 'h4', 'h5', 'h6'] as $size)
+                    <div :class="$size">Release notes <Badge appearance="soft">New</Badge></div>
+                @endforeach
+            </Card>
+        </div>
 
-    <ComponentExample title="Appearance" description="Badges are plain by default; use appearance when they need a surface.">
-        <Inline gap="sm">
-            <Badge>Plain</Badge>
-            <Badge appearance="soft">Soft</Badge>
-            <Badge appearance="outline">Primary</Badge>
-            <Badge appearance="solid">Solid</Badge>
-            <Badge variant="success" appearance="outline">Success</Badge>
-            <Badge variant="success" appearance="soft">Success soft</Badge>
-            <Badge variant="warning" appearance="outline">Warning</Badge>
-            <Badge variant="danger" appearance="outline">Danger</Badge>
-        </Inline>
-    </ComponentExample>
+        <div class="col-12 col-md-6 col-xl-4">
+            <Card title="Sizes and icons" class="h-100">
+                <Stack gap="sm">
+                    @foreach(['xs' => 'Extra small', 'sm' => 'Small', '' => 'Default', 'lg' => 'Large', 'xl' => 'Extra large'] as $size => $label)
+                        <Inline gap="sm" align="center">
+                            <Badge :size="$size" :text="$label" appearance="soft" />
+                            <Badge :size="$size" appearance="soft" variant="success"><Icon icon="lucide:check" aria-hidden="true" /> Ready</Badge>
+                            <Badge :size="$size" appearance="soft">Next <Icon icon="lucide:arrow-right" aria-hidden="true" /></Badge>
+                            <Badge :size="$size" appearance="soft" variant="warning" class="badge-icononly" role="img" aria-label="Favorite"><Icon icon="lucide:star" aria-hidden="true" /></Badge>
+                        </Inline>
+                    @endforeach
+                </Stack>
+            </Card>
+        </div>
 
-    <ComponentExample title="Sizes" description="Badges support xs, sm, default, lg, and xl sizes.">
-        <Inline gap="sm" align="center">
-            <Badge size="xs">Xsmall</Badge>
-            <Badge size="sm">Small</Badge>
-            <Badge>Default</Badge>
-            <Badge size="lg">Large</Badge>
-            <Badge size="xl">Xlarge</Badge>
-        </Inline>
-    </ComponentExample>
+        <div class="col-12 col-md-6 col-xl-4">
+            <Card title="On buttons" class="h-100">
+                <Inline gap="md">
+                    <Button>Notifications <Badge appearance="solid" variant="secondary">4</Badge></Button>
+                    <Button class="position-relative">Inbox <Badge appearance="solid" variant="danger" class="badge-notification badge-pill">9+<span class="visually-hidden"> unread messages</span></Badge></Button>
+                    <Button class="position-relative">Profile <Badge appearance="solid" variant="danger" class="badge-notification badge-dot" aria-hidden="true" /><span class="visually-hidden"> has updates</span></Button>
+                    <Button class="position-relative">Settings <Badge appearance="solid" variant="danger" class="badge-notification badge-dot badge-blink" aria-hidden="true" /><span class="visually-hidden"> has new activity</span></Button>
+                </Inline>
+            </Card>
+        </div>
+
+        <div class="col-12 col-md-6 col-xl-4">
+            <Card title="In a dropdown" class="h-100">
+                <Dropdown id="badge-report-menu" text="Report status">
+                    <a class="dropdown-item" href="#badge-variants">Published <Badge class="ms-auto" variant="success" appearance="soft">6</Badge></a>
+                    <a class="dropdown-item" href="#badge-variants">Drafts <Badge class="ms-auto" variant="secondary" appearance="soft">2</Badge></a>
+                </Dropdown>
+            </Card>
+        </div>
+    </div>
+
+    <section id="badge-variants" aria-label="Badge variants">
+        <Stack gap="md">
+            @foreach(['solid' => 'Basic', 'soft' => 'Light', 'outline' => 'Outline', '' => 'Plain'] as $appearance => $label)
+                <Card :title="$label">
+                    <Inline gap="sm">
+                        @foreach(['primary', 'secondary', 'success', 'info', 'warning', 'danger', 'neutral'] as $variant)
+                            <Badge :variant="$variant" :appearance="$appearance" :text="ucfirst($variant)" />
+                        @endforeach
+                    </Inline>
+                </Card>
+            @endforeach
+            <Card title="With icons">
+                <Inline gap="sm">
+                    <Badge variant="success" appearance="solid"><Icon icon="lucide:circle-check" aria-hidden="true" /> Published</Badge>
+                    <Badge variant="warning" appearance="solid"><Icon icon="lucide:clock" aria-hidden="true" /> Pending</Badge>
+                    <Badge variant="danger" appearance="solid"><Icon icon="lucide:circle-x" aria-hidden="true" /> Failed</Badge>
+                </Inline>
+            </Card>
+        </Stack>
+    </section>
 </Stack>

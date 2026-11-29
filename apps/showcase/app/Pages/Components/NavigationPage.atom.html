@@ -1,11 +1,28 @@
 <ShowcasePageHeader title="Navigation" description="Navigation components help users understand location, switch views, and move through pages." badge="Primitive" />
 
 <Stack gap="md">
-    <ComponentExample title="Breadcrumbs" description="Breadcrumbs collect plain Breadcrumb child tags.">
-        <Breadcrumbs>
-            <Breadcrumb href="/components/navigation?section=showcase" atom:navigate atom:preserve-scroll>Showcase</Breadcrumb>
-            <Breadcrumb href="/components/navigation?section=components" atom:navigate atom:preserve-scroll>Components</Breadcrumb>
-            <Breadcrumb class="showcase-breadcrumb-current" aria-current="page">Navigation</Breadcrumb>
-        </Breadcrumbs>
-    </ComponentExample>
+    <Card title="Navigation bars" id="navbars">
+        <Stack gap="md">
+            <Navbar label="Workspace navigation" class="border rounded">
+                <Navbar.Brand><Icon icon="lucide:chart-bar" aria-hidden="true" /> Reports</Navbar.Brand>
+                <a href="#navbars" class="nav-link active" aria-current="page">Overview</a>
+                <a href="#navigation-breadcrumbs" class="nav-link">Breadcrumbs</a>
+                <Navbar.Actions><Button href="#navigation-breadcrumbs" size="sm" appearance="outline">Browse sections</Button></Navbar.Actions>
+            </Navbar>
+            <Navbar label="Colored workspace navigation" class="bg-primary text-primary-fg rounded" data-bs-theme="dark">
+                <Navbar.Brand><Icon icon="lucide:layers" aria-hidden="true" /> Workspace</Navbar.Brand>
+                <a href="#navbars" class="nav-link text-white">Reports</a>
+                <a href="#navigation-breadcrumbs" class="nav-link text-white">Sections</a>
+            </Navbar>
+        </Stack>
+    </Card>
+    <div id="navigation-breadcrumbs">
+        <ComponentExample title="Breadcrumbs" description="Breadcrumbs collect plain Breadcrumb child tags.">
+            <Breadcrumbs>
+                <Breadcrumb href="/components/navigation?section=showcase" atom:navigate atom:preserve-scroll>Showcase</Breadcrumb>
+                <Breadcrumb href="/components/navigation?section=components" atom:navigate atom:preserve-scroll>Components</Breadcrumb>
+                <Breadcrumb class="showcase-breadcrumb-current" aria-current="page">Navigation</Breadcrumb>
+            </Breadcrumbs>
+        </ComponentExample>
+    </div>
 </Stack>

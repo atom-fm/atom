@@ -14,6 +14,7 @@ final class Skeleton implements ComponentInterface
     public string $width = "100%";
     public string $height = "0.85rem";
     public string $shape = "text";
+    public string $animation = "glow";
     public string $class = "";
 
     public function render(): string
@@ -27,11 +28,20 @@ final class Skeleton implements ComponentInterface
             $style .= " " . $customStyle;
         }
 
-        return Html::tag("span", Html::mergeAttributes([
-            "class" => Html::classes("atom-skeleton", $this->class),
-            "data-shape" => $this->shape,
+        $placeholder = Html::tag("span", Html::mergeAttributes([
+            "class" => Html::classes("placeholder atom-skeleton-size", match ($this->shape) {
+                "text" => "rounded-pill",
+                "circle" => "rounded-circle",
+                default => "rounded",
+            }, $this->class),
             "style" => $style,
             "aria-hidden" => "true",
         ], $attributes), "");
+
+        return Html::tag("span", ["class" => Html::classes(match ($this->animation) {
+            "wave" => "placeholder-wave",
+            "none" => "",
+            default => "placeholder-glow",
+        }, "d-block")], $placeholder);
     }
 }

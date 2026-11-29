@@ -168,10 +168,14 @@
     }
 }
 
+.atom-toolbar > .form-control,
+.atom-toolbar > .form-select,
 .atom-toolbar > .atom-input,
 .atom-toolbar > .atom-select,
 .atom-toolbar > .atom-textarea,
 .atom-toolbar > .atom-field,
+.atom-toolbar__section > .form-control,
+.atom-toolbar__section > .form-select,
 .atom-toolbar__section > .atom-input,
 .atom-toolbar__section > .atom-select,
 .atom-toolbar__section > .atom-textarea,
@@ -181,11 +185,13 @@
     min-width: 0;
 }
 
-.atom-toolbar > .atom-button,
+.atom-toolbar > :is(.atom-button, .btn),
 .atom-toolbar > .atom-button-group,
+.atom-toolbar > :is(.btn-group, .btn-group-vertical),
 .atom-toolbar > .atom-control-group,
-.atom-toolbar__section > .atom-button,
+.atom-toolbar__section > :is(.atom-button, .btn),
 .atom-toolbar__section > .atom-button-group,
+.atom-toolbar__section > :is(.btn-group, .btn-group-vertical),
 .atom-toolbar__section > .atom-control-group {
     flex: 0 0 auto;
 }
@@ -225,9 +231,6 @@
     grid-template-columns: 12rem minmax(0, 1fr);
     min-height: 520px;
     overflow: hidden;
-    border: 1px solid var(--atom-color-line);
-    border-radius: var(--atom-radius);
-    background: var(--atom-color-surface);
 }
 
 .atom-app-shell:not(:has(> .atom-app-shell__sidebar)) {
@@ -280,7 +283,9 @@
 }
 
 .atom-navbar a:focus-visible,
-.atom-sidebar a:focus-visible {
+.navbar a:focus-visible,
+.atom-sidebar a:focus-visible,
+.nav-pills .nav-link:focus-visible {
     outline: 2px solid var(--atom-color-primary);
     outline-offset: 2px;
     border-radius: var(--atom-radius);

@@ -1,0 +1,23 @@
+<ShowcasePageHeader title="Stars Rating" description="Choose a rating from a row of stars." />
+
+<div class="row row-cards">
+    <div class="col-12 col-md-6">
+        <Card title="Five stars" class="h-100">
+            <StarRating name="rating" label="Report quality" change="rateReport()" />
+            <p class="text-secondary mb-0" role="status">{{ $this->rating }} of 5 stars</p>
+        </Card>
+    </div>
+    <div class="col-12 col-md-6">
+        <Card title="Three stars" class="h-100">
+            <StarRating name="export-rating" label="Export experience" max="3" value="2" />
+        </Card>
+    </div>
+    <div class="col-12 col-md-6">
+        <Card title="Sizes and colors">
+            <Stack gap="sm">
+                <StarRating name="summary-rating" label="Summary readability" size="sm" variant="success" value="3" />
+                <StarRating name="chart-rating" label="Chart readability" size="lg" variant="info" value="4" />
+            </Stack>
+        </Card>
+    </div>
+</div>

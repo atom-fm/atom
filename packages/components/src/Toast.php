@@ -12,6 +12,8 @@ use Atom\View\Html;
 
 final class Toast implements ComponentInterface
 {
+    use NotificationRendering;
+
     public ?Fragment $content = null;
     public ?Fragment $actions = null;
     public ?Page $page;
@@ -41,21 +43,16 @@ final class Toast implements ComponentInterface
             "data-position" => $this->position,
             "atom:transition" => true,
         ], Html::tag("div", Html::mergeAttributes([
-            "class" => Html::classes("atom-toast", $this->class),
-            "data-variant" => $this->variant,
+            "class" => Html::classes("atom-toast toast show w-100 d-flex flex-wrap align-items-start", match ($this->variant) {
+                "success", "info", "warning", "danger" => "bg-" . $this->variant . "-subtle text-" . $this->variant . "-emphasis",
+                default => "",
+            }, $this->class),
             "role" => $this->role,
-        ], $this->attributes->all()), $this->body()));
-    }
-
-    private function body(): string
-    {
-        $content = Html::tag("div", ["class" => "atom-toast__content"], $this->contentHtml());
-
-        if ($this->actions !== null) {
-            $content .= Html::tag("div", ["class" => "atom-toast__actions"], $this->actions->render());
-        }
-
-        return $content;
+        ], $this->attributes->all()), $this->renderBody(
+            $this->contentHtml(),
+            "toast-body flex-grow-1",
+            "atom-toast__actions d-flex flex-wrap align-items-center gap-2 p-2 ms-auto",
+        )));
     }
 
     private function contentHtml(): string
@@ -63,27 +60,18 @@ final class Toast implements ComponentInterface
         $content = "";
 
         if ($this->title !== "") {
-            $content .= Html::tag("strong", ["class" => "atom-toast__title"], Html::escape($this->title));
+            $content .= Html::tag("strong", ["class" => "d-block fw-bold"], Html::escape($this->title));
         }
 
         if ($this->description !== "") {
-            $content .= Html::tag("p", ["class" => "atom-toast__description"], Html::escape($this->description));
+            $content .= Html::tag("p", ["class" => "mb-0 text-reset"], Html::escape($this->description));
         }
 
         if ($this->content !== null || $this->text !== "") {
-            $content .= Html::tag("div", ["class" => "atom-toast__body"], $this->content());
+            $content .= Html::tag("div", [], $this->message());
         }
 
         return $content;
-    }
-
-    private function content(): string
-    {
-        if ($this->content !== null) {
-            return $this->content->renderOr(Html::escape($this->text));
-        }
-
-        return Html::escape($this->text);
     }
 
     private function bindFlash(): void
@@ -103,27 +91,9 @@ final class Toast implements ComponentInterface
         $this->variant = $page->flashVariant();
     }
 
-    private function shouldShow(): bool
-    {
-        if ($this->show !== null) {
-            return $this->show;
-        }
-
-        if ($this->hasExplicitContent()) {
-            return true;
-        }
-
-        return $this->page()?->hasFlash() === true;
-    }
-
     private function hasExplicitContent(): bool
     {
         return $this->title !== "" || $this->description !== "" || $this->text !== "" || $this->content !== null;
-    }
-
-    private function page(): ?Page
-    {
-        return isset($this->page) ? $this->page : null;
     }
 
     private function bindModel(): void

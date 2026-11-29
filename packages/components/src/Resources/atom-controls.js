@@ -1,4 +1,13 @@
 import { Component, html } from "./atom-component.js";
+import { positionPointerTooltip } from "./atom-tooltip.js";
+import { showConfetti } from "./atom-confetti.js";
+import "./atom-nav-overflow.js";
+import "./atom-scroll-spy.js";
+import "./atom-number-input.js";
+import "./atom-password-strength.js";
+import "./atom-overlays.js";
+import "./atom-textarea-counter.js";
+import "./atom-input-mask.js";
 
 let sequence = 0;
 
@@ -318,11 +327,242 @@ function togglePassword(button) {
     }
 }
 
+function collapseTargets(trigger) {
+    const ids = trigger.getAttribute("aria-controls")?.match(/\S+/g) ?? [];
+    return ids.map(id => document.getElementById(id)).filter(panel => panel?.hasAttribute("data-atom-collapse"));
+}
+
+function syncCollapseTriggers() {
+    document.querySelectorAll("[data-atom-collapse-trigger]").forEach(trigger => {
+        const panels = collapseTargets(trigger);
+        trigger.setAttribute("aria-expanded", String(panels.length > 0 && panels.every(panel => !panel.hidden)));
+    });
+}
+
+function moveCarousel(button) {
+    const carousel = button.closest("[data-atom-carousel]");
+    if (!carousel) return;
+
+    const slides = Array.from(carousel.querySelectorAll(":scope > .carousel-inner > .carousel-item"));
+    const current = slides.findIndex(slide => slide.classList.contains("active"));
+    if (current < 0) return;
+
+    const target = button.hasAttribute("data-atom-carousel-to")
+        ? Number(button.dataset.atomCarouselTo)
+        : (current + Number(button.dataset.atomCarouselStep) + slides.length) % slides.length;
+    if (!slides[target] || current === target) return;
+
+    slides[current].classList.remove("active");
+    slides[target].classList.add("active");
+    carousel.querySelectorAll(":scope > .carousel-indicators > button").forEach((indicator, index) => {
+        const active = index === target;
+        indicator.classList.toggle("active", active);
+        if (active) {
+            indicator.setAttribute("aria-current", "true");
+        } else {
+            indicator.removeAttribute("aria-current");
+        }
+    });
+}
+
+const copyTimers = new WeakMap();
+const pendingCopies = new WeakSet();
+
+async function copyToClipboard(button) {
+    if (pendingCopies.has(button)) return;
+
+    const label = button.querySelector("[data-atom-copy-label]");
+    const success = button.querySelector("[data-atom-copy-success]");
+    const error = button.querySelector("[data-atom-copy-error]");
+    const status = button.previousElementSibling;
+    if (!label || !success || !error || !status?.hasAttribute("data-atom-copy-status")) return;
+
+    pendingCopies.add(button);
+    clearTimeout(copyTimers.get(button));
+    status.textContent = "";
+
+    let copied = false;
+    try {
+        const target = document.getElementById(button.dataset.atomCopyTarget ?? "");
+        const text = button.dataset.atomCopyValue ?? (target && ("value" in target ? target.value : target.textContent));
+        if (typeof text !== "string") throw new Error("Copy source unavailable");
+        await navigator.clipboard.writeText(text);
+        copied = true;
+    } catch {
+        copied = false;
+    } finally {
+        pendingCopies.delete(button);
+    }
+
+    label.hidden = true;
+    success.hidden = !copied;
+    error.hidden = copied;
+    status.textContent = copied ? button.dataset.atomCopyCopied : error.textContent;
+    copyTimers.set(button, setTimeout(() => {
+        label.hidden = false;
+        success.hidden = true;
+        error.hidden = true;
+        status.textContent = "";
+        copyTimers.delete(button);
+    }, Number(button.dataset.atomCopyDelay)));
+}
+
 document.addEventListener("click", event => {
+    const switchIcon = event.target.closest?.("[data-atom-switch-icon]");
+    if (switchIcon && !event.defaultPrevented && !switchIcon.disabled
+        && !switchIcon.hasAttribute("atom:action") && switchIcon.getAttribute("aria-disabled") !== "true") {
+        const pressed = switchIcon.getAttribute("aria-pressed") !== "true";
+        switchIcon.setAttribute("aria-pressed", String(pressed));
+        switchIcon.classList.toggle("active", pressed);
+    }
+
+    const confettiTrigger = event.target.closest?.("[data-atom-confetti]");
+    if (confettiTrigger && !event.defaultPrevented && !confettiTrigger.disabled && confettiTrigger.getAttribute("aria-disabled") !== "true") {
+        showConfetti(confettiTrigger);
+    }
+
+    const copyButton = event.target.closest?.("[data-atom-copy]");
+    if (copyButton && !event.defaultPrevented && !copyButton.disabled && copyButton.getAttribute("aria-disabled") !== "true") {
+        void copyToClipboard(copyButton);
+    }
+
+    const alertDismiss = event.target.closest?.("[data-atom-alert-dismiss]");
+    if (alertDismiss && !event.defaultPrevented) {
+        alertDismiss.closest("[data-atom-dismissible-alert]")?.remove();
+    }
+
+    const carouselButton = event.target.closest?.("[data-atom-carousel-step], [data-atom-carousel-to]");
+    if (carouselButton && !event.defaultPrevented) {
+        moveCarousel(carouselButton);
+    }
+
+    const trigger = event.target.closest?.("[data-atom-collapse-trigger]");
+    if (trigger && !event.defaultPrevented && trigger.getAttribute("aria-disabled") !== "true") {
+        const panels = collapseTargets(trigger);
+        const expand = panels.some(panel => panel.hidden);
+        panels.forEach(panel => {
+            panel.hidden = !expand;
+            panel.classList.toggle("show", expand);
+        });
+        syncCollapseTriggers();
+    }
+
+    const dropdownItem = event.target.closest?.("button.dropdown-item, a.dropdown-item");
+    if (dropdownItem && dropdownItem.getAttribute("aria-disabled") !== "true") {
+        dropdownItem.closest(".atom-dropdown-menu:popover-open")?.hidePopover();
+    }
+
     const button = event.target.closest?.("[data-atom-password-toggle]");
     if (button && !event.defaultPrevented) {
         event.preventDefault();
         togglePassword(button);
     }
 });
+document.addEventListener("pointermove", event => {
+    const country = event.target.closest?.(".atom-traffic-map__plot [data-country]");
+    const tooltip = country?.closest(".atom-traffic-map")?.querySelector(".atom-traffic-map__tooltip");
+    if (tooltip) {
+        tooltip.querySelector("[data-country-name]").textContent = country.dataset.name;
+        tooltip.querySelector("[data-country-visits]").textContent = country.dataset.visits;
+        positionPointerTooltip(tooltip, event.clientX, event.clientY);
+    }
+});
+
+document.addEventListener("pointerout", event => {
+    const country = event.target.closest?.(".atom-traffic-map__plot [data-country]");
+    const tooltip = country?.closest(".atom-traffic-map")?.querySelector(".atom-traffic-map__tooltip");
+    if (tooltip) {
+        tooltip.hidden = true;
+    }
+});
+
+window.addEventListener("scroll", () => {
+    if (!document.querySelector(".atom-traffic-map__plot [data-country]:hover")) {
+        document.querySelectorAll(".atom-traffic-map__tooltip:not([hidden])").forEach(tooltip => { tooltip.hidden = true; });
+    }
+}, true);
+
+let openTooltip = null;
+let tooltipTimer = null;
+
+function closeTooltip() {
+    clearTimeout(tooltipTimer);
+    if (openTooltip?.matches(":popover-open")) {
+        openTooltip.hidePopover();
+    }
+    openTooltip = null;
+}
+
+function showTooltip(owner) {
+    const tooltip = owner.querySelector(":scope > .atom-tooltip");
+    if (!tooltip || typeof tooltip.showPopover !== "function") {
+        return;
+    }
+    clearTimeout(tooltipTimer);
+    if (openTooltip === tooltip) {
+        return;
+    }
+
+    closeTooltip();
+    tooltip.showPopover();
+    openTooltip = tooltip;
+    const anchor = owner.getBoundingClientRect();
+    const width = tooltip.offsetWidth;
+    const height = tooltip.offsetHeight;
+    const gap = 6;
+    const centerX = (anchor.left + anchor.right - width) / 2;
+    const centerY = (anchor.top + anchor.bottom - height) / 2;
+    const positions = {
+        top: [centerX, anchor.top - height - gap],
+        right: [anchor.right + gap, centerY],
+        bottom: [centerX, anchor.bottom + gap],
+        left: [anchor.left - width - gap, centerY],
+    };
+    const requested = owner.dataset.atomTooltip;
+    const placement = ["top", "right", "bottom", "left"].includes(requested) ? requested : "top";
+    const [x, y] = positions[placement];
+    const opposite = { top: "bottom", right: "left", bottom: "top", left: "right" };
+    const fits = x >= 8 && x + width <= window.innerWidth - 8 && y >= 8 && y + height <= window.innerHeight - 8;
+    const side = fits ? placement : opposite[placement];
+    const [left, top] = positions[side];
+    const actualLeft = Math.max(8, Math.min(left, window.innerWidth - width - 8));
+    const actualTop = Math.max(8, Math.min(top, window.innerHeight - height - 8));
+    const vertical = side === "top" || side === "bottom";
+    const offset = vertical ? centerX + width / 2 - actualLeft : centerY + height / 2 - actualTop;
+    tooltip.dataset.popperPlacement = side;
+    tooltip.style.left = actualLeft + "px";
+    tooltip.style.top = actualTop + "px";
+    tooltip.style.setProperty("--atom-tooltip-arrow-offset", Math.max(8, Math.min(offset, (vertical ? width : height) - 8)) + "px");
+}
+
+for (const eventName of ["pointerover", "focusin"]) {
+    document.addEventListener(eventName, event => {
+        const owner = event.target.closest?.("[data-atom-tooltip]");
+        if (owner && !owner.contains(event.relatedTarget)) {
+            showTooltip(owner);
+        }
+    });
+}
+
+for (const eventName of ["pointerout", "focusout"]) {
+    document.addEventListener(eventName, event => {
+        const owner = event.target.closest?.("[data-atom-tooltip]");
+        if (owner && owner.contains(openTooltip) && !owner.contains(event.relatedTarget)) {
+            clearTimeout(tooltipTimer);
+            tooltipTimer = setTimeout(() => {
+                if (!owner.matches(":hover, :focus-within")) {
+                    closeTooltip();
+                }
+            }, 120);
+        }
+    });
+}
+
+document.addEventListener("keydown", event => {
+    if (event.key === "Escape" && openTooltip) {
+        closeTooltip();
+    }
+});
+
+syncCollapseTriggers();
 document.documentElement.classList.add("atom-components-enhanced");

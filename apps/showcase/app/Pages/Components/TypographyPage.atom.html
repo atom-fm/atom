@@ -1,0 +1,35 @@
+<ShowcasePageHeader title="Typography" description="Compare the heading scale, inline formatting, and tabular numerals." />
+
+<Stack gap="md">
+    <TypographyExamples />
+    <div class="row row-cards">
+        <div class="col-12 col-md-6">
+            <Card title="Inline formatting" class="h-100">
+                <Prose>
+                    <p>Export the <abbr title="Comma-separated values">CSV</abbr> to compare <mark>revenue changes</mark>.</p>
+                    <p>The approved report uses <del>the previous forecast</del> <ins>the revised forecast</ins>.</p>
+                    <p>Use subscripts in CO<sub>2</sub> and superscripts in m<sup>2</sup>.</p>
+                </Prose>
+            </Card>
+        </div>
+        <div class="col-12 col-md-6">
+            <Card title="Tabular numerals" class="h-100">
+                <DataGrid columns="1" horizontal style="--tblr-datagrid-title-width: 6rem">
+                    <DataGridItem label="This week"><span style="font-variant-numeric: tabular-nums">$12,041</span></DataGridItem>
+                    <DataGridItem label="Last week"><span style="font-variant-numeric: tabular-nums">$10,872</span></DataGridItem>
+                </DataGrid>
+            </Card>
+        </div>
+    </div>
+    <ComponentExample title="Divider and keyboard keys" description="Divider separates nearby content and Kbd presents keyboard input.">
+        <Stack gap="md">
+            <p>Open command palette with <Kbd>Ctrl</Kbd> + <Kbd>K</Kbd>.</p>
+            <Divider>or continue with</Divider>
+            <Inline gap="sm" align="center">
+                <span>Previous</span>
+                <Divider orientation="vertical" />
+                <span>Next</span>
+            </Inline>
+        </Stack>
+    </ComponentExample>
+</Stack>

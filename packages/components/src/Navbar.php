@@ -22,17 +22,17 @@ final class Navbar implements ComponentInterface
     {
         $content = "";
         if ($this->brand !== null) {
-            $content .= Html::tag("div", ["class" => "atom-navbar__brand"], $this->brand->render());
+            $content .= Html::tag("div", ["class" => "navbar-brand d-flex flex-wrap align-items-center gap-2 m-0"], $this->brand->render());
         }
         if ($this->content !== null) {
-            $content .= Html::tag("div", ["class" => "atom-navbar__content"], $this->content->render());
+            $content .= Html::tag("div", ["class" => "d-flex flex-wrap align-items-center flex-grow-1 gap-2 text-secondary"], $this->content->render());
         }
         if ($this->actions !== null) {
-            $content .= Html::tag("div", ["class" => "atom-navbar__actions"], $this->actions->render());
+            $content .= Html::tag("div", ["class" => "atom-navbar__actions d-flex flex-wrap align-items-center gap-2"], $this->actions->render());
         }
 
         return Html::tag("nav", Html::mergeAttributes([
-            "class" => Html::classes("atom-navbar", $this->class),
+            "class" => Html::classes("navbar gap-3 px-3 py-2", $this->class),
             "aria-label" => $this->label,
         ], $this->attributes->all()), $content);
     }
