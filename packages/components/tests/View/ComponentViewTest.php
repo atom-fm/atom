@@ -7,6 +7,7 @@ namespace Atom\Tests\View;
 use Atom\Di\Bindings;
 use Atom\Di\Injector;
 use Atom\Collections\PagedCollection;
+use Atom\Modules\Client\Client;
 use Atom\Modules\Client\ClientScripts;
 use Atom\Components\FieldError;
 use Atom\Components\Alert;
@@ -108,13 +109,13 @@ final class ComponentViewTest extends TestCase
             '<link rel="stylesheet" href="/atom/components/resources/atom.css?v=43">',
             $html
         );
-        $this->assertStringContainsString('<script src="/atom/client/resources/atom.js?v=23"></script>', $html);
+        $this->assertStringContainsString('<script src="/atom/client/resources/atom.js?v=' . Client::ATOM_VERSION . '"></script>', $html);
         $this->assertStringContainsString(
-            '<script src="/atom/client/resources/morphdom.js?v=2.7.8"></script>',
+            '<script src="/atom/client/resources/morphdom.js?v=' . Client::MORPHDOM_VERSION . '"></script>',
             $html
         );
         $this->assertStringContainsString(
-            '<script src="/atom/client/resources/atom-morphdom.js?v=7"></script>',
+            '<script src="/atom/client/resources/atom-morphdom.js?v=' . Client::MORPHDOM_ADAPTER_VERSION . '"></script>',
             $html
         );
     }

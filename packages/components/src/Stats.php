@@ -13,6 +13,8 @@ use Atom\View\Icons\IconRegistry;
 
 final class Stats implements ComponentInterface
 {
+    use IconSlot;
+
     public Fragment|string|null $icon = null;
     public ?Fragment $details = null;
     public bool $detailsFlush = false;
@@ -70,15 +72,7 @@ final class Stats implements ComponentInterface
 
     private function icon(): string
     {
-        if ($this->icon instanceof Fragment) {
-            return $this->icon->render();
-        }
-
-        if ($this->icon === null || $this->icon === "") {
-            return "";
-        }
-
-        return Icon::from($this->icon, $this->paths, $this->icons)->render();
+        return $this->renderIconSlot() ?? "";
     }
 
     private function main(): string

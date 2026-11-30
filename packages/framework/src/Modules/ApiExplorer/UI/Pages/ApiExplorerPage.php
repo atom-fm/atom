@@ -8,17 +8,13 @@ use Atom\Api\ApiDescription;
 use Atom\Modules\ApiExplorer\ApiExplorerOptions;
 use Atom\Api\ApiModelBuilder;
 use Atom\Modules\ApiExplorer\UI\Models\ApiOperationDescriptor;
-use Atom\Di\InjectionContext;
-use Atom\Di\Injector;
-use Atom\Dispatcher\Dispatcher;
+use Atom\Modules\ApiExplorer\ApiExplorerRequestRunner;
 use Atom\Http\Request;
-use Atom\Http\Response;
 use Atom\Page\Page;
 use Atom\Page\PageAction;
 use Atom\Page\PageRoute;
 use Atom\Router\MatchedRoute;
 use Atom\Router\Router;
-use Throwable;
 
 #[PageRoute("/explorer")]
 final class ApiExplorerPage extends Page
@@ -35,7 +31,7 @@ final class ApiExplorerPage extends Page
     public function __construct(
         private Router $router,
         private ApiModelBuilder $builder,
-        private Injector $injector,
+        private ApiExplorerRequestRunner $runner,
         private ?MatchedRoute $route = null,
         private ?Request $request = null
     ) {
@@ -64,16 +60,7 @@ final class ApiExplorerPage extends Page
         $method = strtoupper($this->request->post()->string("method", $operation->method));
         $url = $this->request->post()->string("url", $operation->path());
         $this->requestUrl = $url;
-        $targetRequest = $this->requestFromForm($method, $url, $this->requestBody);
-        $apiContext = new InjectionContext();
-
-        try {
-            $response = $this->injector->get(Dispatcher::class, $apiContext)->handle($targetRequest);
-            $this->responsePreview = $this->formatResponse($response);
-        } catch (Throwable $exception) {
-            $this->responsePreview = "HTTP 500 Internal Server Error\n\n"
-                . $exception::class . ": " . $exception->getMessage();
-        }
+        $this->responsePreview = $this->runner->preview($method, $url, $this->requestBody);
     }
 
     public function selectedOperation(): ?ApiOperationDescriptor
@@ -123,43 +110,5 @@ final class ApiExplorerPage extends Page
         return $options instanceof ApiExplorerOptions
             ? $options
             : new ApiExplorerOptions("/atom/api/resources", "/atom/api/explorer");
-    }
-
-    private function requestFromForm(string $method, string $url, string $rawBody): Request
-    {
-        $parts = parse_url($url);
-        $path = (string) ($parts["path"] ?? "/");
-        $query = [];
-
-        if (isset($parts["query"])) {
-            parse_str((string) $parts["query"], $query);
-        }
-
-        if ($path === "" || $path[0] !== "/") {
-            $path = "/" . $path;
-        }
-
-        return new Request(
-            $method,
-            $path,
-            $query,
-            [],
-            $rawBody,
-            [],
-            [],
-            ["Content-Type" => "application/json", "Accept" => "application/json"]
-        );
-    }
-
-    private function formatResponse(Response $response): string
-    {
-        $content = $response->getContent();
-        $decoded = json_decode($content, true);
-
-        if (json_last_error() === JSON_ERROR_NONE) {
-            $content = json_encode($decoded, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) ?: $content;
-        }
-
-        return "HTTP {$response->getStatus()} {$response->getReasonPhrase()}\n\n" . $content;
     }
 }

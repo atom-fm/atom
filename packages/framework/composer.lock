@@ -4,8 +4,35 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "b2b5b8bc9391cccb6b3aea80887dd5ed",
+    "content-hash": "1a63cd8aa524864b8d51a827f3de379b",
     "packages": [
+        {
+            "name": "atom-fm/client",
+            "version": "0.1.x-dev",
+            "dist": {
+                "type": "path",
+                "url": "../client"
+            },
+            "type": "library",
+            "extra": {
+                "branch-alias": {
+                    "dev-master": "0.1.x-dev"
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Atom\\Client\\": "src/"
+                }
+            },
+            "license": [
+                "MIT"
+            ],
+            "description": "Standalone Atom browser runtime for server-rendered HTML",
+            "transport-options": {
+                "symlink": true,
+                "relative": true
+            }
+        },
         {
             "name": "atom-fm/console",
             "version": "0.1.x-dev",

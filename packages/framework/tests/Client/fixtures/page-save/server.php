@@ -8,7 +8,7 @@ use Atom\Di\Injector;
 use Atom\Modules\ErrorPages\ErrorPagesOptions;
 use Atom\Page\Form;
 use Atom\Page\FormModel;
-use Atom\Page\FormResult;
+use Atom\Page\ActionResult;
 use Atom\Page\Page;
 use Atom\Page\PageAction;
 use Atom\Page\PageDescriptor;
@@ -21,7 +21,7 @@ require $framework . "/vendor/autoload.php";
 $path = parse_url($_SERVER["REQUEST_URI"], PHP_URL_PATH);
 if (in_array($path, ["/atom.js", "/morphdom.js", "/atom-morphdom.js"], true)) {
     header("Content-Type: application/javascript");
-    readfile($framework . "/src/Modules/Client/Resources" . $path);
+    readfile($framework . "/vendor/atom-fm/client/resources" . $path);
     return;
 }
 
@@ -46,10 +46,10 @@ final class RecordForm extends Form
     public string $title = "";
 
     #[PageAction]
-    public function save(SessionInterface $session): FormResult
+    public function save(SessionInterface $session): ActionResult
     {
         $session->put("record-title", $this->title);
-        return FormResult::saved("Record saved.", "/records/42");
+        return ActionResult::saved("Record saved.", "/records/42");
     }
 }
 

@@ -7,6 +7,7 @@ namespace Atom\Page;
 use Atom\Di\Exception\DependencyResolutionException;
 use Atom\Di\InjectionContext;
 use Atom\Di\Injector;
+use Atom\Http\HttpStatus;
 use Atom\Http\Request;
 use Atom\Http\Response;
 use Atom\Router\MatchedRoute;
@@ -83,7 +84,12 @@ final readonly class PageActionHandler
 
         $failed = $result === false || $page->errors()->failed();
 
-        if ($target instanceof Form && $result instanceof FormResult) {
+        if ($result === null && $failed) {
+            $this->injector->get(Response::class, $this->context)->status(HttpStatus::UnprocessableContent->value);
+            return $pages->renderPage($page, false);
+        }
+
+        if ($result instanceof ActionResult && ($target === $page || $target instanceof Form)) {
             if ($failed) {
                 return $pages->renderPage($page, false);
             }

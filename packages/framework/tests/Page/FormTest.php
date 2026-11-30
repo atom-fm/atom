@@ -10,7 +10,7 @@ use Atom\Http\Request;
 use Atom\Http\Response;
 use Atom\Page\Form;
 use Atom\Page\FormModel;
-use Atom\Page\FormResult;
+use Atom\Page\ActionResult;
 use Atom\Page\Page;
 use Atom\Page\PageAction;
 use Atom\Page\PageActionHandler;
@@ -94,20 +94,20 @@ final class FormTest extends TestCase
         $this->submitForm(['name' => 'Valid'], 'form.validate');
     }
 
-    public function testFormResultWithoutLocationRefreshesTheSubmittedUri(): void
+    public function testActionResultWithoutLocationRefreshesTheSubmittedUri(): void
     {
         $session = new ArraySession();
-        $response = $this->submitForm(['name' => 'Valid', 'notes' => 'posted value'], pageClass: FormResultPage::class, query: ['q' => 'a b'], session: $session);
+        $response = $this->submitForm(['name' => 'Valid', 'notes' => 'posted value'], pageClass: ActionResultPage::class, query: ['q' => 'a b'], session: $session);
         self::assertInstanceOf(Response::class, $response);
         self::assertSame(303, $response->getStatus());
         self::assertSame('/form?q=a%20b', $response->headers()->get('Location'));
         $renderer = $this->destinationRenderer('/form', ['q' => 'a b'], $session);
-        $html = $renderer->render(FormResultPage::class);
+        $html = $renderer->render(ActionResultPage::class);
         self::assertStringContainsString('Result saved', $html);
         self::assertStringNotContainsString('posted value', $html);
-        self::assertStringNotContainsString('Result saved', $renderer->render(FormResultPage::class));
+        self::assertStringNotContainsString('Result saved', $renderer->render(ActionResultPage::class));
 
-        $response = $this->submitForm(['name' => 'Valid', 'notes' => 'posted value'], pageClass: FormResultPage::class, query: ['q' => 'a b'], enhanced: true);
+        $response = $this->submitForm(['name' => 'Valid', 'notes' => 'posted value'], pageClass: ActionResultPage::class, query: ['q' => 'a b'], enhanced: true);
         self::assertInstanceOf(Response::class, $response);
         self::assertSame(200, $response->getStatus());
         self::assertSame('/form?q=a%20b', $response->headers()->get('X-Atom-Uri'));
@@ -115,21 +115,35 @@ final class FormTest extends TestCase
         self::assertStringNotContainsString('posted value', $response->getContent());
     }
 
-    public function testFormResultCanRedirectAnEnhancedRequestToAnotherPage(): void
+    public function testActionResultCanRedirectAnEnhancedRequestToAnotherPage(): void
     {
         $session = new ArraySession();
-        $response = $this->submitForm(['name' => 'Valid', 'notes' => 'redirect'], pageClass: FormResultPage::class, enhanced: true, session: $session);
+        $response = $this->submitForm(['name' => 'Valid', 'notes' => 'redirect'], pageClass: ActionResultPage::class, enhanced: true, session: $session);
         self::assertInstanceOf(Response::class, $response);
         self::assertSame(303, $response->getStatus());
         self::assertSame('/done?q=a+b', $response->headers()->get('Location'));
         self::assertNull($response->headers()->get('X-Atom-Uri'));
-        self::assertStringNotContainsString('Result saved', $this->destinationRenderer('/form', [], $session)->render(FormResultPage::class));
+        self::assertStringNotContainsString('Result saved', $this->destinationRenderer('/form', [], $session)->render(ActionResultPage::class));
         self::assertStringContainsString('Result saved', $this->destinationRenderer('/done', ['q' => 'a b'], $session)->render(SubmittedFormPage::class));
+    }
+
+    public function testPageActionCanReturnASavedResultAndFlashOnceAtItsDestination(): void
+    {
+        foreach ([false, true] as $enhanced) {
+            $session = new ArraySession();
+            $response = $this->submitForm(['name' => 'Valid'], action: 'savePage', pageClass: ActionResultPage::class, enhanced: $enhanced, session: $session);
+            self::assertInstanceOf(Response::class, $response);
+            self::assertSame(303, $response->getStatus());
+            self::assertSame('/done', $response->headers()->get('Location'));
+            $destination = $this->destinationRenderer('/done', [], $session);
+            self::assertStringContainsString('Page saved', $destination->render(SubmittedFormPage::class));
+            self::assertStringNotContainsString('Page saved', $destination->render(SubmittedFormPage::class));
+        }
     }
 
     public function testPageActionControlsTheResponseWhenItCallsAForm(): void
     {
-        $result = $this->submitForm(['name' => 'Valid', 'notes' => 'redirect'], action: 'coordinate', pageClass: FormResultPage::class, enhanced: true);
+        $result = $this->submitForm(['name' => 'Valid', 'notes' => 'redirect'], action: 'coordinate', pageClass: ActionResultPage::class, enhanced: true);
         self::assertIsString($result);
         self::assertStringContainsString('Page coordinated the save', $result);
         self::assertStringNotContainsString('Result saved', $result);
@@ -138,7 +152,7 @@ final class FormTest extends TestCase
     public function testUnavailableDirectFormKeepsTheCurrentPage(): void
     {
         foreach ([false, true] as $enhanced) {
-            $html = $this->submitForm(['name' => 'Valid'], action: 'unavailable.save', pageClass: FormResultPage::class, enhanced: $enhanced);
+            $html = $this->submitForm(['name' => 'Valid'], action: 'unavailable.save', pageClass: ActionResultPage::class, enhanced: $enhanced);
             self::assertIsString($html);
             self::assertStringNotContainsString('Result saved', $html);
         }
@@ -243,7 +257,7 @@ final class SubmittedForm extends Form
     public function save(): bool { return $this->validate(); }
 }
 
-final class FormResultPage extends Page
+final class ActionResultPage extends Page
 {
     #[FormModel]
     public ResultForm $form;
@@ -253,6 +267,12 @@ final class FormResultPage extends Page
     public function __construct() { $this->form = new ResultForm(); }
 
     public function template(): ?string { return 'SubmittedFormPage.atom.html'; }
+
+    #[PageAction]
+    public function savePage(): ActionResult
+    {
+        return ActionResult::saved('Page saved', '/done');
+    }
 
     #[PageAction]
     public function coordinate(): null
@@ -273,14 +293,14 @@ final class ResultForm extends Form
     public string $notes = '';
 
     #[PageAction]
-    public function save(): FormResult|false
+    public function save(): ActionResult|false
     {
         if (!$this->validate()) {
             return false;
         }
         $location = $this->notes === 'redirect' ? '/done?q=a+b' : null;
 
-        return FormResult::saved('Result saved', $location);
+        return ActionResult::saved('Result saved', $location);
     }
 }
 

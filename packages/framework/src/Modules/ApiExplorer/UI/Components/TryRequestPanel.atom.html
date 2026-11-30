@@ -2,19 +2,20 @@
     <p class="empty">Select an endpoint after routes are available.</p>
 @else
     <form class="request-form" method="post" atom:submit="try">
+        <input type="hidden" name="_action" value="try">
         <input type="hidden" name="id" value="{{ $this->selectedId }}">
         <input type="hidden" name="method" value="{{ $this->operation->method }}">
-        <div class="request-bar">
-            <div class="request-url-field">
-                <span class="request-method">{{ $this->operation->method }}</span>
-                <input name="url" aria-label="Request URL" value="{{ $this->requestUrl() }}">
+        <div class="mb-3">
+            <div class="input-group mb-2">
+                <span class="input-group-text">{{ $this->operation->method }}</span>
+                <input class="form-control" name="url" aria-label="Request URL" value="{{ $this->requestUrl() }}">
             </div>
-            <button type="submit">Send</button>
+            <button class="btn btn-primary" type="submit">Send</button>
         </div>
 
-        <label class="request-body">
+        <label class="form-label w-100">
             Body
-            <textarea name="body" class="body-editor">{{ $this->requestBody() }}</textarea>
+            <textarea name="body" class="form-control font-monospace" rows="8">{{ $this->requestBody() }}</textarea>
         </label>
     </form>
 

@@ -15,7 +15,8 @@
         "atom-fm/validation": "^0.1",
         "atom-fm/view": "^0.1",
         "atom-fm/di": "^0.1",
-        "atom-fm/profiler": "^0.1"
+        "atom-fm/profiler": "^0.1",
+        "atom-fm/client": "^0.1"
     },
     "require-dev": {
         "phpunit/phpunit": "^11.0",
@@ -45,12 +46,23 @@
     },
     "extra": {
         "branch-alias": {
-            "dev-master": "0.2.x-dev"
+            "dev-master": "0.3.x-dev"
         }
     },
     "minimum-stability": "dev",
     "prefer-stable": true,
     "repositories": [
+        {
+            "type": "path",
+            "url": "../client",
+            "options": {
+                "symlink": true,
+                "versions": {
+                    "atom-fm/client": "0.1.x-dev"
+                },
+                "reference": "none"
+            }
+        },
         {
             "type": "path",
             "url": "../sql",

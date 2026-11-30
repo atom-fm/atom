@@ -17,7 +17,7 @@ A page action is a PHP method marked with `#[PageAction]`. A button or form name
 
 The server can keep returning complete HTML. The client decides how to apply it.
 
-Ordinary form posts and Atom-enhanced requests use the same status rules. A malformed `_action`, an unavailable action, or invalid action arguments return `400 Bad Request`. When a form fails validation and the action redisplays the page, the response remains `200 OK` and includes the field errors. A dependency failure while invoking an action returns `500 Internal Server Error`.
+Ordinary form posts and Atom-enhanced requests use the same status rules. A malformed `_action`, an unavailable action, or invalid action arguments return `400 Bad Request`. When an action returns `null` (including a `void` action) and the page has validation errors, Atom renders the current page with HTTP 422 and the submitted values. An explicit response from the action keeps its own status. A dependency failure while invoking an action returns `500 Internal Server Error`.
 
 For an enhanced action that receives a server error, the browser shows a retry message and keeps the current page and form values in place. If the action came from a form, the submit button becomes available again.
 

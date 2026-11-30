@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Atom\Tests\Components;
 
 use Atom\Components\ComponentsScripts;
+use Atom\Modules\Client\Client;
 use Atom\Modules\Client\ClientScripts;
 use PHPUnit\Framework\TestCase;
 
@@ -14,7 +15,7 @@ final class ComponentsScriptsTest extends TestCase
     {
         $client = new ClientScripts();
         $client->morphdom = true;
-        $this->assertStringContainsString('src="/atom/client/resources/atom-morphdom.js?v=7"', $client->render());
+        $this->assertStringContainsString('src="/atom/client/resources/atom-morphdom.js?v=' . Client::MORPHDOM_ADAPTER_VERSION . '"', $client->render());
         $this->assertStringNotContainsString("atom-controls.js", $client->render());
 
         $this->assertSame(

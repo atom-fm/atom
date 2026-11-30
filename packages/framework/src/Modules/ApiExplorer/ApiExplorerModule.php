@@ -28,6 +28,13 @@ final readonly class ApiExplorerModule implements ModuleInterface
             $entry->metadata(new ApiHidden());
         }
 
+        foreach ([
+            RouteEntry::get($pagePath . "/catalog", [ApiExplorerController::class, "catalog"]),
+            RouteEntry::post($pagePath . "/try", [ApiExplorerController::class, "tryRequest"]),
+        ] as $entry) {
+            $context->route($entry->metadata($options)->metadata(new ApiHidden()));
+        }
+
         $context->importComponents(ApiExplorer::definitions());
 
         foreach ($context->pages(__DIR__ . "/UI/Pages") as $entry) {

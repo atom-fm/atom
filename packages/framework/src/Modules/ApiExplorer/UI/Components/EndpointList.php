@@ -20,6 +20,6 @@ final class EndpointList extends TemplateComponent
 
     public function itemClass(int $index): string
     {
-        return $index === $this->selectedIndex ? "selected" : "";
+        return "list-group-item list-group-item-action d-flex justify-content-between" . ($index === $this->selectedIndex ? " active" : "");
     }
 }
