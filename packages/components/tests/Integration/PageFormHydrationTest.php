@@ -90,7 +90,7 @@ final class PageFormHydrationTest extends TestCase
         ]);
         $html = $response->getContent();
 
-        self::assertSame(200, $response->getStatus(), $html);
+        self::assertSame(422, $response->getStatus(), $html);
         self::assertStringContainsString('aria-describedby="address-number--error"', $html);
         self::assertStringContainsString('aria-describedby="address-unit--number--error"', $html);
         self::assertStringContainsString("Enter a positive street number.", $html);
@@ -103,7 +103,7 @@ final class PageFormHydrationTest extends TestCase
         $response = $this->submit(["address" => ["street" => "Main Street"]]);
         $html = $response->getContent();
 
-        self::assertSame(200, $response->getStatus(), $html);
+        self::assertSame(422, $response->getStatus(), $html);
         self::assertStringContainsString('aria-describedby="reference-error"', $html);
         self::assertStringContainsString('aria-describedby="address-postalCode--error"', $html);
         self::assertStringContainsString("Enter an order reference.", $html);

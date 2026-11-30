@@ -520,11 +520,11 @@ The existing nested action syntax accepts form methods:
 final class ProductForm extends \Atom\Page\Form
 {
     #[\Atom\Page\PageAction]
-    public function save(): \Atom\Page\FormResult|false
+    public function save(): \Atom\Page\ActionResult|false
     {
         if (!$this->validate()) return false;
         // Persist through the application's service and retain expected errors.
-        return \Atom\Page\FormResult::saved("Product saved.");
+        return \Atom\Page\ActionResult::saved("Product saved.");
     }
 }
 ```
@@ -536,7 +536,7 @@ final class ProductForm extends \Atom\Page\Form
 `save()` must be explicitly marked `#[PageAction]`; other public form methods are
 not exposed. Route discovery includes attributed methods on typed public form
 properties, so a Page needs no forwarding action. Returning `false` renders the
-submitted Page with its form input and errors. `FormResult::saved()` accepts an
+submitted Page with its form input and errors. `ActionResult::saved()` accepts an
 optional success message and an optional local `location` starting with `/`.
 Omitting `location` refreshes the submitted URL, including its query parameters.
 Native submissions receive a `303` redirect and the notice is carried by the
@@ -547,7 +547,7 @@ renders the current Page so it can show its missing-record or recovery state.
 
 Use an explicit Page action for workflows that coordinate multiple steps. When a
 Page action calls a form method, it receives the result as an ordinary return
-value and chooses its own response. For existing direct form actions, a boolean
+value and chooses its own response. A Page action can return `ActionResult::saved("Note saved.", "/archive")` directly or forward a form’s result. Atom carries the message to the destination Page, where `hasFlash()` and `flashMessage()` expose it for one request. For existing direct form actions, a boolean
 `true` from `save()` still calls `Page::formSaved(Form $form): ?Response`. An explicit
 HTTP `Response` from the action is returned directly.
 

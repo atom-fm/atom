@@ -22,6 +22,12 @@ $modules->add(ApiExplorer::module(), "/atom/api");
 
 Run `php atom serve` from the project root and open `/atom/api` at the address it prints. Atom redirects to `/atom/api/explorer`. The endpoint list includes routes marked with `#[ApiController]` or `->api()` at any path. Pass `apiPathPrefix: "/v1/api"` to `ApiExplorer::module()` to narrow the list to marked endpoints under that prefix. Routes carrying `ApiHidden` metadata are excluded.
 
+The Vue explorer loads the route catalog once. Filter endpoints by method, path, or route name. Switching endpoints or using Back and Forward restores each request draft and response for the current page session. URLs with `?id=` also open the selected operation directly.
+
+The framework package includes the browser assets. To rebuild them during development, run `npm ci` and `npm run package` from the sibling `WebComponents/apps/api-explorer/` directory. Vite builds into the app’s local `dist/` before the packaging script copies the bundle into the module’s `UI/Resources/dist/` directory.
+
+The API Explorer uses Tabler CSS on native HTML controls. Its packaging script runs PurgeCSS against the Vue, JavaScript, PHP, and Atom template files for the explorer, including the server-rendered fallback. Write class names in full so the scan can find them. The script preserves theme variables and reports raw and gzipped sizes. The initial explorer build reduced the gzipped stylesheet from 83.8 KiB to 12.1 KiB.
+
 ## Send an article lookup
 
 1. Under **Endpoints**, select **GET** `/api/articles/{slug}`. The **Request shape** table lists `slug` as a required string with location `route`.
