@@ -1,21 +1,21 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-bs-theme="dark">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{{ $this->title }}</title>
-    <link rel="stylesheet" href="{{ $this->resourcePath }}/api-explorer.css">
+    <link rel="stylesheet" href="{{ $this->resourcePath }}/dist/tabler.min.css">
 </head>
 <body>
-    <header class="topbar">
-        <div class="topbar-inner">
-            <h1>{{ $this->title }}</h1>
-            <p class="count">{{ $this->operationLabel() }}</p>
+    <header class="navbar mb-3">
+        <div class="container-fluid">
+            <h1 class="navbar-brand mb-0">{{ $this->title }}</h1>
+            <p class="text-secondary mb-0">{{ $this->operationLabel() }}</p>
         </div>
     </header>
-    <main>
+    <main id="api-explorer" class="container-fluid pb-3">
         {{ $context->fragmentHtml($this->content) }}
     </main>
-    <script src="/atom/client/resources/atom.js?v=18"></script>
+    <script type="module" src="{{ $this->resourcePath }}/dist/explorer.js"></script>
 </body>
 </html>

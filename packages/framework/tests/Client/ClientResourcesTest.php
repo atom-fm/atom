@@ -10,7 +10,7 @@ final class ClientResourcesTest extends TestCase
 {
     public function testClientJavascriptAllowsPageActionsInsideForms(): void
     {
-        $script = file_get_contents(dirname(__DIR__, 2) . "/src/Modules/Client/Resources/atom.js");
+        $script = file_get_contents(dirname(__DIR__, 2) . "/vendor/atom-fm/client/resources/atom.js");
 
         $this->assertIsString($script);
         $this->assertStringContainsString('submitForm(form, event.submitter || null);', $script);
@@ -20,7 +20,7 @@ final class ClientResourcesTest extends TestCase
 
     public function testClientJavascriptSupportsChangeActionsWithFormContext(): void
     {
-        $script = file_get_contents(dirname(__DIR__, 2) . "/src/Modules/Client/Resources/atom.js");
+        $script = file_get_contents(dirname(__DIR__, 2) . "/vendor/atom-fm/client/resources/atom.js");
 
         $this->assertIsString($script);
         $this->assertStringContainsString('var changeAttribute = "atom:change";', $script);
@@ -35,7 +35,7 @@ final class ClientResourcesTest extends TestCase
 
     public function testClientJavascriptSupportsDebouncedInputActionsWithFormContext(): void
     {
-        $script = file_get_contents(dirname(__DIR__, 2) . "/src/Modules/Client/Resources/atom.js");
+        $script = file_get_contents(dirname(__DIR__, 2) . "/vendor/atom-fm/client/resources/atom.js");
 
         $this->assertIsString($script);
         $this->assertStringContainsString('var inputAttribute = "atom:input";', $script);
@@ -47,15 +47,18 @@ final class ClientResourcesTest extends TestCase
 
     public function testMorphdomAdapterDefersOptedInExitTransitions(): void
     {
-        $script = file_get_contents(dirname(__DIR__, 2) . "/src/Modules/Client/Resources/atom-morphdom.js");
+        $script = file_get_contents(dirname(__DIR__, 2) . "/vendor/atom-fm/client/resources/atom-morphdom.js");
 
         $this->assertIsString($script);
+        $this->assertStringContainsString('cancelExit(fromElement);', $script);
+        $this->assertStringContainsString('onBeforeNodeDiscarded: window.Atom.beforeDiscard', $script);
+
+        $script = file_get_contents(dirname(__DIR__, 2) . "/vendor/atom-fm/client/resources/atom.js");
+        $this->assertIsString($script);
         $this->assertStringContainsString('var transitionAttribute = "atom:transition";', $script);
-        $this->assertStringContainsString('onBeforeNodeDiscarded: function (node)', $script);
         $this->assertStringContainsString('node.setAttribute(leavingAttribute, "");', $script);
         $this->assertStringContainsString('element.getAnimations({ subtree: true })', $script);
         $this->assertStringContainsString('node.inert = true;', $script);
         $this->assertStringContainsString('window.setTimeout(finish, exitTimeoutMs)', $script);
-        $this->assertStringContainsString('cancelExit(fromElement);', $script);
     }
 }

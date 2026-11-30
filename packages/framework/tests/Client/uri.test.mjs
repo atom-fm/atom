@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import vm from "node:vm";
 
-const source = await readFile(new URL("../../src/Modules/Client/Resources/atom.js", import.meta.url), "utf8");
+const source = await readFile(new URL("../../vendor/atom-fm/client/resources/atom.js", import.meta.url), "utf8");
 function scenario(uri, status = 200) {
     const requests = [], history = [], listeners = {};
     const location = new URL("http://example.test/catalog?new=1");

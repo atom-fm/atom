@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const { chromium } = await import(process.env.ATOM_PLAYWRIGHT_MODULE || "playwright");
-const resources = new URL("../../src/Modules/Client/Resources/", import.meta.url);
+const resources = new URL("../../vendor/atom-fm/client/resources/", import.meta.url);
 const browser = await chromium.launch({
     headless: true,
     ...(process.env.ATOM_BROWSER_PATH ? { executablePath: process.env.ATOM_BROWSER_PATH } : {}),

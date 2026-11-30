@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Atom\Modules\Client;
 
+use Atom\Client\Assets;
 use Atom\Module\ModuleContext;
 use Atom\Router\RouteEntry;
 use Atom\View\Component\ComponentSet;
@@ -11,9 +12,9 @@ use Atom\View\Component\ComponentSet;
 final readonly class Client
 {
     public const DEFAULT_RESOURCE_PATH = "/atom/client/resources";
-    public const ATOM_VERSION = "18";
+    public const ATOM_VERSION = "23";
     public const MORPHDOM_VERSION = "2.7.8";
-    public const MORPHDOM_ADAPTER_VERSION = "6";
+    public const MORPHDOM_ADAPTER_VERSION = "7";
 
     public static function definitions(): ComponentSet
     {
@@ -30,6 +31,6 @@ final readonly class Client
     /** @return RouteEntry[] */
     public static function resources(ModuleContext $context, string $path = self::DEFAULT_RESOURCE_PATH): array
     {
-        return $context->resources($path, __DIR__ . "/Resources");
+        return $context->resources($path, Assets::DIRECTORY);
     }
 }

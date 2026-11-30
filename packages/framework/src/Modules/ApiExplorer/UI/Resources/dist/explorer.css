@@ -1,0 +1,2 @@
+#api-explorer .sidebar a{grid-template-columns:minmax(0,1fr) auto}#api-explorer input[type=search]{box-sizing:border-box;border:1px solid var(--api-color-control-border);background:var(--api-color-page);width:100%;color:inherit;border-radius:4px;margin-bottom:12px;padding:8px}
+/*$vite$:1*/

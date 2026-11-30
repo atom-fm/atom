@@ -1,4 +1,4 @@
-<article id="operation-{{ $this->index }}" class="endpoint">
+<article id="operation-{{ $this->index }}" class="card card-body overflow-auto">
     <div class="route-line">
         <small class="method-tag">{{ $this->operation->method }}</small>
         <code>{{ $this->operation->path() }}</code>
@@ -8,13 +8,13 @@
         <p class="endpoint-description">{{ $this->endpoint()->description }}</p>
     @endif
 
-    <div class="section-heading"><span>Request shape</span></div>
+    <div class="h3 mt-3 section-heading"><span>Request shape</span></div>
 
     @if(count($this->endpoint()->requestFields) === 0)
         <p class="empty">No request fields detected.</p>
     @else
         @if(count($this->requestParameters()) > 0)
-            <table class="shape-table request-shape-table">
+            <table class="table table-sm">
                 <thead>
                     <tr>
                         <th>Field</th>
@@ -46,8 +46,8 @@
         @endif
 
         @foreach($this->dtoFields() as $model => $fields)
-            <div class="section-heading dto-heading"><span>{{ $this->shortName($model) }}</span></div>
-            <table class="shape-table request-shape-table">
+            <div class="h3 mt-3 section-heading dto-heading"><span>{{ $this->shortName($model) }}</span></div>
+            <table class="table table-sm">
                 <thead>
                     <tr>
                         <th>Field</th>
@@ -79,7 +79,7 @@
         @endforeach
     @endif
 
-    <div class="section-heading response-heading"><span>Response shape</span></div>
+    <div class="h3 mt-3 section-heading response-heading"><span>Response shape</span></div>
 
     @if(count($this->responseFields()) === 0)
         <p class="empty">Returns @if($this->endpoint()->successStatus !== null)<span class="status-code">{{ $this->endpoint()->successStatus }}</span> @endif{{ $this->responseTitle() }}.</p>
@@ -90,7 +90,7 @@
             @endif
             {{ $this->responseTitle() }}
         </div>
-        <table class="shape-table response-shape-table">
+        <table class="table table-sm">
             <thead>
                 <tr>
                     <th>Field</th>
@@ -114,7 +114,7 @@
     @endif
 
     @if(count($this->errorResponses()) > 0)
-        <div class="section-heading response-heading"><span>Error responses</span></div>
+        <div class="h3 mt-3 section-heading response-heading"><span>Error responses</span></div>
 
         @foreach($this->errorResponses() as $error)
             <div class="payload-title">
@@ -127,7 +127,7 @@
             @if(count($error->fields) === 0)
                 <p class="empty">Returns {{ $this->errorTitle($error) }}.</p>
             @else
-                <table class="shape-table response-shape-table">
+                <table class="table table-sm">
                     <thead>
                         <tr>
                             <th>Field</th>

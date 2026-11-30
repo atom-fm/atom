@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises";
 
 const { chromium } = await import(process.env.ATOM_PLAYWRIGHT_MODULE || "playwright");
 const assets = new Map(await Promise.all(["atom.js", "morphdom.js", "atom-morphdom.js"].map(async name => [
-    `/${name}`, await readFile(new URL(`../../src/Modules/Client/Resources/${name}`, import.meta.url)),
+    `/${name}`, await readFile(new URL(`../../vendor/atom-fm/client/resources/${name}`, import.meta.url)),
 ])));
 const markup = (message = "", title = "", fieldError = "") => `<!doctype html>
     <main atom:update-root>

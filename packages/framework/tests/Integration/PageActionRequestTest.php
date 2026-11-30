@@ -62,11 +62,19 @@ final class PageActionRequestTest extends TestCase
         $response = $this->submit($enhanced, ["_action" => "order.save", "reference" => "", "note" => "Keep this"]);
         $html = $response->getContent();
 
-        self::assertSame(200, $response->getStatus());
+        self::assertSame(422, $response->getStatus());
         self::assertStringContainsString('<p id="reference-error">Enter an order reference.</p>', $html);
         self::assertStringContainsString('name="note" value="Keep this"', $html);
         self::assertStringNotContainsString("Order saved.", $html);
         self::assertNull($response->headers()->get("Location"));
+    }
+
+    #[DataProvider("requestModes")]
+    public function testValidVoidActionRendersNormally(bool $enhanced): void
+    {
+        $response = $this->submit($enhanced, ["_action" => "order.save", "reference" => "ABC"]);
+        self::assertSame(200, $response->getStatus());
+        self::assertStringContainsString("Order saved.", $response->getContent());
     }
 
     /** @return iterable<string, array{bool}> */

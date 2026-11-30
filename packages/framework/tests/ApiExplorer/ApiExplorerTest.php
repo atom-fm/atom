@@ -110,12 +110,12 @@ final class ApiExplorerTest extends TestCase
             $app->getInjector()->get(ComponentRegistry::class)->has("ApiExplorer.AppShell")
         );
         $this->assertStringContainsString("<!doctype html>", $html);
-        $this->assertStringContainsString('/dev/api/resources/api-explorer.css', $html);
-        $this->assertStringContainsString('/atom/client/resources/atom.js?v=18', $html);
-        $this->assertStringContainsString('<header class="topbar">', $html);
+        $this->assertStringContainsString('/dev/api/resources/dist/tabler.min.css', $html);
+        $this->assertStringContainsString('/dev/api/resources/dist/explorer.js', $html);
+        $this->assertStringContainsString('<header class="navbar mb-3">', $html);
         $this->assertStringContainsString("/api/articles/{id}", $html);
-        $this->assertStringContainsString('class="request-url-field"', $html);
-        $this->assertStringContainsString('<span class="request-method">GET</span>', $html);
+        $this->assertStringContainsString('class="input-group mb-2"', $html);
+        $this->assertStringContainsString('<span class="input-group-text">GET</span>', $html);
         $this->assertStringContainsString('<th style="width: 96px">Location</th>', $html);
         $this->assertStringContainsString('<span class="schema-field">page</span>', $html);
         $this->assertStringContainsString('<span class="schema-type">int</span>', $html);
@@ -126,7 +126,7 @@ final class ApiExplorerTest extends TestCase
         $this->assertStringContainsString('<span class="schema-field">items</span>', $html);
         $this->assertStringContainsString('<span class="schema-type">ApiExplorerArticleResponse[]</span>', $html);
         $this->assertStringContainsString('href="?id=1" atom:navigate atom:preserve-scroll', $html);
-        $this->assertStringContainsString('class="selected" href="?id=0"', $html);
+        $this->assertStringContainsString(' active" href="?id=0"', $html);
     }
 
     public function testModulePageCanSelectOperationByQueryId(): void
@@ -144,10 +144,10 @@ final class ApiExplorerTest extends TestCase
         );
         $html = $app->getInjector()->get(PageRenderer::class, $context)->render(ApiExplorerPage::class);
 
-        $this->assertStringContainsString('class="selected" href="?id=1"', $html);
+        $this->assertStringContainsString(' active" href="?id=1"', $html);
         $this->assertStringContainsString("<code>/api/articles</code>", $html);
         $this->assertStringContainsString('<small class="method-tag">POST</small>', $html);
-        $this->assertStringContainsString('<span class="request-method">POST</span>', $html);
+        $this->assertStringContainsString('<span class="input-group-text">POST</span>', $html);
         $this->assertStringContainsString("Error responses", $html);
         $this->assertStringContainsString('<span class="status-code">422</span>', $html);
         $this->assertStringContainsString("ApiExplorerValidationErrorResponse", $html);
@@ -304,6 +304,21 @@ final class ApiExplorerTest extends TestCase
         $this->assertStringContainsString("/internal/ping", $html);
         $this->assertStringNotContainsString("/api/ping", $html);
         $this->assertStringContainsString("1 operation", $html);
+    }
+
+    public function testSpaCatalogAndTryUseModuleRoutes(): void
+    {
+        $app = new ApiExplorerTestApplication();
+        $app->initialize();
+        $app->getRouter()->add(RouteEntry::get("/v1/ping", fn(): array => ["ok" => true])->api());
+        $app->getRouter()->add(RouteEntry::get("/elsewhere", fn(): string => "")->api());
+        $app->registerModule(ApiExplorer::module("/v1"), "/dev/api");
+
+        $catalog = $app->handle(new Request("GET", "/dev/api/explorer/catalog"));
+        $this->assertSame(200, $catalog->getStatus());
+        $this->assertSame(["/v1/ping"], array_column(json_decode($catalog->getContent(), true)["endpoints"], "path"));
+        $result = $app->handle(new Request("POST", "/dev/api/explorer/try", [], ["url" => "/v1/ping"]));
+        $this->assertStringContainsString("HTTP 200 OK", json_decode($result->getContent(), true)["preview"]);
     }
 
     public function testExplorerRootRedirectsToPage(): void
