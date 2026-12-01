@@ -12,6 +12,7 @@ use Atom\Di\Bindings;
 use Atom\Di\ServiceProviderInterface;
 use Atom\Di\ServiceProviderRegistry;
 use Atom\Http\Request;
+use Atom\Http\Response;
 use Atom\Identity\AuthenticatorInterface;
 use Atom\Identity\IdentityInterface;
 use Atom\Identity\IdentityProviderInterface;
@@ -38,6 +39,8 @@ use Atom\Modules\Accounts\Pages\RegisterPage;
 use Atom\Modules\Accounts\Pages\ResetPasswordPage;
 use Atom\Modules\Accounts\RegisterAccount;
 use Atom\Modules\Accounts\Jobs\SendPasswordResetJob;
+use Atom\Page\Page;
+use Atom\Page\PageAction;
 use Atom\Page\PageRouteMetadata;
 use Atom\Queue\JobRegistry;
 use Atom\Router\Route;
@@ -78,6 +81,24 @@ final class AccountsModuleTest extends TestCase
         $this->assertSame(302, $response->getStatus());
         $this->assertSame("/goodbye", $response->headers()->get("Location"));
         $this->assertFalse($app->getInjector()->get(AuthenticatorInterface::class)->check());
+    }
+
+    public function testCustomLoginPageUsesMountedRoutesAndAccountMiddleware(): void
+    {
+        $app = new AccountsTestApplication(loginPage: CustomAccountsLoginPage::class);
+        $login = $app->handle(new Request("GET", "/account/login"));
+
+        $this->assertSame("Custom login", $login->getContent());
+        $this->assertSame("no-store", $login->headers()->get("Cache-Control"));
+        $this->assertSame(200, $app->handle(new Request("GET", "/account/register"))->getStatus());
+        $this->assertSame(403, $app->handle(new Request("POST", "/account/login"))->getStatus());
+
+        $token = $app->getInjector()->get(CsrfTokenManagerInterface::class)->token();
+        $request = new Request("POST", "/account/login", parsedBody: [
+            "_token" => $token,
+            "_action" => "submit",
+        ]);
+        $this->assertSame("Custom action", $app->handle($request)->getContent());
     }
 
     protected function tearDown(): void
@@ -565,8 +586,12 @@ final class AccountsTestApplication extends Application
     public readonly AccountsTestIdentityProvider $identities;
     public readonly AccountsTestCache $cache;
 
-    public function __construct(private readonly ?AccountManagerInterface $accounts = null, private readonly bool $pages = true)
-    {
+    /** @param class-string<Page>|null $loginPage */
+    public function __construct(
+        private readonly ?AccountManagerInterface $accounts = null,
+        private readonly bool $pages = true,
+        private readonly ?string $loginPage = null
+    ) {
         $this->session = new ArraySession(id: "accounts-test-session");
         $this->identities = new AccountsTestIdentityProvider();
         $this->cache = new AccountsTestCache();
@@ -593,7 +618,8 @@ final class AccountsTestApplication extends Application
             resetPasswordMaxAttempts: 2,
             resetPasswordWindowSeconds: 60,
             themeStylesheet: "/site-theme.css",
-            pages: $this->pages
+            pages: $this->pages,
+            loginPage: $this->loginPage
         )), "/account");
     }
 }
@@ -724,5 +750,23 @@ final class AccountsTestCache implements CacheInterface
         $value = (int) ($this->items[$key] ?? 0) + $amount;
         $this->items[$key] = $value;
         return $value;
+    }
+}
+
+final class CustomAccountsLoginPage extends Page
+{
+    public function __construct(private readonly Request $request)
+    {
+    }
+
+    public function get(): ?Response
+    {
+        return $this->request->getMethod() === "GET" ? (new Response())->content("Custom login") : null;
+    }
+
+    #[PageAction("submit")]
+    public function submit(): Response
+    {
+        return (new Response())->content("Custom action");
     }
 }

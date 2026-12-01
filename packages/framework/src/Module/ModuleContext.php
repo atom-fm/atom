@@ -10,6 +10,7 @@ use Atom\Di\BindingBuilder;
 use Atom\Di\Bindings;
 use Atom\Di\Injector;
 use Atom\Http\MiddlewareInterface;
+use Atom\Page\PageDescriptor;
 use Atom\Page\PageRouteRegistrar;
 use Atom\Queue\JobInterface;
 use Atom\Queue\JobRegistry;
@@ -167,6 +168,22 @@ final readonly class ModuleContext
             $this->basePath,
             $middlewares
         );
+
+        foreach ($entries as $entry) {
+            $this->attachScope($entry);
+        }
+
+        return $entries;
+    }
+
+    /**
+     * @param PageDescriptor[] $descriptors
+     * @param array<class-string<MiddlewareInterface>|MiddlewareInterface> $middlewares
+     * @return RouteEntry[]
+     */
+    public function pageRoutes(array $descriptors, array $middlewares = []): array
+    {
+        $entries = (new PageRouteRegistrar())->register($this->router, $descriptors, $this->basePath, $middlewares);
 
         foreach ($entries as $entry) {
             $this->attachScope($entry);

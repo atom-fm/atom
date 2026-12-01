@@ -179,6 +179,21 @@ $modules->add(Accounts::module(new AccountsOptions(
 
 ### Application-owned Pages
 
+Set a page class in `AccountsOptions` to replace an individual screen:
+
+```php
+$modules->add(Accounts::module(new AccountsOptions(
+    loginPage: \App\Pages\SignInPage::class,
+)), "/account");
+```
+
+The options are `loginPage`, `registerPage`, `forgotPasswordPage`, and
+`resetPasswordPage`. Each replacement is a concrete `Page` with its own
+template and actions. The module supplies the mounted URL, route name,
+CSRF protection, rate limiting, and no-store headers. Use `#[PageAction]`
+to expose form actions on the replacement. A `#[PageRoute]` attribute is
+unnecessary because the module registers the route. Inject AccountsRoutes for mounted links, CsrfTokenManagerInterface for the form token, and the relevant account services to implement the replacement actions.
+
 To supply application-owned Pages, pass `pages: false` in `AccountsOptions`. The default is `true`, preserving all built-in screens. Disabling Pages removes their GET and POST routes while retaining account services, route configuration, commands, jobs, resources, components, middleware and the protected logout endpoint. Register your Pages normally through `PageRegistry`, with CSRF, account rate-limit and no-store middleware as appropriate; no route-order override is needed.
 
 ```php

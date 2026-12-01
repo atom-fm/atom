@@ -5,10 +5,17 @@ declare(strict_types=1);
 namespace Atom\Modules\Accounts;
 
 use Atom\Config\Options;
+use Atom\Page\Page;
 
 #[Options("ACCOUNTS_")]
 final readonly class AccountsOptions
 {
+    /**
+     * @param class-string<Page>|null $loginPage
+     * @param class-string<Page>|null $registerPage
+     * @param class-string<Page>|null $forgotPasswordPage
+     * @param class-string<Page>|null $resetPasswordPage
+     */
     public function __construct(
         public string $title = "Sign in",
         public string $afterLogin = "/",
@@ -26,7 +33,11 @@ final readonly class AccountsOptions
         public ?string $forgotPasswordTemplate = null,
         public ?string $resetPasswordTemplate = null,
         public string $themeStylesheet = "",
-        public bool $pages = true
+        public bool $pages = true,
+        public ?string $loginPage = null,
+        public ?string $registerPage = null,
+        public ?string $forgotPasswordPage = null,
+        public ?string $resetPasswordPage = null
     ) {
     }
 }

@@ -13,7 +13,16 @@ use Atom\Modules\Accounts\Middlewares\LoginRateLimitMiddleware;
 use Atom\Modules\Accounts\Middlewares\RegisterRateLimitMiddleware;
 use Atom\Modules\Accounts\Middlewares\ResetPasswordRateLimitMiddleware;
 use Atom\Modules\Accounts\Jobs\SendPasswordResetJob;
+use Atom\Modules\Accounts\Pages\ForgotPasswordPage;
+use Atom\Modules\Accounts\Pages\LoginPage;
+use Atom\Modules\Accounts\Pages\RegisterPage;
+use Atom\Modules\Accounts\Pages\ResetPasswordPage;
+use Atom\Page\Page;
+use Atom\Page\PageDescriptor;
+use Atom\Page\PageRoute;
 use Atom\Router\RouteEntry;
+use InvalidArgumentException;
+use ReflectionClass;
 use Atom\Security\CsrfMiddleware;
 
 final readonly class AccountsModule implements ModuleInterface
@@ -56,7 +65,12 @@ final readonly class AccountsModule implements ModuleInterface
         $context->resources("/resources", __DIR__ . "/Resources");
 
         if ($options->pages) {
-            $context->pages(__DIR__ . "/Pages", [
+            $context->pageRoutes([
+                $this->pageRoute(LoginPage::class, $options->loginPage),
+                $this->pageRoute(RegisterPage::class, $options->registerPage),
+                $this->pageRoute(ForgotPasswordPage::class, $options->forgotPasswordPage),
+                $this->pageRoute(ResetPasswordPage::class, $options->resetPasswordPage),
+            ], [
                 AccountsPageMiddleware::class,
                 CsrfMiddleware::class,
             ]);
@@ -69,6 +83,29 @@ final readonly class AccountsModule implements ModuleInterface
                 ->name("atom.accounts.logout")
                 ->title("Sign out")
                 ->description("End the authenticated session.")
+        );
+    }
+
+    /**
+     * @param class-string<Page> $default
+     * @param class-string<Page>|null $replacement
+     */
+    private function pageRoute(string $default, ?string $replacement): PageDescriptor
+    {
+        $pageClass = $replacement ?? $default;
+        if (!is_subclass_of($pageClass, Page::class) || !(new ReflectionClass($pageClass))->isInstantiable()) {
+            throw new InvalidArgumentException("Accounts page {$pageClass} must be a concrete Page class.");
+        }
+
+        $route = (new ReflectionClass($default))->getAttributes(PageRoute::class)[0]->newInstance();
+
+        return new PageDescriptor(
+            $route->path,
+            $pageClass,
+            $route->name,
+            $route->middlewares,
+            $route->title,
+            $route->description
         );
     }
 }
