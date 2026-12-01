@@ -177,6 +177,18 @@ $modules->add(Accounts::module(new AccountsOptions(
 )), "/account");
 ```
 
+### Application-owned Pages
+
+To supply application-owned Pages, pass `pages: false` in `AccountsOptions`. The default is `true`, preserving all built-in screens. Disabling Pages removes their GET and POST routes while retaining account services, route configuration, commands, jobs, resources, components, middleware and the protected logout endpoint. Register your Pages normally through `PageRegistry`, with CSRF, account rate-limit and no-store middleware as appropriate; no route-order override is needed.
+
+```php
+$modules->add(Accounts::module(new AccountsOptions(pages: false)), "/account");
+```
+
+The environment equivalent is `ACCOUNTS_PAGES=false` when using `Accounts::module()` without explicit options.
+
+### Environment settings
+
 Or use environment settings with `Accounts::module()`:
 
 ```env

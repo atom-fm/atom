@@ -55,10 +55,12 @@ final readonly class AccountsModule implements ModuleInterface
         $context->importComponents(Accounts::definitions());
         $context->resources("/resources", __DIR__ . "/Resources");
 
-        $context->pages(__DIR__ . "/Pages", [
-            AccountsPageMiddleware::class,
-            CsrfMiddleware::class,
-        ]);
+        if ($options->pages) {
+            $context->pages(__DIR__ . "/Pages", [
+                AccountsPageMiddleware::class,
+                CsrfMiddleware::class,
+            ]);
+        }
 
         $context->route(
             RouteEntry::post($routes->logout, [LogoutHandler::class, "logout"])

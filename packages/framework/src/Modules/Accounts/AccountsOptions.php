@@ -25,7 +25,8 @@ final readonly class AccountsOptions
         public ?string $registerTemplate = null,
         public ?string $forgotPasswordTemplate = null,
         public ?string $resetPasswordTemplate = null,
-        public string $themeStylesheet = ""
+        public string $themeStylesheet = "",
+        public bool $pages = true
     ) {
     }
 }

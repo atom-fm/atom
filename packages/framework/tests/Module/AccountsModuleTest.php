@@ -12,6 +12,7 @@ use Atom\Di\Bindings;
 use Atom\Di\ServiceProviderInterface;
 use Atom\Di\ServiceProviderRegistry;
 use Atom\Http\Request;
+use Atom\Identity\AuthenticatorInterface;
 use Atom\Identity\IdentityInterface;
 use Atom\Identity\IdentityProviderInterface;
 use Atom\Mail\ArrayMailer;
@@ -53,6 +54,32 @@ use SensitiveParameter;
 
 final class AccountsModuleTest extends TestCase
 {
+    protected function setUp(): void
+    {
+        Application::$app = null;
+        Route::clearRouter();
+    }
+
+    public function testPagesCanBeDisabledWhileServicesResourcesAndLogoutRemainAvailable(): void
+    {
+        $app = new AccountsTestApplication(pages: false);
+        foreach (["login", "register", "forgot-password", "reset-password"] as $path) {
+            foreach (["GET", "POST"] as $method) {
+                $this->assertSame(404, $app->handle(new Request($method, "/account/{$path}"))->getStatus());
+            }
+        }
+        $this->assertInstanceOf(NullAccountManager::class, $app->getInjector()->get(AccountManagerInterface::class));
+        $this->assertSame(200, $app->handle(new Request("GET", "/account/resources/accounts.css"))->getStatus());
+        $auth = $app->getInjector()->get(AuthenticatorInterface::class);
+        $this->assertTrue($auth->attempt("edin@example.com", "secret"));
+        $this->assertSame(403, $app->handle(new Request("POST", "/account/logout"))->getStatus());
+        $token = $app->getInjector()->get(CsrfTokenManagerInterface::class)->token();
+        $response = $app->handle(new Request("POST", "/account/logout", parsedBody: ["_token" => $token]));
+        $this->assertSame(302, $response->getStatus());
+        $this->assertSame("/goodbye", $response->headers()->get("Location"));
+        $this->assertFalse($app->getInjector()->get(AuthenticatorInterface::class)->check());
+    }
+
     protected function tearDown(): void
     {
         Application::$app = null;
@@ -538,7 +565,7 @@ final class AccountsTestApplication extends Application
     public readonly AccountsTestIdentityProvider $identities;
     public readonly AccountsTestCache $cache;
 
-    public function __construct(private readonly ?AccountManagerInterface $accounts = null)
+    public function __construct(private readonly ?AccountManagerInterface $accounts = null, private readonly bool $pages = true)
     {
         $this->session = new ArraySession(id: "accounts-test-session");
         $this->identities = new AccountsTestIdentityProvider();
@@ -565,7 +592,8 @@ final class AccountsTestApplication extends Application
             forgotPasswordWindowSeconds: 60,
             resetPasswordMaxAttempts: 2,
             resetPasswordWindowSeconds: 60,
-            themeStylesheet: "/site-theme.css"
+            themeStylesheet: "/site-theme.css",
+            pages: $this->pages
         )), "/account");
     }
 }
