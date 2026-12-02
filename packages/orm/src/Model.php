@@ -42,7 +42,7 @@ abstract class Model
                 continue;
             }
             $name = $column->columnName;
-            $value = static::toDatabaseValue($column->getValue($this));
+            $value = static::toDatabaseValue($column->toDatabase($column->getValue($this)));
             if (!array_key_exists($name, $baseline) || $baseline[$name] !== $value) {
                 $changes[$name] = $value;
             }
@@ -61,7 +61,7 @@ abstract class Model
             if ((!$firstSnapshot && !isset($known[$name])) || !$column->isInitialized($this)) {
                 continue;
             }
-            $value = static::toDatabaseValue($column->getValue($this));
+            $value = static::toDatabaseValue($column->toDatabase($column->getValue($this)));
             if (isset($known[$name])) {
                 $this->originalColumnValues[$name] = $value;
                 unset($this->unloadedDefaults[$name]);

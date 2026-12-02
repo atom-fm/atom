@@ -84,6 +84,19 @@ ORM is in maintenance mode. Routine changes focus on fixes, compatibility, and d
 - Framework registers `Db`, `EntityMetadataFactory`, and `RowHydrator` as services. Startup calls `Model::useDb()` to configure the default database for models and the database facade.
 - The API model builder recognizes `PageResult` when generating response schemas. Framework owns database configuration, schema changes, and migration orchestration.
 
+## Column converters
+
+Map a PHP list to JSON through the existing column converter option:
+
+```php
+#[Column("preferences", converter: \Atom\Database\Orm\Converter\JsonArrayConverter::class)]
+public ?array $preferences = null;
+```
+
+SQL NULL stays null; JSON [] stays an empty list. Malformed or non-array JSON is rejected. Nested JSON objects remain objects to preserve their shape. Saving and dirty checking use the converted storage value; projections apply converters only when declared on their own properties. Raw rows and bulk/storage APIs remain unconverted.
+
+Custom stateless converters implement Atom\Database\Orm\ColumnConverterInterface (fromDatabase and toDatabase) and have a parameterless constructor. Values pass through the column converter before the model's general toDatabaseValue conversion.
+
 ## MySQL and PostgreSQL integration tests
 
 From a monorepo checkout, run these commands in this package directory. Use Docker Compose and PHP 8.4 with `pdo_mysql` and `pdo_pgsql` enabled.

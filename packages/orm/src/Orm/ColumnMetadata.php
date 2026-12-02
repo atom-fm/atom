@@ -6,11 +6,13 @@ namespace Atom\Database\Orm;
 
 use Atom\Database\Orm\Attributes\Column;
 use Error;
+use InvalidArgumentException;
 use ReflectionNamedType;
 use ReflectionProperty;
 
 final readonly class ColumnMetadata
 {
+    private ?ColumnConverterInterface $valueConverter;
     public function __construct(
         public string $propertyName,
         public string $columnName,
@@ -26,6 +28,20 @@ final readonly class ColumnMetadata
         public ?string $onUpdate,
         private ReflectionProperty $property
     ) {
+        if ($converter !== null && !is_a($converter, ColumnConverterInterface::class, true)) {
+            throw new InvalidArgumentException("Column converter for {$columnName} must implement " . ColumnConverterInterface::class . ".");
+        }
+        $this->valueConverter = $converter === null ? null : new $converter();
+    }
+
+    public function fromDatabase(mixed $value): mixed
+    {
+        return $this->valueConverter === null ? $value : $this->valueConverter->fromDatabase($value);
+    }
+
+    public function toDatabase(mixed $value): mixed
+    {
+        return $this->valueConverter === null ? $value : $this->valueConverter->toDatabase($value);
     }
 
     public static function fromProperty(ReflectionProperty $property, Column $column): self

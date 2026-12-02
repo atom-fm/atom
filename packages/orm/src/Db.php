@@ -73,7 +73,7 @@ final readonly class Db
         $autoIncrementKey = null;
 
         foreach ($metadata->insertableColumns() as $column) {
-            $values[$column->columnName] = $this->toDatabaseValue($entity, $this->valueForInsert($entity, $column));
+            $values[$column->columnName] = $this->toDatabaseValue($entity, $column->toDatabase($this->valueForInsert($entity, $column)));
         }
 
         foreach ($metadata->primaryKeys() as $key) {
@@ -117,9 +117,9 @@ final readonly class Db
                     && !array_key_exists($name, $originals) && !array_key_exists($name, $values)) {
                     continue;
                 }
-                $values[$name] = $this->toDatabaseValue($entity, $this->provideValue($entity, $column, $column->onUpdate));
+                $values[$name] = $this->toDatabaseValue($entity, $column->toDatabase($this->provideValue($entity, $column, $column->onUpdate)));
             } elseif (!$entity instanceof Model) {
-                $values[$name] = $this->toDatabaseValue($entity, $column->getValue($entity));
+                $values[$name] = $this->toDatabaseValue($entity, $column->toDatabase($column->getValue($entity)));
             }
         }
 

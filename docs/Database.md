@@ -1,5 +1,25 @@
 # Database
 
+## Column converters
+
+Use the existing Column converter argument for bidirectional property/storage conversion:
+
+```php
+use Atom\Database\Orm\Attributes\Column;
+use Atom\Database\Orm\Converter\JsonArrayConverter;
+
+#[Column("pickup_state_codes", converter: JsonArrayConverter::class)]
+public ?array $pickupStateCodes = null;
+```
+
+JsonArrayConverter maps SQL NULL to PHP null and JSON [] to an empty PHP list. It accepts top-level JSON arrays only. Nested JSON objects remain objects, preserving empty-object shape when saved. PHP values must be lists (array_is_list); associative root arrays are rejected. Malformed JSON, empty strings and non-array JSON raise exceptions instead of silently dropping data.
+
+Custom converter classes implement Atom\Database\Orm\ColumnConverterInterface with fromDatabase(mixed): mixed and toDatabase(mixed): mixed. Converters are stateless and must have parameterless constructors. They receive NULL themselves and return the property's PHP type during hydration. Conversion happens before normal scalar coercion, so it also applies to projections that explicitly declare a converter.
+
+Model/Db insert and update paths encode converted values. Original snapshots and dirty checking use the same normalized storage representation, so formatting differences in stored JSON do not make a hydrated model dirty. Mutating an array item is detected on save. Unloaded nullable columns retain the existing partial-model protections.
+
+Raw rows, arrays, predicates and bulk/storage APIs (upsert, updateWhere, updateById) do not infer property casts: pass database column names and storage values there. Model::toDatabaseValue overrides still run after column conversion. Existing columns without converters retain their previous behavior.
+
 Build a support queue that shows which open tickets the team should handle first. You’ll create a `tickets` table, map its columns to a `Ticket` model, and query that model for the two highest-priority open tickets.
 
 Start in a fresh Atom Starter project with Composer dependencies installed and PDO SQLite enabled. The starter registers `DatabaseServices` during startup. Set these values in the project’s `.env` so the example uses its own local database.

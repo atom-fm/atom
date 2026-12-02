@@ -51,6 +51,7 @@ final readonly class RowHydrator
 
     private function coerce(mixed $value, ColumnMetadata $column): mixed
     {
+        if ($column->converter !== null) return $column->fromDatabase($value);
         if ($value === null || ($value === "" && $column->allowsNull)) {
             return null;
         }
