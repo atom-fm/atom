@@ -2,7 +2,13 @@
 
 Atom DI provides constructor injection, scoped services, and service provider registration for PHP 8.4.
 
-For local use, add this directory as a Composer path repository and require `atom-fm/di` at `^0.1@dev`. The bundled projects already configure the repository.
+Install the package with Composer:
+
+```sh
+composer require atom-fm/di
+```
+
+The Atom monorepo already configures local Composer path repositories for development.
 
 ```php
 use Atom\Di\Bindings;
@@ -13,6 +19,109 @@ $report = Injector::create($bindings)->get(Report::class);
 ```
 
 In this example, `Report` declares a `Clock` constructor parameter. Use an `InjectionContext` to share scoped services across resolutions in one operation.
+
+## Bind services and choose lifetimes
+
+```php
+use Atom\Di\Bindings;
+use Atom\Di\InjectionContext;
+use Atom\Di\Injector;
+
+$bindings = Bindings::create();
+$bindings->bind(Clock::class)->to(SystemClock::class)->singleton();
+$bindings->bind(RequestState::class)->toSelf()->scoped();
+$bindings->bind('report.timezone')->toValue('UTC');
+$bindings->bind('clock')->toExisting(Clock::class);
+$bindings->bind(ReportWriter::class)->toFactory(
+    static fn (Injector $injector, InjectionContext $context): ReportWriter =>
+        new ReportWriter($injector->get(Clock::class, $context))
+)->transient();
+
+$injector = Injector::create($bindings);
+$context = new InjectionContext();
+$state = $injector->get(RequestState::class, $context);
+$sameState = $injector->get(RequestState::class, $context);
+```
+
+`Bindings::type()`, `value()`, `factory()`, and `existing()` are shortcuts
+for the same registrations. Type and factory bindings are transient by default.
+An alias resolves its target with the target's lifetime. Use one context per
+request, job, or other operation. You can also seed the context with an existing
+value using `$context->set(RequestState::class, $state)`.
+
+## Inject named values and invoke callables
+
+Use `#[Inject]` for a named token. Pass named arguments to `instantiate()` or
+`invoke()` when the caller should supply a parameter directly.
+
+```php
+use Atom\Di\Attributes\Inject;
+
+final class Report
+{
+    public function __construct(
+        public Clock $clock,
+        #[Inject('report.timezone')]
+        public string $timezone
+    ) {
+    }
+}
+
+$report = $injector->instantiate(Report::class, ['timezone' => 'Europe/Sarajevo'], $context);
+$result = $injector->invoke(
+    static fn (ReportWriter $writer, Report $report) => $writer->write($report),
+    ['report' => $report],
+    $context
+);
+```
+
+## Compose providers and child injectors
+
+Implement `ServiceProviderInterface::register(Bindings $bindings): void` to group
+registrations by feature. The registry accepts provider instances or class names
+that can be constructed without arguments. Use `bindings()` to obtain a fresh
+set of registrations, `register($bindings)` to populate an existing set, or
+`injector()` to build an injector directly.
+
+```php
+use Atom\Di\ServiceProviderRegistry;
+
+$injector = ServiceProviderRegistry::create()
+    ->add(ReportingServices::class)
+    ->injector();
+
+$overrides = Bindings::create()->value(Clock::class, new FrozenClock());
+$testInjector = $injector->createChild($overrides);
+```
+
+Use child injectors to override selected tokens. A singleton inherited from the
+parent is resolved by the parent with its own dependencies. Register a service in
+the child if that service should be constructed using the child's overrides.
+
+## Match unregistered types
+
+Use a type factory when a family of classes follows the same construction rule.
+`TypeInfo` can match a namespace, base class, or attribute. The factory receives
+the requested class name, injector, and active context.
+
+```php
+use Atom\Di\TypeFactory;
+use Atom\Di\TypeInfo;
+
+$bindings->addTypeFactory(TypeFactory::match(
+    static fn (TypeInfo $type): bool => $type->hasAttribute(UseReportingTimezone::class),
+    static fn (string $class, Injector $injector, InjectionContext $context): object =>
+        $injector->instantiate(
+            $class,
+            ['timezone' => $injector->get('report.timezone', $context)],
+            $context
+        )
+));
+```
+
+Here the attribute marks classes with a `timezone` constructor parameter.
+`instantiate()` constructs the class directly. Use it inside the factory to
+avoid resolving the same token again through `get()`.
 
 ## Supported API
 
