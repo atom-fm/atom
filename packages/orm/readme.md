@@ -2,9 +2,25 @@
 
 Atom ORM provides attribute-based entity mapping, models, relations, and PDO persistence. It uses `atom-fm/sql` for query building and compilation.
 
-Install with `composer require atom-fm/orm`. Supply a PDO connection in exception mode and the compiler for its dialect. This example uses SQLite with an in-memory database. The current Composer constraint selects the 0.1 series of Atom SQL.
+## Installation
+
+```sh
+composer require atom-fm/orm
+```
+
+Use PHP 8.4 with the PDO driver for your database. The current Composer constraint selects the 0.1 series of Atom SQL. Atom Database can manage schema and migrations for the same connection.
+
+## Save and query a model
+
+Save this example as `articles.php` beside your Composer `vendor` directory and run `php articles.php`. It uses an in-memory SQLite database. For MySQL or PostgreSQL, use the corresponding PDO driver and SQL compiler.
+
+The model's table and column attributes map PHP properties to database fields. A new model starts with a null primary key. After the insert, ORM assigns the generated key.
 
 ```php
+<?php
+
+require __DIR__ . "/vendor/autoload.php";
+
 use Atom\Database\Db;
 use Atom\Database\Model;
 use Atom\Database\Orm\Attributes\Column;
@@ -40,6 +56,77 @@ foreach ($page as $article) {
 ```
 
 Use `$db->select(Article::class)` and `$db->save($article)` to choose the database explicitly. Use `Model::useDb()` when calling the model's convenience methods through a shared default database.
+
+## Choose the result shape
+
+Use the model class when you want hydrated entities and the table name when
+you want associative arrays. These examples reuse the connection and model
+from the quick start.
+
+```php
+$article = $db->select(Article::class)->where("id", 1)->first();
+$titles = $db->select("articles")->orderBy("id")->pluck("title");
+$rows = $db->select("articles")->columns("id", "title")->orderBy("id")->all();
+$page = $db->select(Article::class)->orderBy("id")->paginate(1, 10);
+```
+
+`first()` returns `null` when no row matches. `all()` returns an empty array
+when there are no matches. Use `asArrays()` to return arrays from a model
+query or `asProjection(ArticleSummary::class)` to hydrate selected columns
+into a dedicated read class. Match selected column names or aliases to the
+projection's properties.
+
+## Load and filter relationships
+
+For an article with comments, add this property to the `Article` model and
+import `Atom\Database\Orm\Attributes\HasMany`. Map the related `Comment`
+model to the comments table, with `article_id` pointing to the article's ID.
+
+```php
+#[HasMany(Comment::class, foreignKey: "article_id", localKey: "id")]
+public array $comments = [];
+```
+
+Call `with()` to populate the relation as the articles are loaded. Use
+`whereHas()` to select only articles with related rows, and `withCount()`
+when you need a count alongside each article. Select the derived count into
+an array result or a projection with a matching property.
+
+```php
+$articles = $db->select(Article::class)
+    ->whereHas("comments")
+    ->with("comments")
+    ->orderBy("id")
+    ->all();
+
+$articleCounts = $db->select(Article::class)
+    ->withCount("comments", "comment_count")
+    ->asArrays()
+    ->orderBy("id")
+    ->all();
+```
+
+Use `BelongsTo` for the reverse relation, with `foreignKey` on the current
+model and `ownerKey` on the related model. To load a relation after querying,
+use `$db->load($article, "comments")` or `$db->loadMany($articles, "comments")`.
+
+## Write within a transaction
+
+Use the `Db` instance supplied to the callback so every write uses the
+connection that opened the transaction:
+
+```php
+$db->transaction(function (Db $db): void {
+    foreach (["Draft one", "Draft two"] as $title) {
+        $draft = new Article();
+        $draft->title = $title;
+        $db->save($draft);
+    }
+});
+```
+
+For an existing model, change its properties and call `save()` to write the
+changes. Use `$db->delete($article)` to remove it by primary key.
 
 ## Model connection routing
 

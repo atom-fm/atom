@@ -4,13 +4,54 @@ Use PDO drivers, schema tools, and migrations for SQLite, MySQL, and PostgreSQL.
 The package uses Atom ORM for PDO execution and Atom SQL for query compilation.
 Enable the PDO extension for the database you want to use.
 
+## Installation
+
 ```sh
 composer require atom-fm/database
 ```
 
 The current Composer constraints select the 0.1 series of Atom ORM and Atom SQL.
 
+## Create and run a migration
+
+Create `migrations/202601010001_create_articles.php`. The file returns an
+anonymous migration. `up()` creates the table, and `down()` reverses that
+operation.
+
 ```php
+<?php
+
+use Atom\Database\Migration\Migration;
+use Atom\Database\Schema\Schema;
+use Atom\Database\Schema\Table;
+
+return new class extends Migration {
+    public function up(Schema $schema): void
+    {
+        $schema->create("articles", function (Table $table): void {
+            $table->id();
+            $table->string("slug", 150);
+            $table->string("title");
+            $table->text("body")->nullable();
+            $table->unique("slug");
+        });
+    }
+
+    public function down(Schema $schema): void
+    {
+        $schema->drop("articles");
+    }
+};
+```
+
+Save this runner as `migrate.php` beside `vendor/` and `migrations/`.
+It uses a local SQLite file so the schema and migration history persist.
+
+```php
+<?php
+
+require __DIR__ . "/vendor/autoload.php";
+
 use Atom\Database\DatabaseConnection;
 use Atom\Database\Driver\SqliteDriver;
 use Atom\Database\Migration\DatabaseMigrationRepository;
@@ -18,7 +59,7 @@ use Atom\Database\Migration\MigrationDiscovery;
 use Atom\Database\Migration\MigrationOptions;
 use Atom\Database\Migration\Migrator;
 
-$driver = SqliteDriver::memory();
+$driver = new SqliteDriver(__DIR__ . "/app.sqlite");
 $connection = new DatabaseConnection($driver);
 $migrator = new Migrator(
     $connection,
@@ -27,8 +68,42 @@ $migrator = new Migrator(
     new MigrationDiscovery(),
     new MigrationOptions(__DIR__ . "/migrations"),
 );
-$migrator->run();
+$result = $migrator->run();
+echo $result->count(), " migration(s) applied", PHP_EOL;
 ```
+
+Run `php migrate.php` to apply pending files. Run it again to confirm the
+same migration is already recorded. Use `SqliteDriver::memory()` for tests
+that need a temporary database. To target MySQL or PostgreSQL, swap in
+`MySqlDriver` or `PostgresDriver` and provide that database's connection
+settings. Keep credentials in application configuration.
+
+## Inspect, preview, and roll back
+
+Use these operations in separate commands or scripts that share the runner's
+configuration:
+
+| Operation | Behavior |
+| --- | --- |
+| `$migrator->pending()` | Lists discovered migrations that have not been applied. |
+| `$migrator->status()` | Reports applied and pending migrations with their recorded history. |
+| `$migrator->sql()` | Previews the SQL for pending migrations without applying their schema changes. |
+| `$migrator->run()` | Applies pending migrations under a lock and records them as a batch. |
+| `$migrator->rollback(1)` | Reverses the latest applied batch using its `down()` methods. |
+
+Use the schema API inside migrations to check existing schema or change
+an existing table. For live inspection outside a migration, get the
+inspector from the driver:
+
+```php
+$inspector = $driver->schemaInspector($connection);
+$hasArticles = $inspector->hasTable("articles");
+$hasSlug = $hasArticles && $inspector->hasColumn("articles", "slug");
+```
+
+`DatabaseConnection` also provides the ORM connection API. Use it with
+`new \Atom\Database\Db($connection)` when models should use the same
+connection as the migration runner.
 
 ## Supported API
 
