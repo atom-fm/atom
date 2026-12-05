@@ -6,8 +6,8 @@
     "require": {
         "php": "^8.4",
         "ext-pdo": "*",
-        "atom-fm/orm": "^0.1",
-        "atom-fm/sql": "^0.1"
+        "atom-fm/orm": "^1.0",
+        "atom-fm/sql": "^1.0"
     },
     "require-dev": {
         "phpunit/phpunit": "^11.0",
@@ -45,7 +45,7 @@
             "options": {
                 "symlink": true,
                 "versions": {
-                    "atom-fm/sql": "dev-master"
+                    "atom-fm/sql": "1.0.x-dev"
                 },
                 "reference": "none"
             }
@@ -56,7 +56,7 @@
             "options": {
                 "symlink": true,
                 "versions": {
-                    "atom-fm/orm": "dev-master"
+                    "atom-fm/orm": "1.0.x-dev"
                 },
                 "reference": "none"
             }

@@ -4,11 +4,11 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "8e0af663a36debbac0c57d6c6cd63913",
+    "content-hash": "7b4157362017f70413bb73df16293cc2",
     "packages": [
         {
             "name": "atom-fm/view",
-            "version": "0.1.x-dev",
+            "version": "1.0.x-dev",
             "dist": {
                 "type": "path",
                 "url": "../view"
@@ -88,7 +88,7 @@
         },
         {
             "name": "atom-fm/console",
-            "version": "0.1.x-dev",
+            "version": "1.0.x-dev",
             "dist": {
                 "type": "path",
                 "url": "../console"
@@ -139,7 +139,7 @@
         },
         {
             "name": "atom-fm/di",
-            "version": "0.1.x-dev",
+            "version": "1.0.x-dev",
             "dist": {
                 "type": "path",
                 "url": "../di"
@@ -196,19 +196,24 @@
                 "url": "../framework"
             },
             "require": {
-                "atom-fm/console": "^0.1",
-                "atom-fm/di": "^0.1",
-                "atom-fm/mail": "^0.1",
-                "atom-fm/profiler": "^0.1",
-                "atom-fm/validation": "^0.1",
-                "atom-fm/view": "^0.1",
+                "atom-fm/client": "^0.1",
+                "atom-fm/console": "^1.0",
+                "atom-fm/di": "^1.0",
+                "atom-fm/mail": "^1.0",
+                "atom-fm/profiler": "^1.0",
+                "atom-fm/validation": "^1.0",
+                "atom-fm/view": "^1.0",
                 "dragonmantank/cron-expression": "^3.6",
                 "php": "^8.4"
             },
+            "conflict": {
+                "symfony/mailer": ">=8.0.0 <8.1.12",
+                "symfony/mime": ">=7.4.0 <7.4.22 || >=8.0.0 <8.1.10"
+            },
             "require-dev": {
-                "atom-fm/database": "^0.1",
-                "atom-fm/orm": "^0.1",
-                "atom-fm/sql": "^0.1",
+                "atom-fm/database": "^1.0",
+                "atom-fm/orm": "^1.0",
+                "atom-fm/sql": "^1.0",
                 "phpbench/phpbench": "~1.4.0",
                 "phpstan/phpstan": "^2.2",
                 "phpunit/phpunit": "^11.0"
@@ -219,7 +224,7 @@
             "type": "library",
             "extra": {
                 "branch-alias": {
-                    "dev-master": "0.2.x-dev"
+                    "dev-master": "0.3.x-dev"
                 }
             },
             "autoload": {
@@ -259,14 +264,15 @@
         },
         {
             "name": "atom-fm/mail",
-            "version": "0.1.x-dev",
+            "version": "1.0.x-dev",
             "dist": {
                 "type": "path",
                 "url": "../mail"
             },
             "require": {
                 "php": "^8.4",
-                "symfony/mailer": "^8.0.12"
+                "symfony/mailer": "^8.1.12",
+                "symfony/mime": "^7.4.22 || ^8.1.10"
             },
             "require-dev": {
                 "phpstan/phpstan": "^2.2",
@@ -311,7 +317,7 @@
         },
         {
             "name": "atom-fm/profiler",
-            "version": "0.1.x-dev",
+            "version": "1.0.x-dev",
             "dist": {
                 "type": "path",
                 "url": "../profiler"
@@ -362,7 +368,7 @@
         },
         {
             "name": "atom-fm/validation",
-            "version": "0.1.x-dev",
+            "version": "1.0.x-dev",
             "dist": {
                 "type": "path",
                 "url": "../validation"
@@ -2787,16 +2793,16 @@
         },
         {
             "name": "symfony/mailer",
-            "version": "v8.1.12",
+            "version": "v8.2.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/symfony/mailer.git",
-                "reference": "535515ab0bdc7efbfb7161fe23c6bf7434e26b93"
+                "reference": "b328a1749e4842ff2ded121aee5dcc45e5df80b7"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/symfony/mailer/zipball/535515ab0bdc7efbfb7161fe23c6bf7434e26b93",
-                "reference": "535515ab0bdc7efbfb7161fe23c6bf7434e26b93",
+                "url": "https://api.github.com/repos/symfony/mailer/zipball/b328a1749e4842ff2ded121aee5dcc45e5df80b7",
+                "reference": "b328a1749e4842ff2ded121aee5dcc45e5df80b7",
                 "shasum": ""
             },
             "require": {
@@ -2804,18 +2810,28 @@
                 "php": ">=8.4.1",
                 "psr/event-dispatcher": "^1",
                 "psr/log": "^1|^2|^3",
+                "symfony/deprecation-contracts": "^2.5|^3",
                 "symfony/event-dispatcher": "^7.4|^8.0",
-                "symfony/mime": "^7.4|^8.0",
+                "symfony/mime": "^8.2",
                 "symfony/service-contracts": "^2.5|^3"
             },
             "conflict": {
+                "symfony/config": "<8.2",
+                "symfony/console": "<8.2",
+                "symfony/dependency-injection": "<8.2",
                 "symfony/http-client-contracts": "<2.5"
             },
             "require-dev": {
-                "symfony/console": "^7.4|^8.0",
+                "symfony/clock": "^7.4|^8.0",
+                "symfony/config": "^8.2",
+                "symfony/console": "^8.2",
+                "symfony/dependency-injection": "^8.2",
                 "symfony/http-client": "^7.4|^8.0",
                 "symfony/messenger": "^7.4|^8.0",
-                "symfony/twig-bridge": "^7.4|^8.0"
+                "symfony/process": "^7.4|^8.0",
+                "symfony/rate-limiter": "^7.4|^8.0",
+                "symfony/twig-bridge": "^7.4|^8.0",
+                "symfony/webhook": "^8.2"
             },
             "type": "library",
             "autoload": {
@@ -2843,7 +2859,7 @@
             "description": "Helps sending emails",
             "homepage": "https://symfony.com",
             "support": {
-                "source": "https://github.com/symfony/mailer/tree/v8.1.12"
+                "source": "https://github.com/symfony/mailer/tree/v8.2.0"
             },
             "funding": [
                 {
@@ -2863,20 +2879,20 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-11-24T18:01:43+00:00"
+            "time": "2026-11-27T14:25:25+00:00"
         },
         {
             "name": "symfony/mime",
-            "version": "v8.1.12",
+            "version": "v8.2.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/symfony/mime.git",
-                "reference": "4bf4ecda5ac1f1db2e9a0793675d2fc69d7cc864"
+                "reference": "e25af849162db5d5a8cfc54f26c9294546ddef50"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/symfony/mime/zipball/4bf4ecda5ac1f1db2e9a0793675d2fc69d7cc864",
-                "reference": "4bf4ecda5ac1f1db2e9a0793675d2fc69d7cc864",
+                "url": "https://api.github.com/repos/symfony/mime/zipball/e25af849162db5d5a8cfc54f26c9294546ddef50",
+                "reference": "e25af849162db5d5a8cfc54f26c9294546ddef50",
                 "shasum": ""
             },
             "require": {
@@ -2887,17 +2903,24 @@
             "conflict": {
                 "egulias/email-validator": "~3.0.0",
                 "phpdocumentor/reflection-docblock": "<5.2|>=7",
-                "phpdocumentor/type-resolver": "<1.5.1"
+                "phpdocumentor/type-resolver": "<1.5.1",
+                "symfony/dependency-injection": "<8.1"
             },
             "require-dev": {
                 "egulias/email-validator": "^2.1.10|^3.1|^4",
                 "league/html-to-markdown": "^5.0",
                 "phpdocumentor/reflection-docblock": "^5.2|^6.0",
-                "symfony/dependency-injection": "^7.4|^8.0",
+                "symfony/clock": "^7.4|^8.0",
+                "symfony/config": "^7.4|^8.0",
+                "symfony/dependency-injection": "^8.1",
+                "symfony/filesystem": "^7.4|^8.0",
                 "symfony/process": "^7.4|^8.0",
                 "symfony/property-access": "^7.4|^8.0",
                 "symfony/property-info": "^7.4|^8.0",
                 "symfony/serializer": "^7.4.17|^8.1.5"
+            },
+            "suggest": {
+                "symfony/process": "For PGP/MIME signing and encryption support"
             },
             "type": "library",
             "autoload": {
@@ -2929,7 +2952,7 @@
                 "mime-type"
             ],
             "support": {
-                "source": "https://github.com/symfony/mime/tree/v8.1.12"
+                "source": "https://github.com/symfony/mime/tree/v8.2.0"
             },
             "funding": [
                 {
@@ -2949,7 +2972,7 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-11-24T16:43:41+00:00"
+            "time": "2026-11-27T14:25:25+00:00"
         },
         {
             "name": "symfony/polyfill-intl-idn",

@@ -4,11 +4,11 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "5f703a86aad9f7104aab70ddaefcc8af",
+    "content-hash": "1e3e233d568c01c1ab1a86c3846280c3",
     "packages": [
         {
             "name": "atom-fm/sql",
-            "version": "dev-master",
+            "version": "1.0.x-dev",
             "dist": {
                 "type": "path",
                 "url": "../sql"

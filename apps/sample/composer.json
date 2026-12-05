@@ -26,7 +26,7 @@
             "options": {
                 "symlink": true,
                 "versions": {
-                    "atom-fm/sql": "dev-master"
+                    "atom-fm/sql": "1.0.x-dev"
                 },
                 "reference": "none"
             }
@@ -37,7 +37,7 @@
             "options": {
                 "symlink": true,
                 "versions": {
-                    "atom-fm/orm": "dev-master"
+                    "atom-fm/orm": "1.0.x-dev"
                 },
                 "reference": "none"
             }
@@ -48,7 +48,7 @@
             "options": {
                 "symlink": true,
                 "versions": {
-                    "atom-fm/database": "0.1.x-dev"
+                    "atom-fm/database": "1.0.x-dev"
                 },
                 "reference": "none"
             }
@@ -70,7 +70,7 @@
             "options": {
                 "symlink": true,
                 "versions": {
-                    "atom-fm/validation": "0.1.x-dev"
+                    "atom-fm/validation": "1.0.x-dev"
                 },
                 "reference": "none"
             }
@@ -81,7 +81,7 @@
             "options": {
                 "symlink": true,
                 "versions": {
-                    "atom-fm/view": "0.1.x-dev"
+                    "atom-fm/view": "1.0.x-dev"
                 },
                 "reference": "none"
             }
@@ -92,7 +92,7 @@
             "options": {
                 "symlink": true,
                 "versions": {
-                    "atom-fm/di": "0.1.x-dev"
+                    "atom-fm/di": "1.0.x-dev"
                 },
                 "reference": "none"
             }
@@ -103,7 +103,7 @@
             "options": {
                 "symlink": true,
                 "versions": {
-                    "atom-fm/profiler": "0.1.x-dev"
+                    "atom-fm/profiler": "1.0.x-dev"
                 },
                 "reference": "none"
             }
@@ -114,7 +114,7 @@
             "options": {
                 "symlink": true,
                 "versions": {
-                    "atom-fm/mail": "0.1.x-dev"
+                    "atom-fm/mail": "1.0.x-dev"
                 },
                 "reference": "none"
             }
@@ -125,16 +125,26 @@
             "options": {
                 "symlink": true,
                 "versions": {
-                    "atom-fm/console": "0.1.x-dev"
+                    "atom-fm/console": "1.0.x-dev"
                 },
                 "reference": "none"
+            }
+        },
+        {
+            "type": "path",
+            "url": "../../packages/client",
+            "options": {
+                "symlink": true,
+                "versions": {
+                    "atom-fm/client": "0.1.x-dev"
+                }
             }
         }
     ],
     "require": {
         "php": "^8.4",
         "atom-fm/framework": "^0.2",
-        "atom-fm/database": "^0.1",
+        "atom-fm/database": "^1.0",
         "atom-fm/components": "^0.2"
     },
     "require-dev": {

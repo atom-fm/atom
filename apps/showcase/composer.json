@@ -6,12 +6,126 @@
     "require": {
         "php": "^8.4",
         "atom-fm/framework": "^0.2.1",
-        "atom-fm/lucide": "^0.2.1",
+        "atom-fm/lucide": "^1.0",
         "atom-fm/components": "^0.2.1"
     },
     "autoload": {
         "psr-4": {
             "Showcase\\": "app/"
         }
-    }
+    },
+    "repositories": [
+        {
+            "type": "path",
+            "url": "../../packages/client",
+            "options": {
+                "symlink": true,
+                "versions": {
+                    "atom-fm/client": "0.1.x-dev"
+                },
+                "reference": "none"
+            }
+        },
+        {
+            "type": "path",
+            "url": "../../packages/components",
+            "options": {
+                "symlink": true,
+                "versions": {
+                    "atom-fm/components": "0.2.x-dev"
+                },
+                "reference": "none"
+            }
+        },
+        {
+            "type": "path",
+            "url": "../../packages/console",
+            "options": {
+                "symlink": true,
+                "versions": {
+                    "atom-fm/console": "1.0.x-dev"
+                },
+                "reference": "none"
+            }
+        },
+        {
+            "type": "path",
+            "url": "../../packages/di",
+            "options": {
+                "symlink": true,
+                "versions": {
+                    "atom-fm/di": "1.0.x-dev"
+                },
+                "reference": "none"
+            }
+        },
+        {
+            "type": "path",
+            "url": "../../packages/framework",
+            "options": {
+                "symlink": true,
+                "versions": {
+                    "atom-fm/framework": "0.2.x-dev"
+                },
+                "reference": "none"
+            }
+        },
+        {
+            "type": "path",
+            "url": "../../packages/lucide",
+            "options": {
+                "symlink": true,
+                "versions": {
+                    "atom-fm/lucide": "1.0.x-dev"
+                },
+                "reference": "none"
+            }
+        },
+        {
+            "type": "path",
+            "url": "../../packages/mail",
+            "options": {
+                "symlink": true,
+                "versions": {
+                    "atom-fm/mail": "1.0.x-dev"
+                },
+                "reference": "none"
+            }
+        },
+        {
+            "type": "path",
+            "url": "../../packages/profiler",
+            "options": {
+                "symlink": true,
+                "versions": {
+                    "atom-fm/profiler": "1.0.x-dev"
+                },
+                "reference": "none"
+            }
+        },
+        {
+            "type": "path",
+            "url": "../../packages/validation",
+            "options": {
+                "symlink": true,
+                "versions": {
+                    "atom-fm/validation": "1.0.x-dev"
+                },
+                "reference": "none"
+            }
+        },
+        {
+            "type": "path",
+            "url": "../../packages/view",
+            "options": {
+                "symlink": true,
+                "versions": {
+                    "atom-fm/view": "1.0.x-dev"
+                },
+                "reference": "none"
+            }
+        }
+    ],
+    "minimum-stability": "dev",
+    "prefer-stable": true
 }

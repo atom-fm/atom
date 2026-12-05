@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "50306b0b8762fa599e0b768b78dad671",
+    "content-hash": "4b594851b43766ff2b49158fee26aa0e",
     "packages": [
         {
             "name": "atom-fm/client",
@@ -35,7 +35,7 @@
         },
         {
             "name": "atom-fm/console",
-            "version": "0.1.x-dev",
+            "version": "1.0.x-dev",
             "dist": {
                 "type": "path",
                 "url": "../console"
@@ -86,7 +86,7 @@
         },
         {
             "name": "atom-fm/di",
-            "version": "0.1.x-dev",
+            "version": "1.0.x-dev",
             "dist": {
                 "type": "path",
                 "url": "../di"
@@ -137,7 +137,7 @@
         },
         {
             "name": "atom-fm/mail",
-            "version": "0.1.x-dev",
+            "version": "1.0.x-dev",
             "dist": {
                 "type": "path",
                 "url": "../mail"
@@ -190,7 +190,7 @@
         },
         {
             "name": "atom-fm/profiler",
-            "version": "0.1.x-dev",
+            "version": "1.0.x-dev",
             "dist": {
                 "type": "path",
                 "url": "../profiler"
@@ -241,7 +241,7 @@
         },
         {
             "name": "atom-fm/validation",
-            "version": "0.1.x-dev",
+            "version": "1.0.x-dev",
             "dist": {
                 "type": "path",
                 "url": "../validation"
@@ -292,7 +292,7 @@
         },
         {
             "name": "atom-fm/view",
-            "version": "0.1.x-dev",
+            "version": "1.0.x-dev",
             "dist": {
                 "type": "path",
                 "url": "../view"
@@ -1460,14 +1460,14 @@
     "packages-dev": [
         {
             "name": "atom-fm/database",
-            "version": "0.1.x-dev",
+            "version": "1.0.x-dev",
             "dist": {
                 "type": "path",
                 "url": "../database"
             },
             "require": {
-                "atom-fm/orm": "^0.1",
-                "atom-fm/sql": "^0.1",
+                "atom-fm/orm": "^1.0",
+                "atom-fm/sql": "^1.0",
                 "ext-pdo": "*",
                 "php": "^8.4"
             },
@@ -1514,13 +1514,13 @@
         },
         {
             "name": "atom-fm/orm",
-            "version": "dev-master",
+            "version": "1.0.x-dev",
             "dist": {
                 "type": "path",
                 "url": "../orm"
             },
             "require": {
-                "atom-fm/sql": "^0.1",
+                "atom-fm/sql": "^1.0",
                 "ext-pdo": "*",
                 "php": "^8.4"
             },
@@ -1562,7 +1562,7 @@
         },
         {
             "name": "atom-fm/sql",
-            "version": "dev-master",
+            "version": "1.0.x-dev",
             "dist": {
                 "type": "path",
                 "url": "../sql"
