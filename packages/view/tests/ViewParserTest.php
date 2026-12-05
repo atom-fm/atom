@@ -18,6 +18,15 @@ use PHPUnit\Framework\TestCase;
 
 final class ViewParserTest extends TestCase
 {
+    public function testRenderStringParsesAndEscapesVariables(): void
+    {
+        $renderer = new \Atom\View\Render\ViewRenderer();
+        self::assertSame(
+            '<h1>Hello &lt;Atom&gt;</h1>',
+            $renderer->renderString('<h1>Hello {{ $name }}</h1>', ["name" => "<Atom>"])
+        );
+    }
+
     public function testParsesNestedElementsTextAndAttributes(): void
     {
         $template = (new ViewParser())->parse(

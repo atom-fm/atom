@@ -49,6 +49,12 @@ final readonly class ViewRenderer
         return $this->renderNodes($template->children, $context);
     }
 
+    /** @param array<string, mixed>|ViewContext $variables */
+    public function renderString(string $source, array|ViewContext $variables = []): string
+    {
+        return $this->render((new ViewParser())->parse($source), $variables);
+    }
+
     /**
      * @param array<string, mixed>|ViewContext $variables
      */
