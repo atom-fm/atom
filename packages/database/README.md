@@ -4,6 +4,12 @@ Use PDO drivers, schema tools, and migrations for SQLite, MySQL, and PostgreSQL.
 The package uses Atom ORM for PDO execution and Atom SQL for query compilation.
 Enable the PDO extension for the database you want to use.
 
+```sh
+composer require atom-fm/database
+```
+
+The current Composer constraints select the 0.1 series of Atom ORM and Atom SQL.
+
 ```php
 use Atom\Database\DatabaseConnection;
 use Atom\Database\Driver\SqliteDriver;
@@ -35,6 +41,9 @@ documentation for the APIs below.
 | Schema | Define changes with `Schema`, `Table`, and their column and index builders. Use the driver's schema inspector to check tables and columns. |
 | Migrations | Implement `Migration::up()` and supply `down()` for reversible migrations. Discover anonymous or named migrations using `MigrationDiscovery` and `MigrationOptions`. Use `Migrator` to inspect status, preview SQL, apply pending migrations, or roll back batches. |
 | History and locks | Use `DatabaseMigrationRepository` for history and the driver's lock manager for migration coordination. The migrator accepts the repository and lock-manager interfaces for custom implementations. |
+
+`hasTable()` checks for tables and returns false for views on SQLite,
+MySQL, and PostgreSQL.
 
 Discovery rejects duplicate migration filenames across subdirectories before
 applying any migration or invoking the reset callback. Rollback stops at a
