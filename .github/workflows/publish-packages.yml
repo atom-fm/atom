@@ -100,7 +100,9 @@ jobs:
                       apps/starter/ "$target/"
                   cd "$target"
                   mv composer.dist.json composer.json
-                  composer update --no-interaction --no-progress
+                  mv composer.dist.lock composer.lock
+                  composer validate --strict
+                  composer install --no-interaction --no-progress
                   git add --all
                   if ! git diff --cached --quiet; then
                       git commit -m "Sync starter from atom-fm/atom@${GITHUB_SHA::7}"
