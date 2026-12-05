@@ -2,6 +2,39 @@
 
 `atom-fm/validation` validates arrays with fluent schemas and objects with PHP attributes. It runs in plain PHP scripts as well as in Atom applications.
 
+## Installation
+
+```sh
+composer require atom-fm/validation
+```
+
+## Validate arrays with a schema
+
+Use a schema for input such as decoded JSON or form data. Add `required()`
+when a field must be present and non-empty. For example, `email()` checks
+the format of a supplied address and accepts an empty value on its own.
+
+```php
+use Atom\Validation\Schema;
+
+$schema = Schema::make();
+$schema->field("email")->required()->email();
+$schema->field("quantity")->required()->numeric()->between(1, 10);
+
+$result = $schema->validate(["email" => "invalid", "quantity" => 3]);
+
+if ($result->failed()) {
+    echo $result->first("email"), PHP_EOL;
+}
+```
+
+Use `messages()` to group error messages by field for rendering, or
+`errorsFor("email")` to inspect structured errors for one field. Each
+error has a field, message, code, and parameters. The JSON representation
+contains `valid` and `errors`.
+
+## Validate objects with attributes
+
 Save this example beside your Composer `vendor` directory and run it with PHP. The nested rules report errors using dotted property paths.
 
 ```php
@@ -39,9 +72,69 @@ echo $validator->validate($order)->passed() ? "Order valid" : "Order invalid", P
 
 From the monorepo root, run `composer install:validation` and `composer validation:check` to develop the package.
 
-To validate arrays against model attributes, use `Validator::for(Order::class)`. A child array under a `#[ValidateNested]` property uses that property's declared class to look up its rules. Child objects use their runtime class. Both report dotted paths such as `address.postalCode`.
+`Validator::for()` creates a validator that selects rules when you call
+`validate()`. With an object, it uses the object's runtime class. In the
+example above, it reads the attributes on `Order`, then follows
+`#[ValidateNested]` to validate `ShippingAddress`.
+
+For a plain array, pass the model class explicitly so the validator knows
+where to find the attributes:
+
+```php
+$result = Validator::for(Order::class)->validate([
+    "address" => ["postalCode" => ""],
+]);
+
+echo $result->first("address.postalCode"), PHP_EOL;
+```
+
+For a nested array, the validator finds the rules on the property's declared
+class. For a nested object, it uses the object's runtime class. Both report
+dotted paths such as `address.postalCode`.
+
+You can also pass a fluent schema to `Validator::for($schema)` to use that
+schema's rules.
 
 Rule attributes and `#[ValidateNested]` apply to public instance properties. The validator skips private, protected, and static properties for both objects and arrays validated against a model class.
+
+## Add a custom rule
+
+Implement `ValidationRuleInterface` and register the rule with
+`Field::rule()`. The context gives the rule access to sibling values in
+the input. A rule returns `null` on success or a `ValidationError` on failure.
+
+```php
+use Atom\Validation\Schema;
+use Atom\Validation\ValidationContext;
+use Atom\Validation\ValidationError;
+use Atom\Validation\ValidationRuleInterface;
+
+final class MatchesField implements ValidationRuleInterface
+{
+    public function __construct(private readonly string $otherField)
+    {
+    }
+
+    public function validate(mixed $value, ValidationContext $context): ?ValidationError
+    {
+        if ($value === ($context->data[$this->otherField] ?? null)) {
+            return null;
+        }
+
+        return new ValidationError(
+            $context->field,
+            "This value must match {field}.",
+            "matches_field",
+            ["field" => $this->otherField]
+        );
+    }
+}
+
+$schema = Schema::make();
+$schema->field("password")->required();
+$schema->field("confirmation")->required()->rule(new MatchesField("password"));
+$result = $schema->validate(["password" => "secret", "confirmation" => "different"]);
+```
 
 ## Supported API
 
