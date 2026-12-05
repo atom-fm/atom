@@ -2,7 +2,13 @@
 
 Atom View parses `.atom.html` templates and renders PHP components. The package requires PHP 8.4 and is available locally in the Atom monorepo.
 
-Install with `composer require atom-fm/view`. The monorepo configures a Composer path repository for its bundled projects.
+## Installation
+
+```sh
+composer require atom-fm/view
+```
+
+## Render templates
 
 ```php
 use Atom\View\Parser\ViewParser;
@@ -19,6 +25,91 @@ echo (new ViewRenderer())->renderString('<h1>Hello {{ $name }}</h1>', ["name" =>
 ```
 
 Pass only trusted template source and supply external input through render variables.
+
+Use `renderFile()` to render from a path. If you render the same template
+with different variables, keep the parsed template and pass it to `render()`
+for each set of values.
+
+## Write template markup
+
+Supply `articles` and `listAttributes` as render variables:
+
+```html
+@if ($articles !== [])
+    <ul {{ $listAttributes }}>
+        @foreach ($articles as $article)
+            <li><a :href="$article['url']">{{ $article['title'] }}</a></li>
+        @endforeach
+    </ul>
+@else
+    <p>No articles yet.</p>
+@endif
+```
+
+`{{ ... }}` interpolates escaped text, `:href` binds an expression to an
+attribute, and `{{ $listAttributes }}` spreads an attribute array into the tag
+(for example, `["class" => "results"]`). Validate link destinations according
+to your application's rules. Templates can execute PHP, so keep template source
+trusted and pass external input as variables.
+
+## Register and render components
+
+Extend `TemplateComponent` and declare the inputs as public properties:
+
+```php
+use Atom\View\Component\TemplateComponent;
+
+final class DetailPanel extends TemplateComponent
+{
+    public string $title = "";
+}
+```
+
+Save `<section><h2>{{ $this->title }}</h2></section>` in
+`DetailPanel.atom.html` beside the class. Register the tag for use in templates:
+
+```php
+use Atom\View\Component\ComponentRegistry;
+use Atom\View\Render\ViewRenderer;
+
+$components = (new ComponentRegistry())->register("DetailPanel", DetailPanel::class);
+$renderer = new ViewRenderer(components: $components);
+
+echo $renderer->renderString('<DetailPanel :title="$heading" />', [
+    "heading" => "Delivery details",
+]);
+```
+
+Use `renderComponent(DetailPanel::class, ["title" => "Delivery details"])`
+to render the class directly. Import a `ComponentSet` to register a group of
+components. A child registry created with `new ComponentRegistry($parent)`
+can override tags from its parent. Call `seal()` when registration is complete.
+
+## Pass caller content with fragments
+
+Import `Atom\View\Component\Fragment` and add
+`public ?Fragment $body = null;` to `DetailPanel`. Pass the fragment from
+the calling template:
+
+```html
+<DetailPanel title="Delivery details">
+    <Fragment name="body">
+        <p>{{ $deliveryEstimate }}</p>
+    </Fragment>
+</DetailPanel>
+```
+
+Add an outlet inside the component template:
+
+```html
+<FragmentOutlet :fragment="$this->body">
+    <p>No delivery estimate available.</p>
+</FragmentOutlet>
+```
+
+The fragment reads `$deliveryEstimate` from the calling template. The outlet
+renders its fallback children when the fragment is absent. Bind an array
+with `:variables` to pass extra values into the fragment.
 
 ## Supported API
 
