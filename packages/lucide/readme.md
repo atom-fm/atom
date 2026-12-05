@@ -1,14 +1,14 @@
 # Atom Lucide Icons
 
-Lucide provides the SVG catalogue for the `lucide:` icon prefix. The monorepo version uses `atom-fm/view` for icon resolution and `atom-fm/di` for its service provider. Published Lucide 0.2 releases require Atom Framework 0.2. Use Lucide 0.1 with Atom Framework 0.1.
+Lucide provides the SVG catalogue for the `lucide:` icon prefix. The standalone package uses `atom-fm/view` for icon resolution and `atom-fm/di` for service provider registration. Its current Composer constraints select their 0.1 series.
 
 ```powershell
 composer require atom-fm/lucide
 ```
 
-### Standalone use in the monorepo
+## Standalone use
 
-Configure Composer path repositories for Lucide, View, and DI, with development versions enabled. Register the Lucide provider with a View icon registry:
+Register the Lucide provider with a View icon registry:
 
 ```php
 use Atom\Lucide\LucideServiceProvider;
@@ -19,7 +19,13 @@ $icons = new IconRegistry();
 echo $icons->resolve("lucide", "search");
 ```
 
-### Framework applications
+For direct SVG lookup, call `(new \Atom\Lucide\LucideIconResolver())->resolve("search")`.
+Use bare lowercase icon names such as `arrow-right` with the resolver.
+Use the `lucide:` prefix in component attributes. Invalid or missing names
+raise a `RuntimeException`. Available names are the filenames in
+`resources/icons/` without the `.svg` extension.
+
+## Framework applications
 
 Framework registers the icon catalogue automatically when you add the provider to your application:
 
