@@ -8,7 +8,6 @@ use Atom\Application;
 use Atom\Mail\MailerInterface;
 use Atom\Mail\MailMessage;
 use Atom\Mail\Mailable;
-use Atom\Mail\MailTemplateRenderer;
 use Atom\Mail\SymfonyMailer;
 use Atom\Modules\Accounts\Mail\PasswordResetMail;
 use PHPUnit\Framework\TestCase;
@@ -37,7 +36,7 @@ final class MailTest extends TestCase
     {
         $message = (new PasswordResetMail(
             "person@example.com",
-            "https://example.com/account/reset-password?token=secret",
+            "https://example.com/account/reset-password?token=secret&source=mail",
             "Edin"
         ))->build();
 
@@ -45,10 +44,9 @@ final class MailTest extends TestCase
         $this->assertSame("Edin", $message->recipients()[0]->name);
         $this->assertStringContainsString("https://example.com", $message->textContent() ?? "");
 
-        $template = $message->htmlView();
-        $this->assertNotNull($template);
-        $html = (new MailTemplateRenderer())->render($template);
+        $html = $message->htmlContent();
+        $this->assertNotNull($html);
         $this->assertStringContainsString("Reset password", $html);
-        $this->assertStringContainsString("token=secret", $html);
+        $this->assertStringContainsString("token=secret&amp;source=mail", $html);
     }
 }

@@ -144,7 +144,8 @@
             },
             "require": {
                 "php": "^8.4",
-                "symfony/mailer": "^8.0.12"
+                "symfony/mailer": "^8.1.12",
+                "symfony/mime": "^7.4.22 || ^8.1.10"
             },
             "require-dev": {
                 "phpstan/phpstan": "^2.2",

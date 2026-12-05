@@ -1,8 +1,7 @@
 # Atom Mail
 
-Build mail messages with `Mailable` and `MailMessage`, render PHP templates with
-`MailTemplateRenderer`, and send through `SymfonyMailer`. Use `ArrayMailer`
-to capture messages in tests.
+Build mail messages with `Mailable` and `MailMessage` and send them through
+`SymfonyMailer`. Use `ArrayMailer` to capture messages in tests.
 
 ```sh
 composer require atom-fm/mail
@@ -30,22 +29,20 @@ final class WelcomeMail extends Mailable
 }
 ```
 
-Use `textTemplate()` and `htmlTemplate()` to supply PHP template paths and
-variables. Use `cc()`, `bcc()`, and `replyTo()` to add addresses, and
+Pass finished strings to `text()` and `html()`. Render templates in
+`Mailable::build()` with your application renderer and pass the result to the message. Use `cc()`, `bcc()`, and `replyTo()` to add addresses, and
 `attach()` to add a file with optional filename and content type.
 
 ## Send through Symfony Mailer
 
 ```php
 use Atom\Mail\MailAddress;
-use Atom\Mail\MailTemplateRenderer;
 use Atom\Mail\SymfonyMailer;
 use Symfony\Component\Mailer\Mailer;
 use Symfony\Component\Mailer\Transport;
 
 $mailer = new SymfonyMailer(
     new Mailer(Transport::fromDsn("null://null")),
-    new MailTemplateRenderer(),
     new MailAddress("sender@example.com", "Example")
 );
 ```
@@ -65,4 +62,4 @@ $messages = $mailer->messages();
 ```
 
 `ArrayMailer` captures built messages for assertions about recipients,
-subjects, bodies, template references, and attachments.
+subjects, rendered bodies, and attachments.

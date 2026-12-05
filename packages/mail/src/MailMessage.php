@@ -18,8 +18,6 @@ final class MailMessage
     private string $subject = "";
     private ?string $text = null;
     private ?string $html = null;
-    private ?MailTemplate $textTemplate = null;
-    private ?MailTemplate $htmlTemplate = null;
     /** @var MailAttachment[] */
     private array $attachments = [];
 
@@ -67,30 +65,12 @@ final class MailMessage
     public function text(string $content): self
     {
         $this->text = $content;
-        $this->textTemplate = null;
-        return $this;
-    }
-
-    /** @param array<string, mixed> $variables */
-    public function textTemplate(string $path, array $variables = []): self
-    {
-        $this->textTemplate = new MailTemplate($path, $variables);
-        $this->text = null;
         return $this;
     }
 
     public function html(string $content): self
     {
         $this->html = $content;
-        $this->htmlTemplate = null;
-        return $this;
-    }
-
-    /** @param array<string, mixed> $variables */
-    public function htmlTemplate(string $path, array $variables = []): self
-    {
-        $this->htmlTemplate = new MailTemplate($path, $variables);
-        $this->html = null;
         return $this;
     }
 
@@ -142,16 +122,6 @@ final class MailMessage
     public function htmlContent(): ?string
     {
         return $this->html;
-    }
-
-    public function textView(): ?MailTemplate
-    {
-        return $this->textTemplate;
-    }
-
-    public function htmlView(): ?MailTemplate
-    {
-        return $this->htmlTemplate;
     }
 
     /** @return MailAttachment[] */

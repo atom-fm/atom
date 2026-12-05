@@ -5,12 +5,9 @@ declare(strict_types=1);
 namespace Atom\Tests\Mail;
 
 use Atom\Mail\ArrayMailer;
-use Atom\Mail\MailException;
 use Atom\Mail\Mailable;
 use Atom\Mail\MailMessage;
 use Atom\Mail\MailAddress;
-use Atom\Mail\MailTemplate;
-use Atom\Mail\MailTemplateRenderer;
 use Atom\Mail\SymfonyMailer;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Mailer\Envelope;
@@ -34,12 +31,10 @@ final class MailTest extends TestCase
         $this->assertSame("Hello", $message->textContent());
     }
 
-    public function testSymfonyAdapterMapsFrameworkMessageAndRendersPhpTemplate(): void
+    public function testSymfonyAdapterTransportsRenderedBodiesAndAttachment(): void
     {
         $directory = sys_get_temp_dir() . "/atom_mail_" . uniqid();
         mkdir($directory);
-        $template = $directory . "/message.php";
-        file_put_contents($template, "<strong><?= htmlspecialchars(\$name) ?></strong>");
         $attachment = $directory . "/report.txt";
         file_put_contents($attachment, "report");
 
@@ -47,10 +42,9 @@ final class MailTest extends TestCase
             $transport = new CapturingTransport();
             $mailer = new SymfonyMailer(
                 new Mailer($transport),
-                new MailTemplateRenderer(),
                 new MailAddress("sender@example.com", "Atom")
             );
-            $mailer->send(new ConfiguredMailable($template, $attachment));
+            $mailer->send(new ConfiguredMailable($attachment));
 
             $email = $transport->message;
             $this->assertInstanceOf(Email::class, $email);
@@ -61,38 +55,15 @@ final class MailTest extends TestCase
             $this->assertSame("<strong>Edin</strong>", $email->getHtmlBody());
             $this->assertCount(1, $email->getAttachments());
         } finally {
-            @unlink($template);
             @unlink($attachment);
             @rmdir($directory);
         }
-    }
-
-    public function testMailTemplatePreservesZeroOutput(): void
-    {
-        $template = tempnam(sys_get_temp_dir(), "atom_mail_");
-        self::assertNotFalse($template);
-
-        try {
-            file_put_contents($template, "<?php echo 0;");
-            self::assertSame("0", (new MailTemplateRenderer())->render(new MailTemplate($template)));
-        } finally {
-            unlink($template);
-        }
-    }
-
-    public function testMissingMailTemplateRaisesMailException(): void
-    {
-        $this->expectException(MailException::class);
-        $this->expectExceptionMessage("does not exist");
-
-        (new MailTemplateRenderer())->render(new MailTemplate("missing-template.php"));
     }
 
     public function testDefaultNullTransportCanSafelyAcceptMail(): void
     {
         $mailer = new SymfonyMailer(
             new Mailer(Transport::fromDsn("null://null")),
-            new MailTemplateRenderer(),
             new MailAddress("no-reply@localhost")
         );
 
@@ -115,7 +86,6 @@ final class TestMailable extends Mailable
 final class ConfiguredMailable extends Mailable
 {
     public function __construct(
-        private readonly string $template,
         private readonly string $attachment
     ) {
     }
@@ -127,7 +97,7 @@ final class ConfiguredMailable extends Mailable
             ->replyTo("help@example.com")
             ->subject("Message subject")
             ->text("Plain message")
-            ->htmlTemplate($this->template, ["name" => "Edin"])
+            ->html("<strong>Edin</strong>")
             ->attach($this->attachment, "report.txt", "text/plain");
     }
 }
