@@ -1,0 +1,20 @@
+{
+    "name": "atom-fm/page",
+    "description": "Framework-independent page actions, state, and URI bindings",
+    "type": "library",
+    "license": "MIT",
+    "require": {
+        "php": "^8.4"
+    },
+    "autoload": {
+        "psr-4": {
+            "Atom\\Page\\": "src/"
+        }
+    },
+    "scripts": {
+        "test": "phpunit"
+    },
+    "require-dev": {
+        "phpunit/phpunit": "^11.0"
+    }
+}
