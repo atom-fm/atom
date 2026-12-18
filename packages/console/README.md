@@ -58,6 +58,19 @@ The reflection binder, directory scanner, and method adapter are implementation
 details. Base-class and attributed commands can return an integer exit code,
 return a string to write to standard output, or return nothing for success.
 
+## Tables
+
+`ConsoleOutput::table()` aligns columns automatically. Pass a list of headers
+and an iterable of rows with one value per column. Use `null` for a blank cell.
+`BufferedConsoleOutput` captures the same formatted lines in tests.
+
+```php
+$output->table(["JOB", "COUNT"], [
+    ["Queued", 12],
+    ["Completed", 104],
+]);
+```
+
 ## Framework integration
 
 Framework's `ConsoleServices` registers built-in and provider commands with

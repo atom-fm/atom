@@ -39,6 +39,15 @@ class ConsoleOutput
         $this->write($message . PHP_EOL);
     }
 
+    /**
+     * @param non-empty-list<string> $headers
+     * @param iterable<list<string|int|float|null>> $rows
+     */
+    public function table(array $headers, iterable $rows): void
+    {
+        ConsoleTable::write($this, $headers, $rows);
+    }
+
     public function error(string $message): void
     {
         fwrite($this->error, $message);
