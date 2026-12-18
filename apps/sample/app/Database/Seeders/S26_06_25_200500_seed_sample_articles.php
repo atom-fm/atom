@@ -1,11 +1,11 @@
 <?php
 
-use Atom\Database\DatabaseConnection;
+use Atom\Database\Connection;
 use Atom\Database\Seeder\Seeder;
 
 return new class extends Seeder
 {
-    public function run(DatabaseConnection $connection): void
+    public function run(Connection $connection): void
     {
         if ((int) $connection->scalar("SELECT COUNT(*) FROM categories") > 0) {
             return;

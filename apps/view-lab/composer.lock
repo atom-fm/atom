@@ -4,11 +4,11 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "bd999eae8bb607a9b6b84d47843600dd",
+    "content-hash": "15cc1864db56c46506e9bbc0d54a6880",
     "packages": [
         {
             "name": "atom-fm/view",
-            "version": "0.1.x-dev",
+            "version": "1.0.x-dev",
             "dist": {
                 "type": "path",
                 "url": "../../packages/view"
@@ -60,11 +60,9 @@
     ],
     "packages-dev": [],
     "aliases": [],
-    "minimum-stability": "stable",
-    "stability-flags": {
-        "atom-fm/view": 20
-    },
-    "prefer-stable": false,
+    "minimum-stability": "dev",
+    "stability-flags": {},
+    "prefer-stable": true,
     "prefer-lowest": false,
     "platform": {
         "php": "^8.4"

@@ -7,15 +7,16 @@ namespace App;
 use App\Components\ConfirmDialog;
 use App\Components\Table;
 use App\Controllers\ApiController;
+use Atom\Components\Components;
 use Atom\Database\DatabaseServices;
 use Atom\Di\Injector;
 use Atom\Di\ServiceProviderRegistry;
+use Atom\Integration\View\ComponentModule;
 use Atom\Module\ModuleRegistry;
 use Atom\Modules\ApiExplorer\ApiExplorer;
 use Atom\Modules\Client\Client;
-use Atom\Components\Components;
-use Atom\Integration\View\ComponentModule;
 use Atom\Page\PageRegistry;
+use Atom\Page\PageServices;
 use Atom\Router\Route;
 use Atom\View\Component\ComponentRegistry;
 
@@ -30,7 +31,9 @@ final class Application extends \Atom\Application
 
     protected function services(ServiceProviderRegistry $providers): void
     {
-        $providers->add(DatabaseServices::fromConfig($this->getConfig(), $this->getPaths()));
+        $providers
+            ->add(PageServices::class)
+            ->add(DatabaseServices::fromConfig($this->getConfig(), $this->getPaths()));
     }
 
     protected function modules(ModuleRegistry $modules): void

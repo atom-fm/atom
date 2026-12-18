@@ -8,7 +8,7 @@ use App\Api\PokemonResponse;
 use App\Models\Pokemon;
 use Atom\Api\Attributes\ResponseOf;
 use Atom\Api\Responses\NotFound;
-use Atom\Database\Orm\PageResult;
+use Atom\Orm\PageResult;
 use Atom\Hydrator\Attributes\FromQuery;
 use Atom\Hydrator\Attributes\FromRoute;
 use Atom\Router\Attributes\ApiController;

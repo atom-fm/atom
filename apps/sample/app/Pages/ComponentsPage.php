@@ -39,6 +39,6 @@ final class ComponentsPage extends AppPage
     #[PageAction("preview")]
     public function preview(): void
     {
-        $this->get();
+        // The normal post-action render calls get() to populate the preview.
     }
 }

@@ -10,6 +10,7 @@ use Atom\Database\DatabaseServices;
 use Atom\Di\Injector;
 use Atom\Di\ServiceProviderRegistry;
 use Atom\Http\Response;
+use Atom\Integration\View\ViewServices;
 use Atom\Module\ModuleRegistry;
 use Atom\Modules\ApiExplorer\ApiExplorer;
 use Atom\Modules\Client\Client;
@@ -24,7 +25,9 @@ final class Application extends \Atom\Application
 
     protected function services(ServiceProviderRegistry $providers): void
     {
-        $providers->add(DatabaseServices::fromConfig($this->getConfig(), $this->getPaths()));
+        $providers
+            ->add(ViewServices::class)
+            ->add(DatabaseServices::fromConfig($this->getConfig(), $this->getPaths()));
     }
 
     protected function modules(ModuleRegistry $modules): void

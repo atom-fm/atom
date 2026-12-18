@@ -13,7 +13,7 @@ use Atom\Api\Responses\Created;
 use Atom\Api\Responses\NoContent;
 use Atom\Api\Responses\NotFound;
 use Atom\Api\Responses\UnprocessableContent;
-use Atom\Database\Exception\UniqueViolationException;
+use Atom\Orm\Exception\UniqueViolationException;
 use Atom\Hydrator\Attributes\FromBody;
 use Atom\Hydrator\Attributes\FromRoute;
 use Atom\Router\Attributes\ApiController;

@@ -33,6 +33,15 @@ final class ArticlesPage extends AppPage
         $this->edit = new ArticleEditForm();
     }
 
+    private ?Article $editedArticle = null;
+
+    public function init(): void
+    {
+        if ($this->editingId !== null) {
+            $this->editedArticle = Article::find($this->editingId) ?? $this->notFound();
+        }
+    }
+
     public function get(): void
     {
         $this->loadArticles();
@@ -44,7 +53,6 @@ final class ArticlesPage extends AppPage
         $article = Article::find($id);
         if (!$article instanceof Article) {
             $this->editingId = null;
-            $this->loadArticles();
             return;
         }
 
@@ -52,7 +60,6 @@ final class ArticlesPage extends AppPage
         $this->deleteId = null;
         $this->edit->title = $article->title;
         $this->edit->summary = $article->summary;
-        $this->loadArticles();
     }
 
     #[PageAction("cancel")]
@@ -60,7 +67,6 @@ final class ArticlesPage extends AppPage
     {
         $this->editingId = null;
         $this->edit = new ArticleEditForm();
-        $this->loadArticles();
     }
 
     #[PageAction("askDelete")]
@@ -69,14 +75,12 @@ final class ArticlesPage extends AppPage
         $article = Article::find($id);
         $this->deleteId = $article instanceof Article ? $article->id : null;
         $this->editingId = null;
-        $this->loadArticles();
     }
 
     #[PageAction("cancelDelete")]
     public function cancelDelete(): void
     {
         $this->deleteId = null;
-        $this->loadArticles();
     }
 
     #[PageAction("deleteConfirmed")]
@@ -87,25 +91,17 @@ final class ArticlesPage extends AppPage
         }
 
         $this->deleteId = null;
-        $this->loadArticles();
     }
 
     #[PageAction("save")]
     public function save(): void
     {
         if (!$this->validateModel($this->edit)) {
-            $this->loadArticles();
             return;
         }
 
-        if ($this->editingId === null) {
-            $this->loadArticles();
-            return;
-        }
-
-        $article = Article::find($this->editingId);
-        if (!$article instanceof Article) {
-            $this->cancel();
+        $article = $this->editedArticle;
+        if ($article === null) {
             return;
         }
 

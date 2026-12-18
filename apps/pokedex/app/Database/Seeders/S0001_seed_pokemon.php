@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-use Atom\Database\DatabaseConnection;
+use Atom\Database\Connection;
 use Atom\Database\Seeder\Seeder;
 
 return new class extends Seeder
 {
-    public function run(DatabaseConnection $connection): void
+    public function run(Connection $connection): void
     {
         $connection->execute(
             "INSERT INTO pokemon (id, name, primary_type)
