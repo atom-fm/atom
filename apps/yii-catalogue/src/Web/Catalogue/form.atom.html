@@ -1,0 +1,28 @@
+<CatalogueLayout :title="$title">
+    <header class="d-flex flex-wrap align-items-end justify-content-between gap-3 mb-4">
+        <div>
+            <h1 class="display-6 fw-bold mb-2">{{ $title }}</h1>
+            <p class="text-secondary mb-0">Save the product details for the workshop catalogue.</p>
+        </div>
+    </header>
+
+    <div class="row">
+        <div class="col-12 col-md-9 col-lg-7">
+            <Card>
+                <Form method="post" :action="$formUrl" submit="save">
+                    <input type="hidden" name="_csrf" :value="$csrfToken">
+                    <TextField name="name" label="Product name" :value="$input->name"
+                               :errorMessage="$errors['name'][0] ?? ''" errorRole="alert" required maxlength="80" />
+                    <TextAreaField name="description" label="Description" :value="$input->description"
+                                   :errorMessage="$errors['description'][0] ?? ''" errorRole="alert" required maxlength="500" rows="4" />
+                    <TextField name="price" label="Price (USD)" :value="$input->price"
+                               :errorMessage="$errors['price'][0] ?? ''" errorRole="alert" required inputmode="decimal" placeholder="19.95" />
+                    <div class="d-flex flex-wrap gap-2 mt-2">
+                        <Button type="submit" variant="primary">Save product</Button>
+                        <Button href="/products" atom:navigate appearance="outline">Cancel</Button>
+                    </div>
+                </Form>
+            </Card>
+        </div>
+    </div>
+</CatalogueLayout>

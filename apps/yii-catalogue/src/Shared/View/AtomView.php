@@ -1,0 +1,48 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Shared\View;
+
+use Atom\View\Render\ViewRenderer;
+use InvalidArgumentException;
+use Psr\Http\Message\ResponseFactoryInterface;
+use Psr\Http\Message\ResponseInterface;
+use ReflectionClass;
+use Yiisoft\Aliases\Aliases;
+
+final readonly class AtomView
+{
+    public function __construct(
+        private ViewRenderer $renderer,
+        private ResponseFactoryInterface $responses,
+        private Aliases $aliases,
+        private ?string $directory = null,
+    ) {}
+
+    public function relativeTo(object $owner): self
+    {
+        $file = (new ReflectionClass($owner))->getFileName();
+        $directory = $file === false ? null : dirname($file);
+
+        return new self($this->renderer, $this->responses, $this->aliases, $directory);
+    }
+
+    /** @param array<string, mixed> $data */
+    public function render(string $name, array $data = [], int $status = 200): ResponseInterface
+    {
+        if (!preg_match('~\A[A-Za-z0-9_-]+(?:/[A-Za-z0-9_-]+)*\z~', $name)) {
+            throw new InvalidArgumentException("Invalid view name: {$name}");
+        }
+
+        $template = "{$name}.atom.html";
+        $adjacent = $this->directory === null ? null : "{$this->directory}/{$template}";
+        $path = $adjacent !== null && is_file($adjacent)
+            ? $adjacent
+            : $this->aliases->get("@src/Web/{$template}");
+        $response = $this->responses->createResponse($status);
+        $response->getBody()->write($this->renderer->renderFile($path, $data));
+
+        return $response->withHeader('Content-Type', 'text/html; charset=UTF-8');
+    }
+}

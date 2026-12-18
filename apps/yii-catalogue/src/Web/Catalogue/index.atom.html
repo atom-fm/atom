@@ -1,0 +1,54 @@
+<CatalogueLayout title="Product catalogue">
+    <header class="d-flex flex-wrap align-items-end justify-content-between gap-3 mb-4">
+        <div>
+            <h1 class="display-6 fw-bold mb-2">Product catalogue</h1>
+            <p class="text-secondary mb-0">Tools and everyday supplies for the workshop.</p>
+        </div>
+        <Button href="/products/new" atom:navigate variant="primary">Add product</Button>
+    </header>
+
+    @if($saved)
+        <Alert variant="success" role="status">Product added to the catalogue.</Alert>
+    @endif
+
+    @if($updated)
+        <Alert variant="success" role="status">Product changes saved.</Alert>
+    @endif
+
+    @if($deleted)
+        <Alert variant="success" role="status">Product deleted from the catalogue.</Alert>
+    @endif
+
+    @if($products === [])
+        <Alert>No products yet. Add a product to start the catalogue.</Alert>
+    @else
+        <section class="row g-3" aria-label="Products">
+            @foreach($products as $product)
+                <div class="col-12 col-sm-6 col-lg-4">
+                    <Card :title="$product->name" class="h-100" bodyClass="d-flex flex-column">
+                        <p class="text-secondary">{{ $product->description }}</p>
+                        <p class="fw-bold text-primary mt-auto mb-0">${{ number_format($product->price_cents / 100, 2) }}</p>
+                        <Card.Actions>
+                            <Button :href="'/products/' . $product->id . '/edit'" atom:navigate
+                                    appearance="outline" :aria-label="'Edit ' . $product->name">Edit</Button>
+                            <Button :href="'/products/' . $product->id . '/delete'" atom:navigate atom:preserve-scroll
+                                    variant="danger" appearance="outline" :aria-label="'Delete ' . $product->name">Delete</Button>
+                        </Card.Actions>
+                    </Card>
+                </div>
+            @endforeach
+        </section>
+    @endif
+
+    @if($deleteProduct !== null)
+        <Dialog :show="true" title="Delete product?" :description="'Remove ' . $deleteProduct->name . ' from the catalogue.'">
+            <Form method="post" :action="$deleteUrl" submit="delete">
+                <input type="hidden" name="_csrf" :value="$csrfToken">
+                <div class="d-flex flex-wrap justify-content-end gap-2">
+                    <Button href="/products" atom:navigate atom:preserve-scroll appearance="outline">Cancel</Button>
+                    <Button type="submit" variant="danger">Delete product</Button>
+                </div>
+            </Form>
+        </Dialog>
+    @endif
+</CatalogueLayout>
