@@ -13,6 +13,11 @@ use Showcase\Pages\AppPage;
 #[PageRoute("/components/form-elements", name: "showcase.components.form-elements")]
 final class FormElementsPage extends AppPage
 {
+    public function hasLookupField(): bool
+    {
+        return class_exists(\Atom\Components\LookupField::class);
+    }
+
     public string $title = "Form Elements - Atom Components";
 
     /** @var list<array{value: string, text: string, disabled?: bool}> */
@@ -32,6 +37,35 @@ final class FormElementsPage extends AppPage
 
     #[State]
     public ?int $matches = null;
+
+    /** @var list<array{value: string, label: string}> */
+    public array $customers = [
+        ["value" => "aster", "label" => "Aster Studio"],
+        ["value" => "birch", "label" => "Birch & Co."],
+        ["value" => "cedar", "label" => "Cedar Works"],
+    ];
+
+    #[State]
+    #[FromBody]
+    public string $customer = "aster";
+
+    #[State]
+    public ?string $submittedCustomer = null;
+
+    #[State]
+    public int $lookupRefreshes = 0;
+
+    #[PageAction]
+    public function submitLookup(): void
+    {
+        $this->submittedCustomer = $this->customer;
+    }
+
+    #[PageAction]
+    public function refreshLookup(): void
+    {
+        $this->lookupRefreshes++;
+    }
 
     #[PageAction]
     public function searchReports(): void

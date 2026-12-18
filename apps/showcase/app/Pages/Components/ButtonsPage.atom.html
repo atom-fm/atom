@@ -62,14 +62,16 @@
         </Inline>
     </ComponentExample>
 
-    <ComponentExample title="Inside forms" description="Buttons can submit forms or render non-submit actions by changing the type.">
-        <Form submit="noop">
-            <TextField label="Example title" name="title" value="A form field next to buttons" />
+    <ComponentExample title="Two actions, one form" description="Choose a preview size. Each submit button calls its own page action.">
+        <Form>
             <FormActions>
-                <Button type="submit" variant="primary">Save</Button>
-                <Button type="button" variant="ghost">Cancel</Button>
+                <Button type="submit" atom:action="compact" appearance="outline">Compact preview</Button>
+                <Button type="submit" atom:action="large" variant="primary">Large preview</Button>
             </FormActions>
         </Form>
+        <div aria-live="polite">
+            <Button :size="$this->previewSize" disabled>{{ $this->previewSize === 'lg' ? 'Large button' : 'Compact button' }}</Button>
+        </div>
     </ComponentExample>
     <Card title="Theme colors and appearances">
         <Stack gap="md">

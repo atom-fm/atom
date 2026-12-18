@@ -88,4 +88,28 @@
             </div>
         </Card>
     </div>
+    <div class="col-12 col-md-6">
+        <Card :title="$this->hasLookupField() ? 'Lookup field' : 'Customer selection'" class="h-100">
+            <Form submit="submitLookup">
+                @if($this->hasLookupField())
+                <LookupField name="customer" label="Customer" :options="$this->customers" help="Search by customer name." />
+                <LookupField name="archivedCustomer" label="Archived customer" :options="$this->customers" value="cedar" disabled />
+                @else
+                <SelectField name="customer" label="Customer" :options="$this->customers" />
+                <SelectField name="archivedCustomer" label="Archived customer" :options="$this->customers" value="cedar" disabled />
+                @endif
+                <FormActions>
+                    <Button type="submit" variant="primary">Submit customer</Button>
+                    <Button type="reset">Reset customer</Button>
+                    <Button atom:action="refreshLookup">Refresh lookup preview</Button>
+                </FormActions>
+                @if($this->submittedCustomer !== null)
+                    <p role="status" class="mb-0">Submitted customer: {{ $this->submittedCustomer }}</p>
+                @endif
+                @if($this->lookupRefreshes > 0)
+                    <p role="status" class="mb-0">Lookup preview refreshed {{ $this->lookupRefreshes }} time(s).</p>
+                @endif
+            </Form>
+        </Card>
+    </div>
 </div>

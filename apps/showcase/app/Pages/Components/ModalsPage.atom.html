@@ -29,11 +29,6 @@
             @endif
         </Card>
     </div>
-    <div class="col-12 col-md-6">
-        <Card title="Body-only modal" class="h-100">
-            <Button atom:action="bodyOnlyDialog.open()">Open body-only modal</Button>
-        </Card>
-    </div>
 </div>
 
 <ReportModalExamples :previewDialog="$this->previewDialog" :successDialog="$this->successDialog" />
@@ -68,9 +63,14 @@
     </Dialog.Actions>
 </Dialog>
 
-<Dialog :model="$this->bodyOnlyDialog" label="Body-only modal">
-    <p>Your report is ready to review.</p>
-    <Dialog.Actions>
-        <Button atom:action="bodyOnlyDialog.close()">Done</Button>
-    </Dialog.Actions>
-</Dialog>
+<div class="mt-3">
+    <ComponentExample title="Body-only modal" description="Use an accessible label when the modal has no visible title.">
+        <Button atom:action="bodyOnlyDialog.open()">Open body-only modal</Button>
+        <Dialog :model="$this->bodyOnlyDialog" label="Body-only modal">
+            <p>Your report is ready to review.</p>
+            <Dialog.Actions>
+                <Button atom:action="bodyOnlyDialog.close()">Done</Button>
+            </Dialog.Actions>
+        </Dialog>
+    </ComponentExample>
+</div>

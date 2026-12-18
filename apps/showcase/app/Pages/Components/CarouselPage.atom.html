@@ -1,39 +1,58 @@
 <ShowcasePageHeader title="Carousel" description="Browse related slides with arrows or jump directly to a slide with indicators." />
 
-<div class="row row-cards">
-    <div class="col-12 col-md-6">
-        <Card title="Previous and next controls" class="h-100">
-            <Carousel :slides="$this->reportSlides" label="Report preview" :indicators="false" />
-        </Card>
+<div class="showcase-carousel">
+    <div class="row row-cards">
+        <div class="col-12 col-md-6">
+            <Card title="Previous and next controls" class="h-100">
+                <Carousel :slides="$this->reportSlides" label="Report preview" :indicators="false" />
+            </Card>
+        </div>
+        <div class="col-12 col-md-6">
+            <Card title="Controls and slide indicators" class="h-100">
+                <Carousel :slides="$this->reportSlides" label="Report sections" />
+            </Card>
+        </div>
+        <div class="col-12 col-md-6">
+            <Card title="Dot indicators" class="h-100">
+                <Carousel :slides="$this->reportSlides" label="Report by topic" :controls="false" indicatorDots />
+            </Card>
+        </div>
+        <div class="col-12 col-md-6">
+            <Card title="Vertical dot indicators" class="h-100">
+                <Carousel :slides="$this->reportSlides" label="Report topics with vertical indicators" :controls="false" indicatorDots verticalIndicators />
+            </Card>
+        </div>
+        <div class="col-12 col-md-6">
+            <Card title="Photo captions" class="h-100">
+                <Carousel :slides="$this->natureSlides" label="Nature photo captions" :indicators="false" />
+            </Card>
+        </div>
+        <div class="col-12 col-md-6">
+            <Card title="Thumbnail indicators" class="h-100">
+                <Carousel :slides="$this->natureSlides" label="Nature photos with thumbnails" :controls="false" :captions="false" indicatorThumbnails />
+            </Card>
+        </div>
+        <div class="col-12 col-md-6">
+            <Card title="Vertical thumbnail indicators" class="h-100">
+                <Carousel :slides="$this->natureSlides" label="Nature photos with vertical thumbnails" :controls="false" :captions="false" indicatorThumbnails verticalIndicators />
+            </Card>
+        </div>
     </div>
-    <div class="col-12 col-md-6">
-        <Card title="Controls and slide indicators" class="h-100">
-            <Carousel :slides="$this->reportSlides" label="Report sections" />
-        </Card>
-    </div>
-    <div class="col-12 col-md-6">
-        <Card title="Dot indicators" class="h-100">
-            <Carousel :slides="$this->reportSlides" label="Report by topic" :controls="false" indicatorDots />
-        </Card>
-    </div>
-    <div class="col-12 col-md-6">
-        <Card title="Vertical dot indicators" class="h-100">
-            <Carousel :slides="$this->reportSlides" label="Report topics with vertical indicators" :controls="false" indicatorDots verticalIndicators />
-        </Card>
-    </div>
-    <div class="col-12 col-md-6">
-        <Card title="Photo captions" class="h-100">
-            <Carousel :slides="$this->contributors" label="Report contributors" :indicators="false" />
-        </Card>
-    </div>
-    <div class="col-12 col-md-6">
-        <Card title="Thumbnail indicators" class="h-100">
-            <Carousel :slides="$this->contributors" label="Choose a contributor by photo" :controls="false" :captions="false" indicatorThumbnails />
-        </Card>
-    </div>
-    <div class="col-12 col-md-6">
-        <Card title="Vertical thumbnail indicators" class="h-100">
-            <Carousel :slides="$this->contributors" label="Choose a contributor with vertical thumbnails" :controls="false" :captions="false" indicatorThumbnails verticalIndicators />
-        </Card>
+
+    <div class="mt-3">
+        <ComponentExample title="Usage">
+            <Carousel label="Nature photos" :slides="[
+                ['title' => 'Moraine Lake', 'image' => '/nature/moraine-lake.jpg', 'alt' => 'Lake below mountain peaks'],
+                ['title' => 'Forest waterfall', 'image' => '/nature/forest-waterfall.jpg', 'alt' => 'Water cascading through a forest'],
+            ]" />
+        </ComponentExample>
     </div>
 </div>
+
+<p class="text-secondary small mt-3 mb-0">
+    Photos by
+    <a href="https://unsplash.com/photos/ifHBo0TTuBI">Joshua Tsu</a>,
+    <a href="https://unsplash.com/photos/98yWM4pQ3_0">Roberto Shumski</a>, and
+    <a href="https://unsplash.com/photos/1rNillZrlZk">Daniel Se&szlig;ler</a>
+    under the <a href="https://unsplash.com/license">Unsplash License</a>.
+</p>

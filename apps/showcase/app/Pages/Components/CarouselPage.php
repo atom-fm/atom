@@ -15,10 +15,13 @@ final class CarouselPage extends AppPage
     /** @var list<array{title: string, description: string}> */
     public array $reportSlides = ReportCarouselSamples::SLIDES;
 
-    /** @var list<array{title: string, description: string, image: string}> */
-    public array $contributors = [
-        ["title" => "Sam Rivera", "description" => "Sales reporting", "image" => "/activity-avatars/001m.jpg"],
-        ["title" => "Jamie Chen", "description" => "Traffic analysis", "image" => "/activity-avatars/001f.jpg"],
-        ["title" => "Alex Morgan", "description" => "Subscription reporting", "image" => "/activity-avatars/002m.jpg"],
+    /** @var list<array{title: string, description: string, image: string, alt: string}> */
+    public array $natureSlides = [
+        ["title" => "Moraine Lake", "description" => "Banff National Park", "image" => "/nature/moraine-lake.jpg",
+            "alt" => "Turquoise water below rocky mountain peaks"],
+        ["title" => "Forest waterfall", "description" => "A cascade surrounded by trees", "image" => "/nature/forest-waterfall.jpg",
+            "alt" => "Water cascading down a forested cliff"],
+        ["title" => "Geroldsee", "description" => "Bavarian Alps", "image" => "/nature/alpine-lake.jpg",
+            "alt" => "An alpine lake reflecting snow-capped peaks"],
     ];
 }

@@ -435,3 +435,16 @@ p {
 .dashboard-selection-start {
     padding-inline-start: var(--tblr-card-cap-padding-x);
 }
+
+.showcase-tables .atom-table-wrap {
+    border-radius: 0;
+}
+
+.showcase-tables .card-body > .atom-table-wrap {
+    border: 0;
+}
+
+.showcase-carousel .carousel-item > img {
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+}

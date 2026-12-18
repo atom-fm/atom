@@ -12,3 +12,17 @@
         </div>
     </ScrollSpy>
 </Card>
+
+<div class="mt-3">
+    <ComponentExample title="Usage">
+        <ScrollSpy label="Report sections" bodyClass="border rounded p-3" :sections="[
+            ['id' => 'source-example-overview', 'label' => 'Overview'],
+            ['id' => 'source-example-results', 'label' => 'Results'],
+        ]">
+            <div style="height: 10rem">
+                <section id="source-example-overview" style="min-height: 8rem"><h3>Overview</h3></section>
+                <section id="source-example-results" style="min-height: 8rem"><h3>Results</h3></section>
+            </div>
+        </ScrollSpy>
+    </ComponentExample>
+</div>

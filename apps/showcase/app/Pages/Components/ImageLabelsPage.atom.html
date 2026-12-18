@@ -4,8 +4,8 @@
     <div class="col-12 col-md-6 col-xl-4">
         <Card title="Basic" class="h-100">
             <div class="img-labeled">
-                <img src="/activity-avatars/001m.jpg" class="rounded" width="128" height="128" alt="Sam Rivera">
-                <ImageLabel>Editor</ImageLabel>
+                <img src="/nature/moraine-lake.jpg" class="rounded object-fit-cover" width="128" height="128" alt="Moraine Lake surrounded by mountain peaks">
+                <ImageLabel>Alpine lake</ImageLabel>
             </div>
         </Card>
     </div>
@@ -13,14 +13,14 @@
         <Card title="With icons" class="h-100">
             <Inline gap="sm">
                 <div class="img-labeled">
-                    <img src="/activity-avatars/001f.jpg" class="rounded" width="112" height="112" alt="Jamie Chen">
+                    <img src="/nature/forest-waterfall.jpg" class="rounded object-fit-cover" width="112" height="112" alt="Waterfall in a forest">
                     <ImageLabel><Icon icon="lucide:play" aria-hidden="true" /> 1:24</ImageLabel>
                 </div>
                 <div class="img-labeled">
-                    <img src="/activity-avatars/002m.jpg" class="rounded" width="112" height="112" alt="Alex Morgan">
+                    <img src="/nature/alpine-lake.jpg" class="rounded object-fit-cover" width="112" height="112" alt="Alpine lake reflecting snow-capped peaks">
                     <ImageLabel iconOnly>
                         <Icon icon="lucide:star" aria-hidden="true" />
-                        <span class="visually-hidden">Featured contributor</span>
+                        <span class="visually-hidden">Featured photo</span>
                     </ImageLabel>
                 </div>
             </Inline>
@@ -29,9 +29,9 @@
     <div class="col-12 col-md-6 col-xl-4">
         <Card title="Colors" class="h-100">
             <Inline gap="sm">
-                @foreach(['primary' => 'New', 'success' => 'Active', 'warning' => 'Away', 'danger' => 'Busy'] as $variant => $label)
+                @foreach(['primary' => 'New', 'success' => 'Open', 'warning' => 'Steep', 'danger' => 'Closed'] as $variant => $label)
                     <div class="img-labeled">
-                        <img src="/activity-avatars/003f.jpg" class="rounded" width="80" height="80" alt="Taylor Park">
+                        <img src="/nature/moraine-lake.jpg" class="rounded object-fit-cover" width="80" height="80" alt="Moraine Lake surrounded by mountain peaks">
                         <ImageLabel :variant="$variant" :text="$label" />
                     </div>
                 @endforeach
@@ -43,7 +43,7 @@
             <Inline gap="sm">
                 @foreach(['top-start' => 'Top start', 'top-end' => 'Top end', 'bottom-start' => 'Bottom start', 'bottom-end' => 'Bottom end'] as $position => $label)
                     <div class="img-labeled">
-                        <img src="/activity-avatars/002f.jpg" class="rounded" width="96" height="96" alt="Priya Rao">
+                        <img src="/nature/alpine-lake.jpg" class="rounded object-fit-cover" width="96" height="96" alt="Alpine lake reflecting snow-capped peaks">
                         <ImageLabel :position="$position" :text="$label" />
                     </div>
                 @endforeach
@@ -53,11 +53,28 @@
     <div class="col-12 col-md-6">
         <Card title="Multiple labels" class="h-100">
             <div class="img-labeled">
-                <img src="/activity-avatars/003m.jpg" class="rounded" width="160" height="160" alt="Blair Jones">
+                <img src="/nature/forest-waterfall.jpg" class="rounded object-fit-cover" width="160" height="160" alt="Waterfall in a forest">
                 <ImageLabel position="top-start" variant="danger">Live</ImageLabel>
                 <ImageLabel position="top-end"><Icon icon="lucide:lock" aria-hidden="true" /> Members</ImageLabel>
                 <ImageLabel><Icon icon="lucide:video" aria-hidden="true" /> 4K</ImageLabel>
             </div>
         </Card>
     </div>
+</div>
+
+<p class="text-secondary small mt-3 mb-0">
+    Photos by
+    <a href="https://unsplash.com/photos/ifHBo0TTuBI">Joshua Tsu</a>,
+    <a href="https://unsplash.com/photos/98yWM4pQ3_0">Roberto Shumski</a>, and
+    <a href="https://unsplash.com/photos/1rNillZrlZk">Daniel Se&szlig;ler</a>
+    under the <a href="https://unsplash.com/license">Unsplash License</a>.
+</p>
+
+<div class="mt-3">
+    <ComponentExample title="Usage">
+        <div class="img-labeled">
+            <img src="/nature/moraine-lake.jpg" class="rounded object-fit-cover" width="128" height="128" alt="Moraine Lake surrounded by mountains">
+            <ImageLabel position="top-end">Alpine lake</ImageLabel>
+        </div>
+    </ComponentExample>
 </div>

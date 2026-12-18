@@ -6,7 +6,7 @@
     <title>{{ $this->title() }}</title>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@7.3.0/css/all.min.css">
     <ComponentsStyles />
-    <link rel="stylesheet" href="/style.css?v=51">
+    <link rel="stylesheet" href="/style.css?v=53">
 </head>
 <body>
     <a class="showcase-skip-link" href="#showcase-content">Skip to content</a>
@@ -96,6 +96,8 @@
     <ComponentsScripts />
     <script type="module" src="/dashboard-tooltips.js"></script>
     <script type="module" src="/authentication-preview.js"></script>
-    <script src="/atom/dev/resources/reload.js" data-interval="1000"></script>
+    @if($this->devReloadEnabled())
+        <script src="/atom/dev/resources/reload.js" data-interval="1000"></script>
+    @endif
 </body>
 </html>

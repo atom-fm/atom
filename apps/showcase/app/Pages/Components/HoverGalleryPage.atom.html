@@ -3,26 +3,43 @@
 <div class="row row-cards">
     <div class="col-12 col-md-6">
         <Card title="Basic" class="h-100">
-            <HoverGallery :images="$this->contributors" label="Contributor portraits" class="rounded" />
+            <HoverGallery :images="$this->naturePhotos" label="Nature photos" class="rounded" />
         </Card>
     </div>
     <div class="col-12 col-md-6">
         <Card title="With indicators" class="h-100">
-            <HoverGallery :images="$this->contributors" label="Contributor portraits with indicators" class="rounded" indicators />
+            <HoverGallery :images="$this->naturePhotos" label="Nature photos with indicators" class="rounded" indicators />
         </Card>
     </div>
     <div class="col-12 col-md-6">
         <Card title="Square aspect ratio" class="h-100">
-            <HoverGallery :images="$this->contributors" label="Square contributor portraits" class="rounded" style="--tblr-hover-gallery-aspect-ratio: 1" indicators />
+            <HoverGallery :images="$this->naturePhotos" label="Square nature photos" class="rounded" style="--tblr-hover-gallery-aspect-ratio: 1" indicators />
         </Card>
     </div>
     <div class="col-12 col-md-6">
         <Card class="h-100" bodyClass="p-0">
-            <HoverGallery :images="$this->contributors" label="Reporting team portraits" class="card-img-top" indicators />
+            <HoverGallery :images="$this->naturePhotos" label="Mountain and forest photos" class="card-img-top" indicators />
             <div class="p-3">
-                <h2 class="card-title mb-1">Reporting team</h2>
-                <p class="text-secondary mb-0">Meet the contributors behind the weekly reports.</p>
+                <h2 class="card-title mb-1">Mountain and forest landscapes</h2>
+                <p class="text-secondary mb-0">Browse views of mountain lakes and a forest waterfall.</p>
             </div>
         </Card>
     </div>
 </div>
+
+<div class="mt-3">
+    <ComponentExample title="Usage">
+        <HoverGallery label="Nature photos" indicators style="--tblr-hover-gallery-aspect-ratio: 3" :images="[
+            ['src' => '/nature/moraine-lake.jpg', 'alt' => 'Moraine Lake'],
+            ['src' => '/nature/forest-waterfall.jpg', 'alt' => 'Forest waterfall'],
+        ]" />
+    </ComponentExample>
+</div>
+
+<p class="text-secondary small mt-3 mb-0">
+    Photos by
+    <a href="https://unsplash.com/photos/ifHBo0TTuBI">Joshua Tsu</a>,
+    <a href="https://unsplash.com/photos/98yWM4pQ3_0">Roberto Shumski</a>, and
+    <a href="https://unsplash.com/photos/1rNillZrlZk">Daniel Se&szlig;ler</a>
+    under the <a href="https://unsplash.com/license">Unsplash License</a>.
+</p>

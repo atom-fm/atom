@@ -19,3 +19,13 @@
         </Card>
     </div>
 </div>
+
+<div class="mt-3">
+    <ComponentExample title="Usage">
+        <Tracking id="source-example-uptime" label="Recent service uptime" :entries="[
+            ['label' => 'Monday: Operational', 'variant' => 'success'],
+            ['label' => 'Tuesday: Degraded', 'variant' => 'warning'],
+            ['label' => 'Wednesday: Operational', 'variant' => 'success'],
+        ]" />
+    </ComponentExample>
+</div>
