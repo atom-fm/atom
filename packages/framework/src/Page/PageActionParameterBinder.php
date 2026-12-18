@@ -4,18 +4,25 @@ declare(strict_types=1);
 
 namespace Atom\Page;
 
+use Atom\Di\Attributes\Inject;
 use Atom\Http\Request;
 use Atom\Hydrator\Exception\HydrationException;
 use Atom\Hydrator\HydrationContext;
 use Atom\Hydrator\HydrationTarget;
+use Atom\Hydrator\RequestHydrator;
 use Atom\Hydrator\ValueCoercer;
 use Atom\Router\MatchedRoute;
 use ReflectionMethod;
 
 final readonly class PageActionParameterBinder
 {
-    public function __construct(private ValueCoercer $coercer = new ValueCoercer())
-    {
+    private RequestHydrator $hydrator;
+
+    public function __construct(
+        private ValueCoercer $coercer = new ValueCoercer(),
+        ?RequestHydrator $hydrator = null
+    ) {
+        $this->hydrator = $hydrator ?? new RequestHydrator(coercer: $coercer);
     }
 
     /**
@@ -30,79 +37,45 @@ final readonly class PageActionParameterBinder
     ): array {
         $this->assertArgumentCount($call, $method);
 
-        $context = HydrationContext::fromRequest($request, $route->getRouteParams());
+        $context = null;
         $parameters = [];
 
         foreach ($method->getParameters() as $index => $parameter) {
+            if ($parameter->getAttributes(Inject::class) !== []) {
+                continue;
+            }
+
+            $context ??= HydrationContext::fromRequest($request, $route->getRouteParams());
             $target = HydrationTarget::fromParameter($parameter);
+            try {
+                if (array_key_exists($index, $call->arguments)) {
+                    $value = $call->arguments[$index];
+                } elseif ($target->source !== null) {
+                    $parameters[$target->name] = $this->hydrator->bindParameter($target, $context, $page::class);
+                    continue;
+                } else {
+                    $source = $context->handlerSource($target, includeBody: true);
+                    if ($source === null) {
+                        continue;
+                    }
+                    $value = $context->get($source, $target->name);
+                    if ($value === null && $target->hasDefaultValue) {
+                        continue;
+                    }
+                }
 
-            if (array_key_exists($index, $call->arguments)) {
-                $parameters[$target->name] = $this->coerce($call->arguments[$index], $target, $page, $method);
-                continue;
+                $parameters[$target->name] = $this->coercer->coerce($value, $target, $page::class);
+            } catch (HydrationException $exception) {
+                throw new InvalidPageActionInputException(
+                    "Unable to bind parameter '{$target->name}' for page action " .
+                    $method->getDeclaringClass()->getName() . "::" . $method->getName() . "(). " .
+                    $exception->getMessage(),
+                    previous: $exception
+                );
             }
-
-            $value = $this->valueFromContext($context, $target);
-            if ($value === null && $target->source === null && !$this->canBindImplicitly($target)) {
-                continue;
-            }
-
-            if ($value === null && !$this->shouldBindNull($target)) {
-                continue;
-            }
-
-            $parameters[$target->name] = $this->coerce($value, $target, $page, $method);
         }
 
         return $parameters;
-    }
-
-    private function valueFromContext(HydrationContext $context, HydrationTarget $target): mixed
-    {
-        if ($target->source !== null) {
-            return $context->get($target->source, $target->sourceName);
-        }
-
-        if (!$this->canBindImplicitly($target)) {
-            return null;
-        }
-
-        if (array_key_exists($target->name, $context->route)) {
-            return $context->route[$target->name];
-        }
-
-        if (array_key_exists($target->name, $context->body)) {
-            return $context->body[$target->name];
-        }
-
-        if (array_key_exists($target->name, $context->query)) {
-            return $context->query[$target->name];
-        }
-
-        return null;
-    }
-
-    private function canBindImplicitly(HydrationTarget $target): bool
-    {
-        return $target->typeName === null || $target->isBuiltin;
-    }
-
-    private function shouldBindNull(HydrationTarget $target): bool
-    {
-        return $target->source !== null || !$target->hasDefaultValue;
-    }
-
-    private function coerce(mixed $value, HydrationTarget $target, Page $page, ReflectionMethod $method): mixed
-    {
-        try {
-            return $this->coercer->coerce($value, $target, $page::class);
-        } catch (HydrationException $exception) {
-            throw new InvalidPageActionInputException(
-                "Unable to bind parameter '{$target->name}' for page action " .
-                $method->getDeclaringClass()->getName() . "::" . $method->getName() . "(). " .
-                $exception->getMessage(),
-                previous: $exception
-            );
-        }
     }
 
     private function assertArgumentCount(PageActionCall $call, ReflectionMethod $method): void

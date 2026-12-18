@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Atom\Tests\Page;
 
+use Atom\Di\Exception\DependencyResolutionException;
 use Atom\Di\InjectionContext;
 use Atom\Di\Injector;
 use Atom\Application;
@@ -106,7 +107,7 @@ final class PageRendererTest extends TestCase
 
         $html = $renderer->render(PostRenderedTestPage::class);
 
-        $this->assertSame("<h1>Loaded</h1>\n", $html);
+        $this->assertSame("<h1>Before then rendered</h1>\n", $html);
     }
 
     public function testPageRendererExposesCurrentRequestPathToTemplate(): void
@@ -156,7 +157,7 @@ final class PageRendererTest extends TestCase
 
         $this->assertTrue($match->isFound());
         $this->assertSame(PageActionHandler::class, $match->matchedRoute->getRouteAction()->controllerType);
-        $this->assertSame("<h1>Posted</h1>\n", $html);
+        $this->assertSame("<h1>Posted then rendered</h1>\n", $html);
     }
 
     public function testPageActionHandlerParsesActionArguments(): void
@@ -264,6 +265,29 @@ final class PageRendererTest extends TestCase
 
         $this->assertInstanceOf(Response::class, $result);
         $this->assertSame("saved", $result->getContent());
+    }
+
+    public function testSerializedStateIsInsertedLiterallyInTheDocumentHead(): void
+    {
+        $state = $this->createStub(\Atom\Page\PageStateSerializerInterface::class);
+        $state->method("serialize")->willReturn('price=$12');
+        $renderer = new PageRenderer(new Injector(), new InjectionContext(), state: $state);
+
+        foreach (['', '<meta name="atom-state" content="old">'] as $existing) {
+            $file = tempnam(sys_get_temp_dir(), "atom-state-");
+            try {
+                file_put_contents($file, "<head>{$existing}</head>");
+                $page = new class($file) extends Page {
+                    public function __construct(private string $file) {}
+                    public function template(): string { return $this->file; }
+                };
+                $html = $renderer->renderPage($page, false);
+                self::assertStringContainsString('content="price=$12"', $html);
+                self::assertSame(1, substr_count($html, 'name="atom-state"'));
+            } finally {
+                unlink($file);
+            }
+        }
     }
 
     public function testPageStateIsRestoredBeforeActionAndCapturedAfterRender(): void
@@ -458,6 +482,28 @@ final class PageRendererTest extends TestCase
         $this->assertSame("<h1>invalid: required</h1>\n", $html);
     }
 
+    public function testPageActionBindsInputAndInjectsAService(): void
+    {
+        $request = new Request("POST", "/service-page", [], ["_action" => "add(3)"]);
+        $route = new \Atom\Router\MatchedRoute(
+            RouteEntry::post("/service-page", static fn() => null)
+                ->metadata(new PageRouteMetadata(ServiceActionRenderedTestPage::class))
+        );
+        $context = new InjectionContext();
+        $context->set(Request::class, $request);
+        $context->set(\Atom\Router\MatchedRoute::class, $route);
+        $context->set(TestActionQuantityPolicy::class, new TestActionQuantityPolicy(2));
+        $injector = new Injector();
+
+        $html = (new PageActionHandler($injector, $context))->handle(
+            new PageRenderer($injector, $context),
+            $route,
+            $request
+        );
+
+        self::assertSame("<h1>2</h1>\n", $html);
+    }
+
     public function testPageActionHandlerReportsInvalidActionExpression(): void
     {
         $this->expectException(PageActionException::class);
@@ -482,6 +528,17 @@ final class PageRendererTest extends TestCase
         $this->expectExceptionMessage("Available method: GET.");
 
         $this->handlePageAction(GetActionRenderedTestPage::class, "/get-action-page", "refresh");
+    }
+
+    public function testPageActionPreservesTheCauseOfServiceResolutionFailures(): void
+    {
+        try {
+            $this->handlePageAction(ServiceActionRenderedTestPage::class, "/service-page", "add(3)");
+            self::fail("Expected the missing quantity policy to prevent invocation.");
+        } catch (PageActionException $exception) {
+            self::assertStringContainsString(ServiceActionRenderedTestPage::class . "::add()", $exception->getMessage());
+            self::assertInstanceOf(DependencyResolutionException::class, $exception->getPrevious());
+        }
     }
 
     public function testPageActionHandlerReportsTooManyActionArguments(): void
@@ -675,7 +732,7 @@ final class PostRenderedTestPage extends Page
 
     public function get(): void
     {
-        $this->title = "Loaded";
+        $this->title .= " then rendered";
     }
 
     #[PageAction("save")]
@@ -1126,4 +1183,26 @@ final class QueryBoundTestPage extends Page
 
     public function get(): void { $this->loaded = $this->search.'|'.$this->id.'|'.$this->status; }
     public function template(): ?string { return 'QueryBoundTestPage.atom.html'; }
+}
+
+
+final readonly class TestActionQuantityPolicy
+{
+    public function __construct(public int $maximum) {}
+}
+
+final class ServiceActionRenderedTestPage extends Page
+{
+    public string $title = "";
+
+    public function template(): ?string
+    {
+        return "GetRenderedTestPage.atom.html";
+    }
+
+    #[PageAction]
+    public function add(int $amount, TestActionQuantityPolicy $policy): void
+    {
+        $this->title = (string) min($amount, $policy->maximum);
+    }
 }

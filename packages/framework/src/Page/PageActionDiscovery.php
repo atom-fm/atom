@@ -23,10 +23,17 @@ final readonly class PageActionDiscovery
     public function methods(string $pageClass): array
     {
         $methods = [];
+        $visited = [];
+        foreach ($this->targets($pageClass, 0, $visited) as $target) {
+            foreach ($target->getMethods(ReflectionMethod::IS_PUBLIC) as $method) {
+                if ($method->class === Page::class) {
+                    continue;
+                }
 
-        foreach ($this->targets(new ReflectionClass($pageClass)) as $target) {
-            foreach ($this->targetMethods($target) as $method) {
-                $methods[$method] = $method;
+                foreach ($method->getAttributes(PageAction::class, ReflectionAttribute::IS_INSTANCEOF) as $attribute) {
+                    $verb = strtoupper($attribute->newInstance()->method);
+                    $methods[$verb] = $verb;
+                }
             }
         }
 
@@ -34,31 +41,25 @@ final readonly class PageActionDiscovery
     }
 
     /**
-     * @param ReflectionClass<Page> $page
-     * @return list<ReflectionClass<covariant object>>
+     * @param class-string $className
+     * @param array<class-string, int> $visited
+     * @return iterable<ReflectionClass<covariant object>>
      */
-    private function targets(ReflectionClass $page): array
+    private function targets(string $className, int $depth, array &$visited): iterable
     {
-        return $this->collectTargets($page, 0, []);
-    }
-
-    /**
-     * @param ReflectionClass<covariant object> $class
-     * @param array<class-string, true> $visited
-     * @return list<ReflectionClass<covariant object>>
-     */
-    private function collectTargets(ReflectionClass $class, int $depth, array $visited): array
-    {
-        $className = $class->getName();
-        if (isset($visited[$className])) {
-            return [];
+        // A shorter path can expose children beyond the previous depth limit.
+        $previous = $visited[$className] ?? null;
+        if ($previous !== null && $previous <= $depth) {
+            return;
         }
 
-        $visited[$className] = true;
-        $targets = [$class];
-
+        $visited[$className] = $depth;
+        $class = new ReflectionClass($className);
+        if ($previous === null) {
+            yield $class;
+        }
         if ($depth >= $this->maxDepth) {
-            return $targets;
+            return;
         }
 
         foreach ($class->getProperties(ReflectionProperty::IS_PUBLIC) as $property) {
@@ -67,43 +68,9 @@ final readonly class PageActionDiscovery
             }
 
             $type = $property->getType();
-            if (!$type instanceof ReflectionNamedType || $type->isBuiltin()) {
-                continue;
-            }
-
-            $propertyClassName = $type->getName();
-            if (!class_exists($propertyClassName)) {
-                continue;
-            }
-
-            $targets = [
-                ...$targets,
-                ...$this->collectTargets(new ReflectionClass($propertyClassName), $depth + 1, $visited),
-            ];
-        }
-
-        return $targets;
-    }
-
-    /**
-     * @param ReflectionClass<covariant object> $reflection
-     * @return string[]
-     */
-    private function targetMethods(ReflectionClass $reflection): array
-    {
-        $methods = [];
-
-        foreach ($reflection->getMethods(ReflectionMethod::IS_PUBLIC) as $method) {
-            if ($method->getDeclaringClass()->getName() === Page::class) {
-                continue;
-            }
-
-            foreach ($method->getAttributes(PageAction::class, ReflectionAttribute::IS_INSTANCEOF) as $attribute) {
-                $action = $attribute->newInstance();
-                $methods[strtoupper($action->method)] = strtoupper($action->method);
+            if ($type instanceof ReflectionNamedType && !$type->isBuiltin() && class_exists($type->getName())) {
+                yield from $this->targets($type->getName(), $depth + 1, $visited);
             }
         }
-
-        return array_values($methods);
     }
 }

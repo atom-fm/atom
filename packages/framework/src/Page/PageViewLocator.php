@@ -17,8 +17,8 @@ final readonly class PageViewLocator
         $reflection = is_object($page) ? new ReflectionObject($page) : new ReflectionClass($page);
         $template = is_object($page) ? $page->template() : $this->customTemplate($reflection);
 
-        if ($template !== null) {
-            return $this->resolveCustomTemplate($reflection, $template);
+        if ($template !== null && $this->isAbsolutePath($template)) {
+            return $this->existingPath($template);
         }
 
         $fileName = $reflection->getFileName();
@@ -26,13 +26,8 @@ final readonly class PageViewLocator
             throw new PageViewLocatorException("Cannot locate view for page '{$reflection->getName()}'.");
         }
 
-        $path = dirname($fileName) . DIRECTORY_SEPARATOR . pathinfo($fileName, PATHINFO_FILENAME) . ".atom.html";
-
-        if (!is_file($path)) {
-            throw new PageViewLocatorException("Cannot find page view '{$path}'.");
-        }
-
-        return $path;
+        $template ??= pathinfo($fileName, PATHINFO_FILENAME) . ".atom.html";
+        return $this->existingPath(dirname($fileName) . DIRECTORY_SEPARATOR . $template);
     }
 
     /**
@@ -43,23 +38,6 @@ final readonly class PageViewLocator
         $page = $reflection->newInstanceWithoutConstructor();
 
         return $page->template();
-    }
-
-    /**
-     * @param ReflectionClass<Page> $reflection
-     */
-    private function resolveCustomTemplate(ReflectionClass $reflection, string $template): string
-    {
-        if ($this->isAbsolutePath($template)) {
-            return $this->existingPath($template);
-        }
-
-        $fileName = $reflection->getFileName();
-        if ($fileName === false) {
-            throw new PageViewLocatorException("Cannot locate view for page '{$reflection->getName()}'.");
-        }
-
-        return $this->existingPath(dirname($fileName) . DIRECTORY_SEPARATOR . $template);
     }
 
     private function existingPath(string $path): string

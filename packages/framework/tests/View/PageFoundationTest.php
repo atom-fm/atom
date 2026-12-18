@@ -4,6 +4,12 @@ declare(strict_types=1);
 
 namespace Atom\Tests\View;
 
+use Atom\Di\Bindings;
+use Atom\Di\Injector;
+use Atom\Page\JsonStateSerializer;
+use Atom\Page\PageServices;
+use Atom\Page\PageStateSerializerInterface;
+use Atom\Page\StateSerializerInterface;
 use Atom\Tests\View\PageFixtures\ArticleListPage;
 use Atom\Page\PageAction;
 use Atom\Page\PageRegistry;
@@ -31,6 +37,24 @@ final class PageFoundationTest extends TestCase
 
         $this->assertNull($action->name);
         $this->assertSame("post", $action->method);
+    }
+
+    public function testPageServicesPreserveAnExistingStateSerializer(): void
+    {
+        $serializer = new JsonStateSerializer();
+        $bindings = Bindings::create()->value(StateSerializerInterface::class, $serializer);
+        (new PageServices())->register($bindings);
+
+        self::assertSame($serializer, (new Injector($bindings))->get(StateSerializerInterface::class));
+    }
+
+    public function testPageServicesPreserveAnExistingPageStateSerializer(): void
+    {
+        $serializer = $this->createStub(PageStateSerializerInterface::class);
+        $bindings = Bindings::create()->value(PageStateSerializerInterface::class, $serializer);
+        (new PageServices())->register($bindings);
+
+        self::assertSame($serializer, (new Injector($bindings))->get(PageStateSerializerInterface::class));
     }
 
     public function testPageRegistryStoresCommonDirectoryMiddleware(): void

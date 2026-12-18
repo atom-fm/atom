@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Atom\Page;
 
 use Atom\Http\HttpException;
+use Atom\Http\HttpStatus;
 use Atom\Http\MiddlewareInterface;
 use Atom\Http\Response;
 use Atom\Router\Route;
@@ -13,7 +14,9 @@ use Atom\Router\RouteEntry;
 use Atom\Validation\ValidationResult;
 use Atom\Validation\Validator;
 use Atom\View\Component\ComponentContextValueInterface;
+use ReflectionClass;
 use ReflectionNamedType;
+use ReflectionProperty;
 use ReflectionType;
 use RuntimeException;
 
@@ -82,11 +85,14 @@ abstract class Page implements ComponentContextValueInterface
     /** Stop the request and let the configured error handler render a 404. */
     protected function notFound(string $message = ""): never
     {
-        throw new HttpException(404, $message);
+        throw new HttpException(HttpStatus::NotFound->value, $message);
     }
 
-    /** Prepare models/forms after Page inputs are bound, before form input hydration. */
-    public function init(): void
+    /**
+     * Prepare models/forms, or return an early response before dispatch.
+     * @return Response|void
+     */
+    public function init()
     {
     }
 
@@ -118,12 +124,16 @@ abstract class Page implements ComponentContextValueInterface
 
     public function errors(): ValidationResult
     {
-        $result = ValidationResult::valid()->merge($this->validation ?? ValidationResult::valid());
+        $result = ValidationResult::valid();
+        if ($this->validation !== null) {
+            $result->merge($this->validation);
+        }
         if ($this->formInputErrors !== null) {
             $result->merge($this->formInputErrors);
         }
-        foreach ((new \ReflectionObject($this))->getProperties(\ReflectionProperty::IS_PUBLIC) as $property) {
-            if ($property->getAttributes(FormModel::class) === [] || !$property->isInitialized($this)) {
+
+        foreach (self::formProperties() as $property) {
+            if (!$property->isInitialized($this)) {
                 continue;
             }
             $form = $property->getValue($this);
@@ -131,7 +141,20 @@ abstract class Page implements ComponentContextValueInterface
                 $result->merge($form->errors());
             }
         }
+
         return $result;
+    }
+
+    /** @return array<int, ReflectionProperty> */
+    private static function formProperties(): array
+    {
+        static $properties = [];
+
+        return $properties[static::class] ??= array_filter(
+            (new ReflectionClass(static::class))->getProperties(ReflectionProperty::IS_PUBLIC),
+            static fn(ReflectionProperty $property): bool => !$property->isStatic()
+                && $property->getAttributes(FormModel::class) !== []
+        );
     }
 
     /** @internal */

@@ -26,6 +26,24 @@ use PHPUnit\Framework\TestCase;
 
 final class FormTest extends TestCase
 {
+    public function testExplicitNullClearsOnlyNullablePageInputsWithDefaults(): void
+    {
+        $page = new class extends Page {
+            #[\Atom\Hydrator\Attributes\FromBody]
+            public ?string $note = "default";
+            #[\Atom\Hydrator\Attributes\FromBody]
+            public string $title = "default";
+        };
+        $route = new MatchedRoute(RouteEntry::post("/form", static fn() => null));
+        $input = new PageInputHydrator();
+        $input->hydrateProperties($page, new Request("POST", "/form"), $route);
+        self::assertSame("default", $page->note);
+
+        $input->hydrateProperties($page, new Request("POST", "/form", parsedBody: ["note" => null, "title" => null]), $route);
+        self::assertNull($page->note);
+        self::assertSame("default", $page->title);
+    }
+
     public function testFormsRetainErrorsUntilValidationPasses(): void
     {
         $page = new FormOwnerPage();
@@ -36,6 +54,57 @@ final class FormTest extends TestCase
         $page->first->name = 'Updated';
         self::assertTrue($page->first->validate());
         self::assertTrue($page->errors()->passed());
+    }
+
+    public function testRevalidationKeepsInputErrorsWithoutDuplicatingThem(): void
+    {
+        $form = new ExampleOwnedForm();
+        $errors = \Atom\Validation\ValidationResult::valid();
+        $errors->add(new \Atom\Validation\ValidationError('quantity', 'Invalid quantity.', 'invalid_type'));
+        $form->addInputErrors($errors);
+
+        self::assertFalse($form->validate());
+        self::assertCount(2, $form->errors());
+        $form->name = 'Updated';
+        self::assertFalse($form->validate());
+        self::assertTrue($form->errors()->has('quantity'));
+        self::assertFalse($form->errors()->has('name'));
+        self::assertCount(1, $form->errors());
+    }
+
+    public function testPageErrorsFollowTheCurrentFormWithoutLeakingAcrossInstances(): void
+    {
+        $page = new FormOwnerPage();
+        $other = new FormOwnerPage();
+        $page->first->validate();
+        $original = $page->errors();
+
+        self::assertTrue($original->has('name'));
+        self::assertTrue($other->errors()->passed());
+        $page->first = new ExampleOwnedForm();
+        self::assertTrue($page->errors()->passed());
+        self::assertTrue($original->has('name'));
+
+        $page->second->validate();
+        self::assertTrue($page->errors()->has('name'));
+        unset($page->second);
+        self::assertTrue($page->errors()->passed());
+    }
+
+    public function testPageErrorsIgnoreStaticFormModels(): void
+    {
+        $page = new class extends Page {
+            #[FormModel]
+            public static ?ExampleOwnedForm $shared = null;
+        };
+
+        $page::$shared = new ExampleOwnedForm();
+        try {
+            self::assertFalse($page::$shared->validate());
+            self::assertTrue($page->errors()->passed());
+        } finally {
+            $page::$shared = null;
+        }
     }
 
     public function testFormHydrationCannotOverwritePrivateContextOrErrors(): void
@@ -49,6 +118,25 @@ final class FormTest extends TestCase
         self::assertSame('Posted', $page->first->name);
         self::assertSame(7, $page->first->recordId());
         self::assertTrue($page->first->errors()->has('name'));
+    }
+
+    public function testArrayFormsUseTheirInitialKeysAndIgnoreInternalFields(): void
+    {
+        $page = new class extends Page {
+            #[FormModel]
+            public array $open = [];
+
+            #[FormModel]
+            public array $restricted = ['name' => null, 'notes' => 'Keep'];
+        };
+        $request = new Request('POST', '/form', parsedBody: [
+            '_action' => 'save', 'name' => 'Posted', 'tags' => ['a', 'b'], '_state' => 'hidden', 'count' => 0,
+        ]);
+        $route = new MatchedRoute(RouteEntry::post('/form', static fn() => null));
+        (new PageInputHydrator())->hydrateForms($page, $request, $route);
+
+        self::assertSame(['name' => 'Posted', 'tags' => ['a', 'b'], 'count' => 0], $page->open);
+        self::assertSame(['name' => 'Posted', 'notes' => 'Keep'], $page->restricted);
     }
 
     public function testNullableFormsStayAbsentAndConstructorInitializedFormsReceivePostedValues(): void
@@ -141,6 +229,26 @@ final class FormTest extends TestCase
         }
     }
 
+    public function testValidationErrorsPreventASavedResultFromRedirectingOrFlashing(): void
+    {
+        foreach ([false, true] as $enhanced) {
+            $session = new ArraySession();
+            $html = $this->submitForm(
+                ['name' => '', 'notes' => 'Keep this input'],
+                action: 'validateAndReturnSaved',
+                pageClass: ActionResultPage::class,
+                enhanced: $enhanced,
+                session: $session
+            );
+            self::assertIsString($html);
+            self::assertStringContainsString('Keep this input', $html);
+            self::assertStringContainsString('The field is required.', $html);
+            self::assertStringNotContainsString('Page saved', $html);
+            $destination = $this->destinationRenderer('/done', [], $session);
+            self::assertStringNotContainsString('Page saved', $destination->render(SubmittedFormPage::class));
+        }
+    }
+
     public function testPageActionControlsTheResponseWhenItCallsAForm(): void
     {
         $result = $this->submitForm(['name' => 'Valid', 'notes' => 'redirect'], action: 'coordinate', pageClass: ActionResultPage::class, enhanced: true);
@@ -185,7 +293,7 @@ final class FormTest extends TestCase
         return new PageRenderer(new Injector(), $context);
     }
 
-    public function testPostStopsWhenGetReturnsAResponse(): void
+    public function testPostStopsWhenInitReturnsAResponse(): void
     {
         $route = new MatchedRoute(RouteEntry::post('/missing', static fn() => null)
             ->metadata(new PageRouteMetadata(StoppedFormPage::class)));
@@ -226,7 +334,7 @@ final class ExampleOwnedForm extends Form
 
 final class StoppedFormPage extends Page
 {
-    public function get(): Response { return (new Response())->status(404); }
+    public function init(): Response { return (new Response())->status(404); }
     #[PageAction]
     public function save(): void { throw new \LogicException('Action must not run.'); }
 }
@@ -271,6 +379,13 @@ final class ActionResultPage extends Page
     #[PageAction]
     public function savePage(): ActionResult
     {
+        return ActionResult::saved('Page saved', '/done');
+    }
+
+    #[PageAction]
+    public function validateAndReturnSaved(): ActionResult
+    {
+        $this->form->validate();
         return ActionResult::saved('Page saved', '/done');
     }
 

@@ -4,29 +4,29 @@ declare(strict_types=1);
 
 namespace Atom\Page;
 
-use Atom\Di\Exception\DependencyResolutionException;
 use Atom\Di\InjectionContext;
 use Atom\Di\Injector;
 use Atom\Http\HttpStatus;
 use Atom\Http\Request;
 use Atom\Http\Response;
 use Atom\Router\MatchedRoute;
-use ReflectionAttribute;
 use ReflectionClass;
-use ReflectionMethod;
 use ReflectionNamedType;
-use ReflectionObject;
+use ReflectionProperty;
 
 final readonly class PageActionHandler
 {
+    private PageInitializer $initializer;
+
     public function __construct(
         private Injector $injector,
         private InjectionContext $context,
-        private PageStateSerializerInterface $state = new JsonPageStateSerializer(),
-        private PageInputHydratorInterface $input = new PageInputHydrator(),
+        PageStateSerializerInterface $state = new JsonPageStateSerializer(),
+        PageInputHydratorInterface $input = new PageInputHydrator(),
         private PageActionParameterBinder $parameters = new PageActionParameterBinder(),
-        private PageConstructorParameterBinder $constructorParameters = new PageConstructorParameterBinder()
+        PageConstructorParameterBinder $constructorParameters = new PageConstructorParameterBinder()
     ) {
+        $this->initializer = new PageInitializer($injector, $context, $state, $input, $constructorParameters);
     }
 
     public function handle(PageRenderer $pages, MatchedRoute $route, Request $request): mixed
@@ -42,357 +42,114 @@ final readonly class PageActionHandler
         if (!is_string($expression)) {
             throw new InvalidPageActionInputException("Page action expression must be a string.");
         }
-        $call = $this->parseAction($expression);
+        $call = (new PageActionParser())->parse($expression);
 
-        $page = $this->injector->instantiate(
-            $metadata->pageClass,
-            $this->constructorParameters->bind($metadata->pageClass, $request, $route),
-            $this->context
-        );
-        $this->state->deserialize($page, $request->post()->string("_state"));
-        $this->input->hydrateProperties($page, $request, $route);
-        $page->init();
-        $this->input->hydrateForms($page, $request, $route);
-        $initial = $this->invokeGet($page, $route);
-        if ($initial instanceof Response) {
-            return $initial;
+        $page = $this->initializer->create($metadata->pageClass, $request, $route, $post->string("_state"));
+        $response = $this->initializer->initialize($page, $request, $route);
+        if ($response !== null) {
+            return $response;
         }
         if ($page->hasFormInputErrors()) {
-            return $pages->renderPage($page, false);
+            return $pages->renderPrepared($page, $route->getRouteParams());
         }
 
-        $target = $this->resolveTarget($page, $call, $request);
-        if ($target === null) {
-            return $pages->renderPage($page, false);
+        $dispatcher = new PageActionDispatcher(Page::class);
+        $invocation = $dispatcher->dispatch(
+            $page,
+            $call,
+            $request->getMethod(),
+            new PageActionInvoker($this->injector, $this->context, $this->parameters, $page, $request, $route),
+            static function (ReflectionProperty $property, PageActionCall $call) use ($request, $dispatcher): bool {
+                if ($call->name !== "save" || count($call->targetPath) !== 1 || $property->getAttributes(FormModel::class) === []) {
+                    return false;
+                }
+
+                $type = $property->getType();
+                if (!$type instanceof ReflectionNamedType || !is_a($type->getName(), Form::class, true)) {
+                    return false;
+                }
+
+                // A form selected at render time can be unavailable by the time it is submitted.
+                $dispatcher->resolveAction(new ReflectionClass($type->getName()), $request->getMethod(), $call);
+                return true;
+            }
+        );
+
+        return $this->resolveResult($invocation, $page, $pages, $route, $request)
+            ?? $pages->renderPrepared($page, $route->getRouteParams());
+    }
+
+    /** A null result keeps the current page and its submitted values. */
+    private function resolveResult(
+        ?PageActionInvocation $invocation,
+        Page $page,
+        PageRenderer $pages,
+        MatchedRoute $route,
+        Request $request
+    ): mixed {
+        if ($invocation === null) {
+            return null;
         }
-        $action = $this->resolveAction(new ReflectionObject($target), $request, $call);
-        $parameters = $this->parameters->bind($page, $request, $route, $call, $action);
 
-        try {
-            $result = $this->injector->invoke(
-                [$target, $action->getName()],
-                $parameters,
-                $this->context
-            );
-        } catch (DependencyResolutionException $exception) {
-            throw new PageActionException(
-                "Unable to invoke page action '{$call->fullName()}' on " . $target::class . "::" . $action->getName() .
-                "(). " . $exception->getMessage(),
-                previous: $exception
-            );
-        }
-
-        $failed = $result === false || $page->errors()->failed();
-
-        if ($result === null && $failed) {
-            $this->injector->get(Response::class, $this->context)->status(HttpStatus::UnprocessableContent->value);
-            return $pages->renderPage($page, false);
-        }
-
+        $target = $invocation->target;
+        $result = $invocation->result;
         if ($result instanceof ActionResult && ($target === $page || $target instanceof Form)) {
-            if ($failed) {
-                return $pages->renderPage($page, false);
+            if ($page->errors()->failed()) {
+                return null;
             }
             if ($result->message !== "") {
                 $page->flash($result->message);
             }
-            $url = $result->location ?? $request->getRequestUri();
-            if ($request->headers()->get("X-Requested-With") === "Atom" && parse_url($url, PHP_URL_PATH) === $request->getPath()) {
-                return $this->renderUpdated($pages, $page, $url, $route, $request);
-            }
-            (new PageFlashStore($this->injector, $this->context))->storeForDestination($page, $url);
-            return (new Response())->redirect($url, 303)->header("Cache-Control", "no-store");
+
+            return $this->navigate($pages, $page, $route, $request, $result);
         }
 
-        // A form save returns validation/persistence status, not response content.
-        if ($target instanceof Form && $action->getName() === "save" && is_bool($result)) {
-            $result = $result ? $page->formSaved($target) : null;
+        if ($result !== null && !is_bool($result)) {
+            return $result;
         }
 
-        if ((new PageUri())->hasBindings($page) && ($result === null || is_bool($result))) {
-            if ($failed) return $pages->renderPage($page, false);
-            $url = $page->url();
-            if ($request->headers()->get("X-Requested-With") === "Atom") {
-                return $this->renderUpdated($pages, $page, $url, $route, $request);
-            }
-            (new PageFlashStore($this->injector, $this->context))->store($page, $url);
-            return (new Response())->redirect($url, 303)->header("Cache-Control", "no-store");
-        }
-
-        return $result ?? $pages->renderPage($page, false);
-    }
-
-    private function renderUpdated(PageRenderer $pages, Page $page, string $url, MatchedRoute $route, Request $request): Response
-    {
-        $html = $pages->renderUpdated($page, $url, $route, $request);
-
-        return $html instanceof Response ? $html : (new Response())
-            ->content((string) $html)->header("X-Atom-Uri", $url)->header("Cache-Control", "no-store");
-    }
-
-    private function invokeGet(Page $page, MatchedRoute $route): mixed
-    {
-        $reflection = new ReflectionClass($page);
-        if (!$reflection->hasMethod("get")) {
+        $failed = $result === false || $page->errors()->failed();
+        if ($result === null && $failed) {
+            $this->injector->get(Response::class, $this->context)->status(HttpStatus::UnprocessableContent);
             return null;
         }
 
-        return $this->injector->invoke([$page, "get"], $route->getRouteParams(), $this->context);
+        // A form save returns validation/persistence status, not response content.
+        if ($target instanceof Form && $invocation->method->getName() === "save" && is_bool($result)) {
+            $result = $result ? $page->formSaved($target) : null;
+        }
+
+        if ($result instanceof Response || !(new PageUri())->hasBindings($page)) {
+            return $result;
+        }
+
+        return $failed ? null : $this->navigate($pages, $page, $route, $request);
     }
 
-    private function resolveTarget(Page $page, PageActionCall $call, Request $request): ?object
-    {
-        $target = $page;
+    private function navigate(
+        PageRenderer $pages,
+        Page $page,
+        MatchedRoute $route,
+        Request $request,
+        ?ActionResult $destination = null
+    ): Response {
+        $url = $destination === null ? $page->url() : ($destination->location ?? $request->getRequestUri());
+        // URI bindings can change route parameters while keeping the same Page.
+        if ($request->headers()->get("X-Requested-With") === "Atom"
+            && ($destination === null || parse_url($url, PHP_URL_PATH) === $request->getPath())) {
+            $html = $pages->renderUpdated($page, $url, $route, $request);
 
-        foreach ($call->targetPath as $propertyName) {
-            $reflection = new ReflectionObject($target);
-            if (!$reflection->hasProperty($propertyName)) {
-                throw new InvalidPageActionInputException(
-                    "Page action target '{$propertyName}' was not found while resolving '{$call->fullName()}' on " .
-                    $reflection->getName() . "."
-                );
-            }
-
-            $property = $reflection->getProperty($propertyName);
-            if (!$property->isPublic() || $property->isStatic() || !$property->isInitialized($target)) {
-                throw new InvalidPageActionInputException(
-                    "Page action target '{$propertyName}' is not available while resolving '{$call->fullName()}' on " .
-                    $reflection->getName() . "."
-                );
-            }
-
-            $value = $property->getValue($target);
-            $type = $property->getType();
-            if ($value === null && count($call->targetPath) === 1 && $call->name === "save"
-                && $property->getAttributes(FormModel::class) !== [] && $type instanceof ReflectionNamedType
-                && is_a($type->getName(), Form::class, true)) {
-                // A form selected when the page was rendered can be unavailable by the time it is submitted.
-                $this->resolveAction(new ReflectionClass($type->getName()), $request, $call);
-                return null;
-            }
-            if (!is_object($value)) {
-                throw new InvalidPageActionInputException(
-                    "Page action target '{$propertyName}' must be an object while resolving '{$call->fullName()}' on " .
-                    $reflection->getName() . "."
-                );
-            }
-
-            $target = $value;
+            return $html instanceof Response ? $html : (new Response())
+                ->content((string) $html)->header("X-Atom-Uri", $url)->header("Cache-Control", "no-store");
         }
 
-        return $target;
+        $flash = new PageFlashStore($this->injector, $this->context);
+        if ($destination === null) {
+            $flash->store($page, $url);
+        } else {
+            $flash->storeForDestination($page, $url);
+        }
+
+        return (new Response())->redirect($url, HttpStatus::SeeOther)->header("Cache-Control", "no-store");
     }
-
-    /** @param ReflectionClass<covariant object> $reflection */
-    private function resolveAction(ReflectionClass $reflection, Request $request, PageActionCall $call): ReflectionMethod
-    {
-        $method = strtolower($request->getMethod());
-
-        foreach ($reflection->getMethods(ReflectionMethod::IS_PUBLIC) as $candidate) {
-            foreach ($candidate->getAttributes(PageAction::class, ReflectionAttribute::IS_INSTANCEOF) as $attribute) {
-                $action = $attribute->newInstance();
-                $actionName = $action->name ?? $candidate->getName();
-
-                if (strtolower($action->method) === $method && $actionName === $call->name) {
-                    return $candidate;
-                }
-            }
-        }
-
-        $methods = $this->availableHttpMethods($reflection, $call->name);
-        if ($methods !== []) {
-            throw new InvalidPageActionInputException(
-                "Page action '{$call->fullName()}' on {$reflection->getName()} is not available for " .
-                strtoupper($request->getMethod()) . ". Available method" . (count($methods) === 1 ? "" : "s") .
-                ": " . implode(", ", $methods) . "."
-            );
-        }
-
-        $actions = $this->availableActionNames($reflection);
-
-        throw new InvalidPageActionInputException(
-            "Page action '{$call->fullName()}' was not found on {$reflection->getName()}." .
-            ($actions === [] ? "" : " Available actions: " . implode(", ", $actions) . ".")
-        );
-    }
-
-    private function parseAction(string $expression): PageActionCall
-    {
-        $expression = trim($expression);
-        if (!preg_match('/^([a-zA-Z_][a-zA-Z0-9_]*(?:\.[a-zA-Z_][a-zA-Z0-9_]*)*)(?:\((.*)\))?$/', $expression, $matches)) {
-            throw new InvalidPageActionInputException(
-                "Page action expression '{$expression}' is invalid. Expected syntax like 'save', 'delete(12, \"hard\")', or 'toast.close()'."
-            );
-        }
-
-        $segments = explode(".", $matches[1]);
-        $name = array_pop($segments) ?? "";
-
-        return new PageActionCall($name, $this->parseArguments($matches[2] ?? ""), $segments);
-    }
-
-    /**
-     * @return array<int, mixed>
-     */
-    private function parseArguments(string $source): array
-    {
-        $source = trim($source);
-        if ($source === "") {
-            return [];
-        }
-
-        $arguments = [];
-
-        foreach ($this->argumentTokens($source) as $token) {
-            $token = trim($token);
-            if ($token === "") {
-                throw new InvalidPageActionInputException("Page action arguments are invalid. Empty arguments are not supported.");
-            }
-
-            $arguments[] = $this->parseArgument($token);
-        }
-
-        return $arguments;
-    }
-
-    /**
-     * @return string[]
-     */
-    private function argumentTokens(string $source): array
-    {
-        $tokens = [];
-        $token = "";
-        $quote = null;
-        $escaped = false;
-        $length = strlen($source);
-
-        for ($index = 0; $index < $length; $index++) {
-            $char = $source[$index];
-
-            if ($escaped) {
-                $token .= "\\" . $char;
-                $escaped = false;
-                continue;
-            }
-
-            if ($char === "\\") {
-                $escaped = true;
-                continue;
-            }
-
-            if ($quote !== null) {
-                $token .= $char;
-                if ($char === $quote) {
-                    $quote = null;
-                }
-                continue;
-            }
-
-            if ($char === "'" || $char === '"') {
-                $quote = $char;
-                $token .= $char;
-                continue;
-            }
-
-            if ($char === ",") {
-                $tokens[] = $token;
-                $token = "";
-                continue;
-            }
-
-            $token .= $char;
-        }
-
-        if ($escaped || $quote !== null) {
-            throw new InvalidPageActionInputException("Page action arguments are invalid. Quotes or escapes are not closed.");
-        }
-
-        $tokens[] = $token;
-
-        return $tokens;
-    }
-
-    private function parseArgument(string $value): mixed
-    {
-        if (preg_match("/^'(.*)'$/s", $value, $matches)) {
-            return stripcslashes($matches[1]);
-        }
-
-        if (preg_match('/^"(.*)"$/s', $value, $matches)) {
-            return stripcslashes($matches[1]);
-        }
-
-        return match (strtolower($value)) {
-            "true" => true,
-            "false" => false,
-            "null" => null,
-            default => $this->parseNumber($value),
-        };
-    }
-
-    private function parseNumber(string $value): mixed
-    {
-        if (filter_var($value, FILTER_VALIDATE_INT) !== false) {
-            return (int) $value;
-        }
-
-        if (filter_var($value, FILTER_VALIDATE_FLOAT) !== false) {
-            return (float) $value;
-        }
-
-        return $value;
-    }
-
-    /**
-     * @param ReflectionClass<covariant object> $reflection
-     * @return string[]
-     */
-    private function availableActionNames(ReflectionClass $reflection): array
-    {
-        $names = [];
-
-        foreach ($reflection->getMethods(ReflectionMethod::IS_PUBLIC) as $candidate) {
-            if ($candidate->getDeclaringClass()->getName() === Page::class) {
-                continue;
-            }
-
-            foreach ($candidate->getAttributes(PageAction::class, ReflectionAttribute::IS_INSTANCEOF) as $attribute) {
-                $action = $attribute->newInstance();
-                $names[] = $action->name ?? $candidate->getName();
-            }
-        }
-
-        $names = array_values(array_unique($names));
-        sort($names);
-
-        return $names;
-    }
-
-    /**
-     * @param ReflectionClass<covariant object> $reflection
-     * @return string[]
-     */
-    private function availableHttpMethods(ReflectionClass $reflection, string $actionName): array
-    {
-        $methods = [];
-
-        foreach ($reflection->getMethods(ReflectionMethod::IS_PUBLIC) as $candidate) {
-            if ($candidate->getDeclaringClass()->getName() === Page::class) {
-                continue;
-            }
-
-            foreach ($candidate->getAttributes(PageAction::class, ReflectionAttribute::IS_INSTANCEOF) as $attribute) {
-                $action = $attribute->newInstance();
-                if (($action->name ?? $candidate->getName()) === $actionName) {
-                    $methods[] = strtoupper($action->method);
-                }
-            }
-        }
-
-        $methods = array_values(array_unique($methods));
-        sort($methods);
-
-        return $methods;
-    }
-
 }

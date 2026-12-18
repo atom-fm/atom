@@ -23,15 +23,23 @@ final readonly class PageFlashStore
 
     public function storeForDestination(Page $page, string $url): void
     {
-        $query = [];
-        parse_str((string) parse_url($url, PHP_URL_QUERY), $query);
-        $destination = new Request("GET", (string) parse_url($url, PHP_URL_PATH), $query);
-        $this->storeFlash($page, $destination->getRequestUri(), null);
+        $this->storeFlash($page, $url, null);
     }
 
     private function storeFlash(Page $page, string $url, ?string $pageClass): void
     {
-        if (!$page->hasFlash()) return;
+        if (!$page->hasFlash()) {
+            return;
+        }
+        if ($pageClass === null) {
+            $destination = parse_url($url);
+            if ($destination === false) {
+                return;
+            }
+            parse_str($destination["query"] ?? "", $query);
+            $url = Request::buildUri($destination["path"] ?? "/", $query);
+        }
+
         $this->session()?->put(self::KEY, [
             'page' => $pageClass, 'url' => $url,
             'message' => $page->flashMessage(), 'variant' => $page->flashVariant(), 'title' => $page->flashTitle(),
@@ -45,12 +53,23 @@ final readonly class PageFlashStore
             return;
         }
         $flash = $session?->get(self::KEY);
-        if (!is_array($flash)) return;
-        $pageClass = $flash['page'] ?? null;
+        if (!is_array($flash)) {
+            return;
+        }
+
+        $pageClass = $flash["page"] ?? null;
+        if ($pageClass !== null && $pageClass !== $page::class) {
+            return;
+        }
         $url = $pageClass === null ? $requestUri : $pageUrl;
-        if ($url === null || ($flash['url'] ?? null) !== $url || ($pageClass !== null && $pageClass !== $page::class)) return;
+        if ($url === null || ($flash["url"] ?? null) !== $url) {
+            return;
+        }
+
         $session?->remove(self::KEY);
-        if (!$page->hasFlash()) $page->flash((string) $flash['message'], (string) $flash['variant'], (string) $flash['title']);
+        if (!$page->hasFlash()) {
+            $page->flash((string) $flash["message"], (string) $flash["variant"], (string) $flash["title"]);
+        }
     }
 
     private function session(): ?SessionInterface

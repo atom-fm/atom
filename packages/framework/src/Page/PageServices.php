@@ -30,8 +30,16 @@ final readonly class PageServices implements ServiceProviderInterface
             ->to(PageInputHydrator::class)
             ->scoped();
 
-        $bindings->bind(PageStateSerializerInterface::class)
-            ->to(JsonPageStateSerializer::class)
-            ->scoped();
+        if (!$bindings->has(StateSerializerInterface::class)) {
+            $bindings->bind(StateSerializerInterface::class)
+                ->to(JsonStateSerializer::class)
+                ->singleton();
+        }
+
+        if (!$bindings->has(PageStateSerializerInterface::class)) {
+            $bindings->bind(PageStateSerializerInterface::class)
+                ->to(JsonPageStateSerializer::class)
+                ->scoped();
+        }
     }
 }

@@ -46,7 +46,26 @@ final class PageConstructorBindingTest extends TestCase
         $injector = new Injector();
         $response = (new PageActionHandler($injector, $context))->handle(new PageRenderer($injector, $context), $route, $request);
         self::assertInstanceOf(Response::class, $response);
-        self::assertSame('7|new|0|5|injected:get', $response->getContent());
+        self::assertSame('7|new|0|5|injected', $response->getContent());
+    }
+
+    public function testActionUsesSourceAliasesAndDefaultsAlongsideImplicitInputsAndServices(): void
+    {
+        $cases = [
+            ['filter', [], '5|body|injected|10'],
+            ['filter', ['limit' => '23'], '5|body|injected|23'],
+            ['filter(42)', [], '42|body|injected|10'],
+        ];
+        foreach ($cases as [$action, $query, $expected]) {
+            $request = new Request('POST', '/catalog', $query + ['store' => '9', 'label' => 'query'], parsedBody: [
+                '_action' => $action, 'store' => '8', 'label' => ' body ', 'limit' => '999', 'service' => 'forged',
+            ]);
+            [$context, $route] = $this->context($request);
+            $injector = new Injector();
+            $response = (new PageActionHandler($injector, $context))->handle(new PageRenderer($injector, $context), $route, $request);
+            self::assertInstanceOf(Response::class, $response);
+            self::assertSame($expected, $response->getContent());
+        }
     }
 
     public function testInvalidConstructorQueryValueReportsItsParameter(): void
@@ -85,6 +104,16 @@ final class ConstructorBoundPage extends Page
 
     public function get(): void { $this->loaded .= ':get'; }
     public function template(): ?string { return 'ConstructorBoundPage.atom.html'; }
+    #[PageAction]
+    public function filter(
+        int $store,
+        string $label,
+        ConstructorPageService $service,
+        #[FromQuery('limit')] int $size = 10
+    ): Response {
+        return (new Response())->content("$store|$label|{$service->value}|$size");
+    }
+
     #[PageAction]
     public function save(): Response { return (new Response())->content($this->loaded); }
 }

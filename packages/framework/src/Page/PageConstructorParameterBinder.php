@@ -7,15 +7,22 @@ namespace Atom\Page;
 use Atom\Http\Request;
 use Atom\Hydrator\Exception\HydrationException;
 use Atom\Hydrator\HydrationContext;
-use Atom\Hydrator\HydrationTarget;
+use Atom\Hydrator\HydrationPlanFactory;
+use Atom\Hydrator\RequestHydrator;
 use Atom\Hydrator\ValueCoercer;
 use Atom\Router\MatchedRoute;
-use ReflectionClass;
 
-/** Bind only explicitly attributed request inputs; leave services and defaults to DI. */
+/** Bind only explicitly attributed request inputs; leave services to DI. */
 final readonly class PageConstructorParameterBinder
 {
-    public function __construct(private ValueCoercer $coercer = new ValueCoercer()) {}
+    private RequestHydrator $hydrator;
+
+    public function __construct(
+        ValueCoercer $coercer = new ValueCoercer(),
+        private HydrationPlanFactory $plans = new HydrationPlanFactory()
+    ) {
+        $this->hydrator = new RequestHydrator($plans, $coercer);
+    }
 
     /**
      * @param class-string<Page> $pageClass
@@ -23,17 +30,16 @@ final readonly class PageConstructorParameterBinder
      */
     public function bind(string $pageClass, Request $request, ?MatchedRoute $route = null): array
     {
-        $constructor = (new ReflectionClass($pageClass))->getConstructor();
-        if ($constructor === null) return [];
-        $context = HydrationContext::fromRequest($request, $route?->getRouteParams() ?? []);
+        $context = null;
         $parameters = [];
-        foreach ($constructor->getParameters() as $parameter) {
-            $target = HydrationTarget::fromParameter($parameter);
-            if ($target->source === null) continue;
-            $input = $context->resolve($target->source, $target->sourceName);
-            if (!$input['found'] && $target->hasDefaultValue) continue;
+        foreach ($this->plans->for($pageClass)->constructorParameters as $target) {
+            if ($target->source === null) {
+                continue;
+            }
+
+            $context ??= HydrationContext::fromRequest($request, $route?->getRouteParams() ?? []);
             try {
-                $parameters[$target->name] = $this->coercer->coerce($input['value'], $target, $pageClass);
+                $parameters[$target->name] = $this->hydrator->bindParameter($target, $context, $pageClass);
             } catch (HydrationException $exception) {
                 throw new PageActionException(
                     "Unable to bind constructor parameter '{$target->name}' on {$pageClass}. " . $exception->getMessage(),

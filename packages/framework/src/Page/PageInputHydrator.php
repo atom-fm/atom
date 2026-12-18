@@ -14,7 +14,6 @@ use Atom\Router\MatchedRoute;
 use Atom\Validation\ValidationError;
 use Atom\Validation\ValidationResult;
 use DateTimeInterface;
-use ReflectionAttribute;
 use TypeError;
 
 final readonly class PageInputHydrator implements PageInputHydratorInterface
@@ -35,19 +34,17 @@ final readonly class PageInputHydrator implements PageInputHydratorInterface
     {
         $page->useUriRoute($route);
         $className = $page::class;
-        $context = HydrationContext::fromRequest($request, $route->getRouteParams());
+        $context = null;
 
         foreach ($this->plans->for($className)->properties as $property) {
-            if ($this->isFormModel($property)) {
+            if ($property->source === null || $this->isFormModel($property)
+                || ($property->source === "body" && $request->getMethod() === "GET")) {
                 continue;
             }
 
-            if ($property->source === null || ($request->getMethod() === "GET" && $property->source === "body")) {
-                continue;
-            }
-
-            $value = $context->get($property->source, $property->sourceName);
-            if ($value === null && $property->hasDefaultValue) {
+            $context ??= HydrationContext::fromRequest($request, $route->getRouteParams());
+            ["found" => $found, "value" => $value] = $context->resolve($property->source, $property->sourceName);
+            if ($property->hasDefaultValue && (!$found || ($value === null && !$property->allowsNull))) {
                 continue;
             }
 
@@ -64,56 +61,36 @@ final readonly class PageInputHydrator implements PageInputHydratorInterface
 
     public function hydrateForms(Page $page, Request $request, MatchedRoute $route): void
     {
-        $context = HydrationContext::fromRequest($request, $route->getRouteParams());
+        $context = null;
         foreach ($this->plans->for($page::class)->properties as $property) {
             if ($this->isFormModel($property)) {
-                $this->hydrateFormModel($page, $property, $context, $page::class);
+                $context ??= HydrationContext::fromRequest($request, $route->getRouteParams());
+                $this->hydrateFormModel($page, $property, $context);
             }
         }
     }
 
     private function isFormModel(HydrationTarget $property): bool
     {
-        return $property->reflection->getAttributes(FormModel::class, ReflectionAttribute::IS_INSTANCEOF) !== [];
+        return $property->reflection->getAttributes(FormModel::class) !== [];
     }
 
-    private function hydrateFormModel(Page $page, HydrationTarget $property, HydrationContext $context, string $pageClass): void
+    private function hydrateFormModel(Page $page, HydrationTarget $property, HydrationContext $context): void
     {
+        $initialized = $property->property?->isInitialized($page) === true;
+        $model = $initialized ? $property->property->getValue($page) : null;
+
         if ($property->typeName === "array") {
-            $model = $property->property?->isInitialized($page) === true
-                ? $property->property->getValue($page)
-                : [];
-
-            if (!is_array($model)) {
-                $model = [];
-            }
-
-            foreach ($context->body as $name => $value) {
-                if (str_starts_with((string) $name, "_")) {
-                    continue;
-                }
-
-                if ($model !== [] && !array_key_exists($name, $model)) {
-                    continue;
-                }
-
-                $model[$name] = $value;
-            }
-
-            $property->setValue($page, $model);
+            $property->setValue($page, $this->bindArray($model ?? [], $context->body));
             return;
         }
 
-        if ($property->typeName === null || $property->isBuiltin) {
-            throw new PageActionException("Form model {$pageClass}::{$property->name} must be an object or array.");
+        $modelClass = $property->typeName;
+        if ($modelClass === null || $property->isBuiltin) {
+            throw new PageActionException("Form model " . $page::class . "::{$property->name} must be an object or array.");
         }
 
-        $modelClass = $property->typeName;
-        $model = $property->property?->isInitialized($page) === true
-            ? $property->property->getValue($page)
-            : null;
-
-        if ($model === null && $property->allowsNull && $property->property?->isInitialized($page) === true) {
+        if ($initialized && $model === null && $property->allowsNull) {
             return;
         }
 
@@ -128,6 +105,23 @@ final readonly class PageInputHydrator implements PageInputHydratorInterface
         if ($errors->failed()) {
             $page->addFormInputErrors($model, $errors);
         }
+    }
+
+    /**
+     * @param array<array-key, mixed> $model
+     * @param array<string, mixed> $body
+     * @return array<array-key, mixed>
+     */
+    private function bindArray(array $model, array $body): array
+    {
+        $fields = $model === [] ? $body : array_intersect_key($body, $model);
+        foreach ($fields as $name => $value) {
+            if (!str_starts_with((string) $name, "_")) {
+                $model[$name] = $value;
+            }
+        }
+
+        return $model;
     }
 
     private function hydrateFormObject(object $model, HydrationContext $context, ValidationResult $errors, string $prefix = ""): void

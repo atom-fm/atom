@@ -7,6 +7,7 @@ namespace Atom\Tests\Integration;
 use Atom\Application;
 use Atom\Config\Config;
 use Atom\Di\Injector;
+use Atom\Di\ServiceProviderRegistry;
 use Atom\Http\Request;
 use Atom\Http\Response;
 use Atom\Modules\ErrorPages\ErrorPagesOptions;
@@ -16,6 +17,7 @@ use Atom\Page\Page;
 use Atom\Page\PageAction;
 use Atom\Page\PageDescriptor;
 use Atom\Page\PageRouteRegistrar;
+use Atom\Page\PageServices;
 use Atom\Router\Route;
 use Atom\Validation\Rules\Required;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -88,6 +90,11 @@ final class PageActionRequestTest extends TestCase
     private function submit(bool $enhanced, array $fields): Response
     {
         $app = new class extends Application {
+            protected function services(ServiceProviderRegistry $providers): void
+            {
+                $providers->add(PageServices::class);
+            }
+
             protected function configure(Config $config): void
             {
                 $config->set(new ErrorPagesOptions(debug: false));

@@ -19,10 +19,11 @@ use Atom\View\Html;
 use Atom\View\TemplateCache;
 use Atom\View\Parser\ViewParser;
 use Atom\View\Render\ViewRenderer;
-use ReflectionClass;
 
 final readonly class PageRenderer
 {
+    private PageInitializer $initializer;
+
     public function __construct(
         private Injector $injector,
         private InjectionContext $context,
@@ -34,6 +35,7 @@ final readonly class PageRenderer
         private PageInputHydratorInterface $input = new PageInputHydrator(),
         private PageConstructorParameterBinder $constructorParameters = new PageConstructorParameterBinder()
     ) {
+        $this->initializer = new PageInitializer($injector, $context, $state, $input, $constructorParameters);
     }
 
     /**
@@ -42,43 +44,42 @@ final readonly class PageRenderer
     public function render(string $pageClass): mixed
     {
         return Profile::measure("page.render", function () use ($pageClass): mixed {
-            $request = $this->context->get(Request::class);
-            $route = $this->context->get(MatchedRoute::class);
-            $parameters = $request instanceof Request
-                ? $this->constructorParameters->bind($pageClass, $request, $route instanceof MatchedRoute ? $route : null)
-                : [];
-            $page = $this->injector->instantiate($pageClass, $parameters, $this->context);
-            $this->restoreState($page);
+            $request = $this->request();
+            $route = $this->route();
+            $state = $request?->post()->string("_state", $request->query()->string("_state"));
+            $page = $this->initializer->create($pageClass, $request, $route, $state);
 
-            return $this->renderPage($page);
+            return $this->initializeAndRender($page, $request, $route);
         }, ["page" => $pageClass]);
     }
 
     public function renderPage(Page $page, bool $invokeGet = true): mixed
     {
-        if ($invokeGet) {
-            $request = $this->context->get(Request::class);
-            $route = $this->context->get(MatchedRoute::class);
-            if ($request instanceof Request && $route instanceof MatchedRoute) {
-                $this->input->hydrateProperties($page, $request, $route);
-            }
-            $page->init();
-            if ($request instanceof Request && $route instanceof MatchedRoute) {
-                $this->input->hydrateForms($page, $request, $route);
-            }
+        if (!$invokeGet) {
+            return $this->renderTemplate($page);
         }
 
-        $result = $invokeGet
-            ? Profile::measure("page.invoke.get", fn(): mixed => $this->invokeGet($page), ["page" => $page::class])
-            : null;
+        return $this->initializeAndRender($page, $this->request(), $this->route());
+    }
 
-        if ($result !== null) {
-            return $result;
-        }
+    private function initializeAndRender(Page $page, ?Request $request, ?MatchedRoute $route): mixed
+    {
+        return $this->initializer->initialize($page, $request, $route)
+            ?? $this->renderPrepared($page, $route?->getRouteParams() ?? []);
+    }
 
+    /** @param array<string, mixed> $routeParams */
+    public function renderPrepared(Page $page, array $routeParams): mixed
+    {
+        $result = Profile::measure("page.invoke.get", fn(): mixed => $this->invokeGet($page, $routeParams), ["page" => $page::class]);
+        return $result ?? $this->renderTemplate($page);
+    }
+
+    private function renderTemplate(Page $page): string
+    {
         $hasUriBindings = (new PageUri())->hasBindings($page);
-        $request = $this->context->get(Request::class);
-        $requestUri = $request instanceof Request && $request->getMethod() === "GET" ? $request->getRequestUri() : null;
+        $request = $this->request();
+        $requestUri = $request?->getMethod() === "GET" ? $request->getRequestUri() : null;
         if ($hasUriBindings || $requestUri !== null) {
             (new PageFlashStore($this->injector, $this->context))->restore($page, $hasUriBindings ? $page->url() : null, $requestUri);
         }
@@ -86,7 +87,7 @@ final readonly class PageRenderer
         $variables = [
             "this" => $page,
             "page" => $page,
-            "currentPath" => $this->currentPath(),
+            "currentPath" => $request?->getPath() ?? "",
         ];
         $renderer = $this->activeRenderer();
 
@@ -118,23 +119,29 @@ final readonly class PageRenderer
     /** Render a fresh GET snapshot internally after a successful URI-state action. */
     public function renderUpdated(Page $page, string $url, MatchedRoute $route, Request $request): mixed
     {
-        $query = [];
-        parse_str((string) parse_url($url, PHP_URL_QUERY), $query);
-        $path = (string) parse_url($url, PHP_URL_PATH);
-        $router = new \Atom\Router\Router();
-        $router->add(\Atom\Router\RouteEntry::get($route->getRouteEntry()->getFullPath(), static fn() => null));
-        $match = (new \Atom\Router\RouteMatcher($router))->match("GET", $path);
-        if (!$match->isFound()) throw new PageActionException("Updated URI does not match the Page route.");
-        $updatedRoute = new MatchedRoute($route->getRouteEntry(), $match->matchedRoute->getRouteParams());
-        $context = clone $this->context;
-        $updatedRequest = new Request("GET", $path, $query, serverParams: $request->server()->toArray(), headers: $request->headers()->toArray());
-        $context->set(Request::class, $updatedRequest);
-        $context->set(MatchedRoute::class, $updatedRoute);
-        $next = $this->injector->instantiate($page::class, $this->constructorParameters->bind($page::class, $updatedRequest, $updatedRoute), $context);
-        $this->state->deserialize($next, $this->state->serialize($page));
-        if ($page->hasFlash()) $next->flash($page->flashMessage(), $page->flashVariant(), $page->flashTitle());
-        $renderer = new self($this->injector, $context, $this->viewLocator, $this->parser, $this->templates, $this->renderer, $this->state, $this->input, $this->constructorParameters);
-        return $renderer->renderPage($next);
+        $navigation = PageNavigation::resolve($url, $route, $request);
+        $renderer = new self(
+            $this->injector,
+            $navigation->createContext($this->context),
+            $this->viewLocator,
+            $this->parser,
+            $this->templates,
+            $this->renderer,
+            $this->state,
+            $this->input,
+            $this->constructorParameters
+        );
+        $next = $renderer->initializer->create(
+            $page::class,
+            $navigation->request,
+            $navigation->route,
+            $this->state->serialize($page)
+        );
+        if ($page->hasFlash()) {
+            $next->flash($page->flashMessage(), $page->flashVariant(), $page->flashTitle());
+        }
+
+        return $renderer->initializeAndRender($next, $navigation->request, $navigation->route);
     }
 
     /**
@@ -161,42 +168,25 @@ final readonly class PageRenderer
         ]), $variables);
     }
 
-    private function invokeGet(Page $page): mixed
+    private function invokeGet(Page $page, array $routeParams): mixed
     {
-        $reflection = new ReflectionClass($page);
-        if (!$reflection->hasMethod("get")) {
+        if (!method_exists($page, "get")) {
             return null;
         }
 
-        return $this->injector->invoke([$page, "get"], $this->routeParams(), $this->context);
+        return $this->injector->invoke([$page, "get"], $routeParams, $this->context);
     }
 
-    /**
-     * @return array<string, mixed>
-     */
-    private function routeParams(): array
+    private function request(): ?Request
+    {
+        $request = $this->context->get(Request::class);
+        return $request instanceof Request ? $request : null;
+    }
+
+    private function route(): ?MatchedRoute
     {
         $route = $this->context->get(MatchedRoute::class);
-
-        return $route instanceof MatchedRoute ? $route->getRouteParams() : [];
-    }
-
-    private function currentPath(): string
-    {
-        $request = $this->context->get(Request::class);
-
-        return $request instanceof Request ? $request->getPath() : "";
-    }
-
-    private function restoreState(Page $page): void
-    {
-        $request = $this->context->get(Request::class);
-        if (!$request instanceof Request) {
-            return;
-        }
-
-        $state = $request->post()->string("_state", $request->query()->string("_state"));
-        $this->state->deserialize($page, $state);
+        return $route instanceof MatchedRoute ? $route : null;
     }
 
     private function injectState(string $html, string $state): string
@@ -208,11 +198,12 @@ final readonly class PageRenderer
         $meta = '<meta name="atom-state" content="' . Html::escape($state) . '">';
 
         if (str_contains($html, 'name="atom-state"')) {
-            return preg_replace('/<meta\s+name="atom-state"\s+content="[^"]*"\s*\/?>/i', $meta, $html, 1) ?? $html;
+            return preg_replace_callback('/<meta\s+name="atom-state"\s+content="[^"]*"\s*\/?>/i', static fn(): string => $meta, $html, 1) ?? $html;
         }
 
-        if (stripos($html, "</head>") !== false) {
-            return preg_replace('/<\/head>/i', "    {$meta}\n</head>", $html, 1) ?? $html;
+        $headEnd = stripos($html, "</head>");
+        if ($headEnd !== false) {
+            return substr_replace($html, "    {$meta}\n", $headEnd, 0);
         }
 
         return $meta . $html;
@@ -220,8 +211,8 @@ final readonly class PageRenderer
 
     private function activeRenderer(): ViewRenderer
     {
-        $route = $this->context->get(MatchedRoute::class);
-        if (!$route instanceof MatchedRoute) {
+        $route = $this->route();
+        if ($route === null) {
             return $this->renderer;
         }
 

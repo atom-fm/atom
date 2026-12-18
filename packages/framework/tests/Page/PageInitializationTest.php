@@ -44,7 +44,7 @@ final class PageInitializationTest extends TestCase
         [$context, $route] = $this->context($request);
         $injector = new Injector();
         $html = (new PageActionHandler($injector, $context))->handle(new PageRenderer($injector, $context), $route, $request);
-        self::assertStringContainsString('constructor;init:7:9;get:Posted value;action', $html);
+        self::assertStringContainsString('constructor;init:7:9;action;get:Posted value', $html);
         self::assertStringContainsString('<p>Posted value</p>', $html);
         self::assertSame(1, substr_count($html, 'init:'));
     }
@@ -55,10 +55,26 @@ final class PageInitializationTest extends TestCase
         [$context, $route] = $this->context($request);
         $injector = new Injector();
         $html = (new PageActionHandler($injector, $context))->handle(new PageRenderer($injector, $context), $route, $request);
-        self::assertStringContainsString('constructor;init:7:0;get:;action', $html);
+        self::assertStringContainsString('constructor;init:7:0;action;get:', $html);
         self::assertStringContainsString('The field is required.', $html);
         self::assertStringNotContainsString('Default 7', $html);
         self::assertSame(1, substr_count($html, 'init:'));
+    }
+
+    public function testOnlyGetRestoresStateFromQueryWhenPostStateIsMissing(): void
+    {
+        $state = new InitializedTestPage();
+        $state->counter = 12;
+        $query = ['id' => '4', '_state' => (new JsonPageStateSerializer())->serialize($state)];
+        [$context] = $this->context(new Request('GET', '/init', $query));
+        $injector = new Injector();
+        $html = (new PageRenderer($injector, $context))->render(InitializedTestPage::class);
+        self::assertStringContainsString('constructor;init:4:12;get:Default 4', $html);
+
+        $request = new Request('POST', '/init', $query, ['_action' => 'save', 'name' => 'Submitted']);
+        [$context, $route] = $this->context($request);
+        $html = (new PageActionHandler($injector, $context))->handle(new PageRenderer($injector, $context), $route, $request);
+        self::assertStringContainsString('constructor;init:4:0;action;get:Submitted', $html);
     }
 
     public function testRenderingAnExistingPageAlsoRunsInitialization(): void

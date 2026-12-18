@@ -53,6 +53,14 @@ $context->pages(__DIR__ . "/Pages", [
 
 Page templates and `TemplateComponent` `.atom.html` templates are parsed into an AST and cached in memory by template path and modified time. Pages and components share the application cache by default. Standalone components use an in-memory cache for the current PHP process. Each render evaluates the cached template with the current data.
 
+### Cache page routes for production
+
+Run `php atom routes:cache` after installing dependencies in a release. The command writes `storage/page-routes.php`. Web requests with `APP_ENV=production` load this file when available. Regenerate it for every release that changes page routes or actions. Keep the generated file outside the public document root.
+
+Run `php atom routes:clear` to remove the cache and return to directory discovery. Both commands currently apply only to page routes. Controller routes are registered from PHP attributes on each application startup.
+
+Development and CLI use directory discovery. Production also discovers directories that are absent from the cache, including any directory with middleware objects in its route attributes. Routes registered explicitly in application code continue to register normally.
+
 ## Render by class
 
 For a `Page` class, resolve `PageRenderer` from the application's injector and call `render(HomePage::class)`. Atom finds the adjacent `HomePage.atom.html` template or uses the Page's custom template path. The renderer runs the Page lifecycle.
@@ -607,6 +615,13 @@ constructor parameter. Property bindings and form hydration follow construction 
 usual. The general-purpose DI injector does not depend on HTTP request binding.
 
 
+#### Page action parameters
+
+Explicit action arguments take precedence over request values. A parameter such as
+`#[FromQuery("limit")] int $size = 10` reads only the query and uses 10 when
+`limit` is absent. Unannotated scalar parameters use the route, then the POST
+body, then the query. The injector resolves service dependencies.
+
 #### Initializing a Page
 
 Override `public function init(): void` to prepare models and construct forms using
@@ -634,13 +649,12 @@ For each GET render and POST action request the lifecycle is:
 3. Bind attributed Page input properties such as `#[FromQuery]` and `#[FromRoute]`.
 4. Call `init()` once on that Page instance.
 5. Hydrate `#[FormModel]` fields into the forms prepared by `init()`.
-6. Call `get()`, then invoke the submitted action on POST.
-7. Render, or return the response provided by `get()`/the action.
+6. On GET, call `get()`. On POST, invoke the submitted action first. An explicit action response ends the request.
+7. For a same-page render after a void action, call `get()` on the updated instance, then render and serialize its state. For a successful URI update, only the destination Page runs `get()`.
 
-A failed action renders the existing Page without calling `init()` or `get()` again,
+A failed action prepares the existing Page for rendering with `get()` and skips reinitialization,
 preserving submitted fields and validation errors. `init()` runs on both initial
-and enhanced requests; it is not a first-visit hook. It returns `void`; redirects and
-other responses belong in `get()` or Page actions. Restored state is available in
+and enhanced requests; it is not a first-visit hook. A guard in `init()` can return a response or call `notFound()` before an action runs. Restored state is available in
 `init()`; retain a restored form when its state should survive rather than replacing
 it unconditionally. Model and form constructors remain ordinary PHP constructors.
 
