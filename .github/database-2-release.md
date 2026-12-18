@@ -1,0 +1,27 @@
+# Database 2.0 release order
+
+Publish SQL 2.0 first, then ORM 2.0, then Database 2.0. Wait for each
+version to resolve on Packagist before releasing its dependents. The
+monorepo tag workflow tags Framework only among the library packages.
+
+Framework 0.5 supports the new database classes. Database remains optional.
+Applications using the integration need Framework 0.5 and Database 2.0
+together. Update SQL imports from `Atom\Database\Sql` to `Atom\Sql` and
+ORM imports such as `Atom\Database\Model` to `Atom\Orm\Model`.
+
+The starter publish step consumes `apps/starter/composer.dist.lock`.
+The old lock pins Framework 0.4 and Database 1.x. Once Framework 0.5 and
+Database 2.0 resolve on Packagist, refresh that file from the repository
+root before publishing the starter. Keep the local path lock separate.
+
+```sh
+cd apps/starter
+export COMPOSER=composer.dist.json
+composer update atom-fm/framework atom-fm/database atom-fm/orm atom-fm/sql --with-all-dependencies --no-install --no-scripts
+composer validate --strict
+composer install --dry-run --no-scripts
+unset COMPOSER
+```
+
+Review and commit the distribution lock, then rerun the starter publish
+step if the initial workflow reached it before the tags were available.
