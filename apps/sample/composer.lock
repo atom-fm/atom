@@ -253,7 +253,7 @@
             "dist": {
                 "type": "path",
                 "url": "../../packages/framework",
-                "reference": "7aabe81f497703cbf0f67fd7b92d8d27dc1677bd"
+                "reference": "60d2cb8e57ecc48515983387ba0c360d8763009e"
             },
             "require": {
                 "atom-fm/client": "^0.1",
@@ -272,7 +272,9 @@
             "conflict": {
                 "atom-fm/database": "<2.0 || >=3.0",
                 "atom-fm/orm": "<2.0 || >=3.0",
-                "atom-fm/sql": "<2.0 || >=3.0"
+                "atom-fm/sql": "<2.0 || >=3.0",
+                "symfony/mailer": ">=8.0.0 <8.1.12",
+                "symfony/mime": ">=7.4.0 <7.4.22 || >=8.0.0 <8.1.10"
             },
             "require-dev": {
                 "atom-fm/database": "^2.0",
