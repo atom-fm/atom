@@ -47,7 +47,7 @@ final class LoginPage extends AccountsPage
         return $this->options->loginTemplate;
     }
 
-    public function get(): ?Response
+    public function init(): ?Response
     {
         if ($this->auth->check()) {
             return $this->redirect($this->redirects->local($this->options->afterLogin));
@@ -64,10 +64,6 @@ final class LoginPage extends AccountsPage
     #[PageAction("login")]
     public function login(): ?Response
     {
-        if ($this->auth->check()) {
-            return $this->redirect($this->redirects->local($this->options->afterLogin));
-        }
-
         $login = trim($this->request->post()->string("login"));
         $returnTo = $this->redirects->local(
             $this->request->post()->string("return"),

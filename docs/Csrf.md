@@ -40,9 +40,22 @@ final class ArticlesPage extends Page
 }
 ```
 
-`GET`, `HEAD`, and `OPTIONS` requests pass through without reading the session. Other methods must provide a valid token through the `_token` request field or `X-CSRF-Token` header.
+`GET`, `HEAD`, and `OPTIONS` requests pass through without reading the session. Other methods must provide a valid token through the `_csrf` request field or `X-CSRF-Token` header.
 
 Invalid requests stop at the middleware and receive `403 Forbidden` with code `invalid_csrf_token`. See [access failure responses](ErrorPages.md#access-failures).
+
+## Native forms
+
+Every Atom application can use the built-in field in a protected POST form:
+
+```html
+<form method="post">
+    <CsrfField />
+    <button type="submit">Save</button>
+</form>
+```
+
+When upgrading, change handwritten Atom form fields from `_token` to `_csrf` and update the browser runtime together with the server.
 
 ## Component Forms
 
@@ -58,7 +71,7 @@ Enable token rendering on a Components module form:
 The form prepends:
 
 ```html
-<input type="hidden" name="_token" value="...">
+<input type="hidden" name="_csrf" value="...">
 ```
 
 GET forms do not render a token or start a session.
@@ -68,7 +81,7 @@ GET forms do not render a token or start a session.
 Atom's browser runtime automatically sends `X-CSRF-Token` on unsafe enhanced requests when the document contains either:
 
 ```html
-<input type="hidden" name="_token" value="...">
+<input type="hidden" name="_csrf" value="...">
 ```
 
 or:

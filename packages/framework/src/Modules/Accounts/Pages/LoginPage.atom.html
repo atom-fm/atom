@@ -5,7 +5,7 @@
     <Accounts.Error :message="$this->error" />
 
     <form method="post" action="{{ $this->action }}" class="accounts-form">
-        <input type="hidden" name="_token" value="{{ $this->csrfToken }}">
+        <CsrfField />
         <input type="hidden" name="_action" value="login">
         <input type="hidden" name="return" value="{{ $this->returnTo }}">
 

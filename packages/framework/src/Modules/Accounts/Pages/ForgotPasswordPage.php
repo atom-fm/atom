@@ -43,7 +43,7 @@ final class ForgotPasswordPage extends AccountsPage
         return $this->options->forgotPasswordTemplate;
     }
 
-    public function get(): void
+    public function init(): void
     {
         $this->prepare($this->request->query()->string("login"));
     }

@@ -6,7 +6,7 @@ namespace Atom\Security;
 
 interface CsrfTokenManagerInterface
 {
-    public const FIELD_NAME = "_token";
+    public const FIELD_NAME = "_csrf";
     public const HEADER_NAME = "X-CSRF-Token";
 
     public function token(): string;

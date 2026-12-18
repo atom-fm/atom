@@ -34,7 +34,7 @@ final readonly class SecurityHeadersMiddleware implements MiddlewareInterface
             $this->options->contentSecurityPolicyReportOnly
         );
 
-        if ($request->isSecure() && $this->options->hstsMaxAge > 0) {
+        if ($this->options->hstsMaxAge > 0 && $request->isSecure()) {
             $this->setIfMissing($response, "Strict-Transport-Security", $this->hsts());
         }
 
@@ -56,7 +56,7 @@ final readonly class SecurityHeadersMiddleware implements MiddlewareInterface
 
     private function hsts(): string
     {
-        $value = "max-age=" . max(0, $this->options->hstsMaxAge);
+        $value = "max-age=" . $this->options->hstsMaxAge;
         if ($this->options->hstsIncludeSubDomains) {
             $value .= "; includeSubDomains";
         }

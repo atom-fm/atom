@@ -5,28 +5,31 @@ declare(strict_types=1);
 namespace Atom\Tests\Module;
 
 use Atom\Application;
-use Atom\Di\Injector;
 use Atom\Di\InjectionContext;
+use Atom\Di\Injector;
+use Atom\Di\ServiceProviderRegistry;
 use Atom\Http\ErrorPageHandlerInterface;
 use Atom\Http\HttpException;
 use Atom\Http\Request;
 use Atom\Http\RequestIdOptions;
 use Atom\Http\Response;
-use Atom\Logging\LoggerInterface;
 use Atom\Module\ModuleContext;
 use Atom\Module\ModuleInterface;
 use Atom\Module\ModuleRegistry;
 use Atom\Modules\ErrorPages\DefaultErrorPageHandler;
 use Atom\Modules\ErrorPages\ErrorPagesOptions;
-use Atom\Router\Route;
+use Atom\Page\PageServices;
 use Atom\Router\MatchedRoute;
+use Atom\Router\Route;
 use Atom\Router\RouteEntry;
 use Atom\View\Component\ComponentInterface;
 use Atom\View\Component\ComponentRegistry;
 use Atom\View\Parser\ViewParser;
 use Atom\View\Render\ViewRenderer;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\AbstractLogger;
 use RuntimeException;
+use Stringable;
 use Throwable;
 
 final class ErrorPagesModuleTest extends TestCase
@@ -279,6 +282,11 @@ final class ErrorPagesModuleTest extends TestCase
 
 class ErrorTestApplication extends Application
 {
+    protected function services(ServiceProviderRegistry $providers): void
+    {
+        $providers->add(PageServices::class);
+    }
+
     protected function bootstrap(Injector $injector): void
     {
         Route::get("/explode", static function (): never {
@@ -356,28 +364,20 @@ final readonly class BrokenErrorHandler implements ErrorPageHandlerInterface
     }
 }
 
-final class RecordingErrorPageLogger implements LoggerInterface
+final class RecordingErrorPageLogger extends AbstractLogger
 {
     /** @var list<array{message: string, context: array<string, mixed>}> */
     public array $errors = [];
 
-    public function info(string $message, array $context = []): void
+    public function log(mixed $level, string|Stringable $message, array $context = []): void
     {
-    }
-
-    public function error(string $message, array $context = []): void
-    {
-        $this->errors[] = ["message" => $message, "context" => $context];
+        $this->errors[] = ["message" => (string) $message, "context" => $context];
     }
 }
 
-final readonly class BrokenErrorPageLogger implements LoggerInterface
+final class BrokenErrorPageLogger extends AbstractLogger
 {
-    public function info(string $message, array $context = []): void
-    {
-    }
-
-    public function error(string $message, array $context = []): void
+    public function log(mixed $level, string|Stringable $message, array $context = []): void
     {
         throw new RuntimeException("log unavailable");
     }

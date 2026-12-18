@@ -44,7 +44,7 @@ final class ResetPasswordPage extends AccountsPage
         return $this->options->resetPasswordTemplate;
     }
 
-    public function get(): void
+    public function init(): void
     {
         $this->prepare(
             $this->request->query()->string("login"),

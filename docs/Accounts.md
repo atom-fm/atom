@@ -62,12 +62,28 @@ Register the published provider before the Accounts module is used:
 
 ```php
 use App\Providers\AccountsServiceProvider;
+use Atom\Cache\CacheServices;
+use Atom\Database\DatabaseServices;
 use Atom\Di\ServiceProviderRegistry;
+use Atom\Identity\IdentityServices;
+use Atom\Mail\MailServices;
+use Atom\Page\PageServices;
+use Atom\Queue\QueueServices;
+use Atom\Security\SecurityServices;
+use Atom\Session\SessionServices;
 
 protected function services(ServiceProviderRegistry $providers): void
 {
-    $providers->add(DatabaseServices::fromConfig($this->getConfig(), $this->getPaths()));
-    $providers->add(AccountsServiceProvider::class);
+    $providers
+        ->add(PageServices::class)
+        ->add(CacheServices::class)
+        ->add(SessionServices::class)
+        ->add(SecurityServices::class)
+        ->add(IdentityServices::class)
+        ->add(MailServices::class)
+        ->add(QueueServices::class)
+        ->add(DatabaseServices::fromConfig($this->getConfig(), $this->getPaths()))
+        ->add(AccountsServiceProvider::class);
 }
 ```
 
@@ -138,7 +154,7 @@ public function requestPasswordReset(string $login): void
 
 Keeping token generation in the application prevents the module from assuming a database schema, while mail composition and delivery use framework defaults. See [Background Jobs and Queues](Queue.md) to configure file or database-backed asynchronous delivery.
 
-`AccountManagerInterface::register()` receives a `RegisterAccount` command. In addition to the canonical login and password, it contains every submitted registration field except `_token`, `_action`, `_state`, `password_confirmation`, and the canonical credential fields. Application managers must explicitly select the additional fields they recognize rather than mass-assigning `RegisterAccount::fields()`.
+`AccountManagerInterface::register()` receives a `RegisterAccount` command. In addition to the canonical login and password, it contains every submitted registration field except `_csrf`, `_action`, `_state`, `password_confirmation`, and the canonical credential fields. Application managers must explicitly select the additional fields they recognize rather than mass-assigning `RegisterAccount::fields()`.
 
 ```php
 public function register(RegisterAccount $account): ?IdentityInterface
@@ -176,6 +192,33 @@ $modules->add(Accounts::module(new AccountsOptions(
     themeStylesheet: "/style.css"
 )), "/account");
 ```
+
+### Application-owned Pages
+
+Set a page class in `AccountsOptions` to replace an individual screen:
+
+```php
+$modules->add(Accounts::module(new AccountsOptions(
+    loginPage: \App\Pages\SignInPage::class,
+)), "/account");
+```
+
+The options are `loginPage`, `registerPage`, `forgotPasswordPage`, and
+`resetPasswordPage`. Each replacement is a concrete `Page` with its own
+template and actions. The module supplies the mounted URL, route name,
+CSRF protection, rate limiting, and no-store headers. Use `#[PageAction]`
+to expose form actions on the replacement. A `#[PageRoute]` attribute is
+unnecessary because the module registers the route. Inject AccountsRoutes for mounted links, CsrfTokenManagerInterface for the form token, and the relevant account services to implement the replacement actions.
+
+To supply application-owned Pages, pass `pages: false` in `AccountsOptions`. The default is `true`, preserving all built-in screens. Disabling Pages removes their GET and POST routes while retaining account services, route configuration, commands, jobs, resources, components, middleware and the protected logout endpoint. Register your Pages normally through `PageRegistry`, with CSRF, account rate-limit and no-store middleware as appropriate; no route-order override is needed.
+
+```php
+$modules->add(Accounts::module(new AccountsOptions(pages: false)), "/account");
+```
+
+The environment equivalent is `ACCOUNTS_PAGES=false` when using `Accounts::module()` without explicit options.
+
+### Environment settings
 
 Or use environment settings with `Accounts::module()`:
 

@@ -9,10 +9,10 @@ use App\Identity\AppIdentityProvider;
 use App\Models\PasswordResetToken;
 use App\Models\User;
 use Atom\Application;
-use Atom\Database\DatabaseConnection;
-use Atom\Database\Db;
+use Atom\Database\Connection;
+use Atom\Orm\Db;
 use Atom\Database\Driver\SqliteDriver;
-use Atom\Database\Model;
+use Atom\Orm\Model;
 use Atom\Identity\NativePasswordHasher;
 use Atom\Modules\Accounts\AccountsPublishBundle;
 use Atom\Modules\Accounts\AccountsRoutes;
@@ -71,7 +71,7 @@ final class AccountsPublishedFoundationTest extends TestCase
 
     public function testPublishedManagerRegistersAuthenticatesAndResetsPasswordWithSingleUseToken(): void
     {
-        $db = new Db(new DatabaseConnection(SqliteDriver::memory()));
+        $db = new Db(new Connection(SqliteDriver::memory()));
         $db->connection()->pdo()->exec(
             "CREATE TABLE users ("
             . "id INTEGER PRIMARY KEY AUTOINCREMENT, email TEXT UNIQUE, name TEXT, password_hash TEXT, "

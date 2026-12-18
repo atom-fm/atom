@@ -7,12 +7,12 @@ namespace Atom\Modules\ErrorPages;
 use Atom\Http\AccessFailure;
 use Atom\Http\ErrorPageHandlerInterface;
 use Atom\Http\HttpExceptionInterface;
+use Atom\Http\HttpStatus;
 use Atom\Http\Request;
 use Atom\Http\Response;
 use Atom\Http\RequestIdOptions;
 use Atom\Di\InjectionContext;
 use Atom\Di\Injector;
-use Atom\Logging\LoggerInterface;
 use Atom\Modules\ErrorPages\Views\ErrorDiagnostics;
 use Atom\Modules\ErrorPages\Views\ErrorPageView;
 use Atom\Modules\ErrorPages\Views\ErrorStyles;
@@ -23,6 +23,7 @@ use Atom\Router\MatchedRoute;
 use Atom\View\Component\ComponentRegistry;
 use Atom\View\Render\ViewRenderException;
 use Atom\View\Render\ViewRenderer;
+use Psr\Log\LoggerInterface;
 use Throwable;
 use WeakMap;
 
@@ -56,9 +57,9 @@ final readonly class DefaultErrorPageHandler implements ErrorPageHandlerInterfac
 
     public function forException(Throwable $exception, Request $request): Response
     {
-        $status = $exception instanceof HttpExceptionInterface ? $exception->status() : 500;
-        if ($status < 400 || $status > 599) {
-            $status = 500;
+        $status = $exception instanceof HttpExceptionInterface ? $exception->status() : HttpStatus::InternalServerError->value;
+        if ($status < HttpStatus::BadRequest->value || $status > 599) {
+            $status = HttpStatus::InternalServerError->value;
         }
 
         $headers = $exception instanceof HttpExceptionInterface ? $exception->headers() : [];
@@ -89,9 +90,9 @@ final readonly class DefaultErrorPageHandler implements ErrorPageHandlerInterfac
             ->withHeaders($page->headers)
             ->header("Cache-Control", "no-store");
 
-        $code = $response->headers()->get(AccessFailure::HEADER) ?? match ($page->status) {
-            401 => AccessFailure::AuthenticationRequired->value,
-            403 => AccessFailure::PermissionDenied->value,
+        $code = $response->headers()->get(AccessFailure::HEADER) ?? match (HttpStatus::tryFrom($page->status)) {
+            HttpStatus::Unauthorized => AccessFailure::AuthenticationRequired->value,
+            HttpStatus::Forbidden => AccessFailure::PermissionDenied->value,
             default => null,
         };
         if ($code !== null) {
@@ -112,15 +113,15 @@ final readonly class DefaultErrorPageHandler implements ErrorPageHandlerInterfac
      */
     private function description(int $status): array
     {
-        return match ($status) {
-            400 => ["Bad request", "The request could not be understood."],
-            401 => ["Authentication required", "Please sign in to continue."],
-            403 => ["Access denied", "You do not have permission to view this page."],
-            404 => ["Page not found", "The page you were looking for could not be found."],
-            405 => ["Method not allowed", "This request method is not available for this page."],
-            422 => ["Unable to process request", "The submitted information could not be processed."],
-            429 => ["Too many requests", "Please wait a moment and try again."],
-            503 => ["Service unavailable", "The service is temporarily unavailable."],
+        return match (HttpStatus::tryFrom($status)) {
+            HttpStatus::BadRequest => ["Bad request", "The request could not be understood."],
+            HttpStatus::Unauthorized => ["Authentication required", "Please sign in to continue."],
+            HttpStatus::Forbidden => ["Access denied", "You do not have permission to view this page."],
+            HttpStatus::NotFound => ["Page not found", "The page you were looking for could not be found."],
+            HttpStatus::MethodNotAllowed => ["Method not allowed", "This request method is not available for this page."],
+            HttpStatus::UnprocessableContent => ["Unable to process request", "The submitted information could not be processed."],
+            HttpStatus::TooManyRequests => ["Too many requests", "Please wait a moment and try again."],
+            HttpStatus::ServiceUnavailable => ["Service unavailable", "The service is temporarily unavailable."],
             default => ["Something went wrong", "An unexpected error occurred. Please try again."],
         };
     }

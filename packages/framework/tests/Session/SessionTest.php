@@ -5,32 +5,38 @@ declare(strict_types=1);
 namespace Atom\Tests\Session;
 
 use Atom\Application;
+use Atom\Cache\CacheServices;
 use Atom\Config\Config;
 use Atom\Di\Bindings;
 use Atom\Di\Injector;
 use Atom\Di\ServiceProviderInterface;
 use Atom\Di\ServiceProviderRegistry;
-use Atom\Http\Request;
 use Atom\Http\CookieJar;
+use Atom\Http\Request;
 use Atom\Identity\AuthenticateMiddleware;
 use Atom\Identity\AuthenticatorInterface;
 use Atom\Identity\IdentityInterface;
 use Atom\Identity\IdentityProviderInterface;
+use Atom\Identity\IdentityServices;
 use Atom\Module\ModuleRegistry;
 use Atom\Modules\Accounts\Accounts;
+use Atom\Page\PageServices;
+use Atom\Queue\QueueServices;
 use Atom\Router\Route;
 use Atom\Security\CsrfTokenManagerInterface;
+use Atom\Security\SecurityServices;
 use Atom\Session\ArraySession;
 use Atom\Session\FlashBag;
 use Atom\Session\NativeSession;
 use Atom\Session\SessionInterface;
 use Atom\Session\SessionOptions;
-use Atom\Support\ClockInterface;
+use Atom\Session\SessionServices;
 use DateTimeImmutable;
 use PHPUnit\Framework\Attributes\PreserveGlobalState;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
+use Psr\Clock\ClockInterface;
 
 final class SessionTest extends TestCase
 {
@@ -207,6 +213,17 @@ final class SessionTest extends TestCase
 
 final class IdleSessionApplication extends Application
 {
+    protected function services(ServiceProviderRegistry $providers): void
+    {
+        $providers
+            ->add(PageServices::class)
+            ->add(CacheServices::class)
+            ->add(SessionServices::class)
+            ->add(SecurityServices::class)
+            ->add(IdentityServices::class)
+            ->add(QueueServices::class);
+    }
+
     public int $protectedCalls = 0;
 
     public function __construct(private IdleSessionClock $clock)

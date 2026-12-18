@@ -65,6 +65,16 @@ final class SecurityHeadersTest extends TestCase
         $this->assertFalse($insecure->headers()->has("Strict-Transport-Security"));
     }
 
+    public function testNonPositiveHstsMaxAgeKeepsHstsDisabledOnHttps(): void
+    {
+        $request = new Request("GET", "/", serverParams: ["HTTPS" => "on"]);
+        foreach ([0, -1] as $maxAge) {
+            $middleware = new SecurityHeadersMiddleware(new SecurityHeadersOptions(hstsMaxAge: $maxAge));
+            $response = $middleware->process($request, new SecurityHeadersTestHandler());
+            self::assertFalse($response->headers()->has("Strict-Transport-Security"));
+        }
+    }
+
     public function testMiddlewarePreservesResponseSpecificHeaderAndAllowsDefaultsToBeDisabled(): void
     {
         $response = (new Response())->header("X-Frame-Options", "DENY");

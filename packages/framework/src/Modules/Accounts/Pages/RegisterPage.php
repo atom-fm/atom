@@ -26,7 +26,7 @@ use Atom\Security\CsrfTokenManagerInterface;
 final class RegisterPage extends AccountsPage
 {
     private const TRANSPORT_FIELDS = [
-        "_token",
+        CsrfTokenManagerInterface::FIELD_NAME,
         "_action",
         "_state",
         "login",
@@ -55,7 +55,7 @@ final class RegisterPage extends AccountsPage
         return $this->options->registerTemplate;
     }
 
-    public function get(): ?Response
+    public function init(): ?Response
     {
         if ($this->auth->check()) {
             return $this->redirect($this->options->afterLogin);
@@ -69,10 +69,6 @@ final class RegisterPage extends AccountsPage
     #[PageAction("register")]
     public function register(): ?Response
     {
-        if ($this->auth->check()) {
-            return $this->redirect($this->options->afterLogin);
-        }
-
         $login = trim($this->request->post()->string("login"));
         $password = $this->request->post()->string("password");
         $confirmation = $this->request->post()->string("password_confirmation");

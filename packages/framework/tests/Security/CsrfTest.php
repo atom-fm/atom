@@ -85,7 +85,7 @@ final class CsrfTest extends TestCase
         $formResponse = $middleware->process(new Request(
             "POST",
             "/protected",
-            parsedBody: ["_token" => $token]
+            parsedBody: ["_csrf" => $token]
         ), $handler);
         $headerResponse = $middleware->process(new Request(
             "DELETE",
@@ -96,6 +96,20 @@ final class CsrfTest extends TestCase
         $this->assertSame("accepted", $formResponse->getContent());
         $this->assertSame("accepted", $headerResponse->getContent());
         $this->assertSame(2, $handler->calls);
+    }
+
+    public function testMissingAndMalformedTokensAreRejectedWithoutStartingASession(): void
+    {
+        $session = new ArraySession(id: "unused-session");
+        $middleware = new CsrfMiddleware(new CsrfTokenManager($session));
+        $handler = new CsrfTestHandler();
+
+        foreach ([[], ["_csrf" => "short"], ["_csrf" => str_repeat("z", 64)]] as $body) {
+            $response = $middleware->process(new Request("POST", "/protected", parsedBody: $body), $handler);
+            self::assertSame(403, $response->getStatus());
+            self::assertFalse($session->isStarted());
+        }
+        self::assertSame(0, $handler->calls);
     }
 
     public function testMiddlewareRejectsMissingOrInvalidToken(): void
@@ -109,7 +123,7 @@ final class CsrfTest extends TestCase
         $response = $middleware->process(new Request(
             "POST",
             "/protected",
-            parsedBody: ["_token" => "invalid"]
+            parsedBody: ["_csrf" => "invalid"]
         ), $handler);
 
         $this->assertSame(403, $response->getStatus());

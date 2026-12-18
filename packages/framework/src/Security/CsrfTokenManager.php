@@ -9,6 +9,7 @@ use Atom\Session\SessionInterface;
 final readonly class CsrfTokenManager implements CsrfTokenManagerInterface
 {
     private const SESSION_KEY = "_atom_csrf_token";
+    private const TOKEN_PATTERN = '/^[a-f0-9]{64}$/D';
 
     public function __construct(private SessionInterface $session)
     {
@@ -29,8 +30,12 @@ final readonly class CsrfTokenManager implements CsrfTokenManagerInterface
 
     public function validate(?string $token): bool
     {
+        if ($token === null || preg_match(self::TOKEN_PATTERN, $token) !== 1) {
+            return false;
+        }
+
         $current = $this->currentToken();
-        return $current !== null && $token !== null && hash_equals($current, $token);
+        return $current !== null && hash_equals($current, $token);
     }
 
     public function clear(): void
@@ -41,6 +46,6 @@ final readonly class CsrfTokenManager implements CsrfTokenManagerInterface
     private function currentToken(): ?string
     {
         $token = $this->session->get(self::SESSION_KEY);
-        return is_string($token) && preg_match('/^[a-f0-9]{64}$/D', $token) === 1 ? $token : null;
+        return is_string($token) && preg_match(self::TOKEN_PATTERN, $token) === 1 ? $token : null;
     }
 }

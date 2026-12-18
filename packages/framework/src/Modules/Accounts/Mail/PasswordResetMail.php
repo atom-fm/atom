@@ -6,6 +6,7 @@ namespace Atom\Modules\Accounts\Mail;
 
 use Atom\Mail\Mailable;
 use Atom\Mail\MailMessage;
+use Atom\View\Render\ViewRenderer;
 
 final class PasswordResetMail extends Mailable
 {
@@ -18,12 +19,14 @@ final class PasswordResetMail extends Mailable
 
     public function build(): MailMessage
     {
+        $html = (new ViewRenderer())->renderFile(__DIR__ . "/Templates/password-reset.atom.html", [
+            "resetUrl" => $this->resetUrl,
+        ]);
+
         return MailMessage::create()
             ->to($this->recipient, $this->recipientName)
             ->subject("Reset your password")
             ->text("Use this link to reset your password: {$this->resetUrl}")
-            ->htmlTemplate(__DIR__ . "/Templates/password-reset.php", [
-                "resetUrl" => $this->resetUrl,
-            ]);
+            ->html($html);
     }
 }
