@@ -33,7 +33,7 @@ final class FormCsrfTest extends TestCase
 
         $this->assertStringContainsString('<form method="post" atom:submit="save" class="atom-form d-grid gap-3">', $html);
         $this->assertStringContainsString(
-            '<input type="hidden" name="_token" value="' . $tokens->token() . '">',
+            '<input type="hidden" name="_csrf" value="' . $tokens->token() . '">',
             $html
         );
         $this->assertStringContainsString("<button>Save</button>", $html);
@@ -66,7 +66,7 @@ final class FormCsrfTest extends TestCase
         $form->csrf = true;
         $form->method = "get";
 
-        $this->assertStringNotContainsString('name="_token"', $form->render());
+        $this->assertStringNotContainsString('name="_csrf"', $form->render());
         $this->assertFalse($session->isStarted());
     }
 }

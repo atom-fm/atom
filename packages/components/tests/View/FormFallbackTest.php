@@ -43,7 +43,7 @@ final class FormFallbackTest extends TestCase
 
         self::assertSame(200, $response->getStatus());
         self::assertSame("save(12, 'draft')", $body["_action"]);
-        self::assertTrue($tokens->validate($body["_token"]));
+        self::assertTrue($tokens->validate($body["_csrf"]));
     }
 
     public function testGetAndPlainFormsDoNotAddPageActionInputs(): void

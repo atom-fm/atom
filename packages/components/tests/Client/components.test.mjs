@@ -37,6 +37,12 @@ try {
     assert.equal(await page.locator('input[name="customer"]').inputValue(), "2");
     assert.equal(await input.inputValue(), "Birch & Co.");
 
+    await page.getByRole("button", { name: "Read form values" }).click();
+    assert.equal(JSON.parse(await page.locator("#output").textContent()).customer, "2");
+    await page.getByRole("button", { name: "Reset", exact: true }).click();
+    await page.waitForFunction(() => document.querySelector('input[name="customer"]').value === "1");
+    assert.equal(await input.inputValue(), "Aster Studio");
+
     // Deferred providers that ignore abort still cannot overwrite newer results.
     await page.evaluate(() => {
         const lookup = document.querySelector("atom-lookup");
@@ -143,6 +149,31 @@ try {
         return nested.querySelector("button") === button && nested.getAttribute("title") === "Updated by server";
     });
     assert.equal(preserved, true);
+
+    const form = page.locator("form").first();
+    await page.evaluate(() => {
+        const lookup = document.querySelector("atom-lookup");
+        lookup.search = null;
+    });
+    await input.fill("Bir");
+    await page.getByRole("option", { name: "Birch & Co." }).waitFor();
+    await input.press("Enter");
+    const lookupAfterUpdate = await form.evaluate(form => {
+        const lookup = form.querySelector("atom-lookup");
+        const input = lookup.querySelector("[data-search]");
+        input.setSelectionRange(1, 4);
+        const incoming = form.cloneNode(true);
+        incoming.querySelector("atom-lookup").setAttribute("aria-describedby", "customer-help");
+        Atom.update(form, incoming);
+        return {
+            sameInput: input === lookup.querySelector("[data-search]"),
+            focused: input === document.activeElement,
+            selection: [input.selectionStart, input.selectionEnd],
+            value: new FormData(form).get("customer"),
+        };
+    });
+    assert.deepEqual(lookupAfterUpdate, { sameInput: true, focused: true, selection: [1, 4], value: "2" });
+    assert.equal(await input.getAttribute("aria-describedby"), "customer-help");
 
     await page.evaluate(() => {
         const fixtures = document.createElement("div");

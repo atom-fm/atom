@@ -19,7 +19,7 @@ final class ComponentsScriptsTest extends TestCase
         $this->assertStringNotContainsString("atom-controls.js", $client->render());
 
         $this->assertSame(
-            '<script type="module" src="/atom/components/resources/atom-controls.js?v=18"></script>',
+            '<script type="module" src="/atom/components/resources/atom-controls.js?v=19"></script>',
             (new ComponentsScripts())->render()
         );
     }
@@ -28,6 +28,6 @@ final class ComponentsScriptsTest extends TestCase
     {
         $scripts = new ComponentsScripts();
         $scripts->resourcePath = "/assets/widgets/";
-        $this->assertStringContainsString('src="/assets/widgets/atom-controls.js?v=18"', $scripts->render());
+        $this->assertStringContainsString('src="/assets/widgets/atom-controls.js?v=19"', $scripts->render());
     }
 }

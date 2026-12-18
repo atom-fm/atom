@@ -106,7 +106,7 @@ final class ComponentViewTest extends TestCase
         );
 
         $this->assertStringContainsString(
-            '<link rel="stylesheet" href="/atom/components/resources/atom.css?v=43">',
+            '<link rel="stylesheet" href="/atom/components/resources/atom.css?v=45">',
             $html
         );
         $this->assertStringContainsString('<script src="/atom/client/resources/atom.js?v=' . Client::ATOM_VERSION . '"></script>', $html);
@@ -299,6 +299,20 @@ final class ComponentViewTest extends TestCase
             '<button type="button" class="btn btn-link link-danger" data-variant="link-danger" atom:action="askDelete(12)">Delete link</button>',
             $html
         );
+    }
+
+    public function testSubmitActionSuppliesNativeButtonValueUnlessExplicitlySet(): void
+    {
+        $registry = new ComponentRegistry();
+        $registry->register("Button", Button::class);
+        $html = (new ViewRenderer(components: $registry))->render((new ViewParser())->parse(
+            '<Button type="submit" atom:action="edit(12)">Edit</Button>' .
+            '<Button type="submit" atom:action="save" name="intent" value="draft">Draft</Button>'
+        ));
+
+        self::assertStringContainsString('name="_action" value="edit(12)"', $html);
+        self::assertStringContainsString('name="intent" value="draft"', $html);
+        self::assertSame(1, substr_count($html, 'name="_action"'));
     }
 
     public function testComponentsButtonGroupRendersJoinedButtons(): void

@@ -33,7 +33,7 @@ final class FormViewTest extends TestCase
         self::assertStringContainsString('<h2>Form heading</h2>', $html);
         self::assertStringContainsString('aria-invalid="true"', $html);
         self::assertStringContainsString('id="name-error"', $html);
-        self::assertStringContainsString('name="_token"', $html);
+        self::assertStringContainsString('name="_csrf"', $html);
         self::assertStringContainsString('name="_action" value="save"', $html);
         self::assertStringContainsString('atom:submit="save"', $html);
         self::assertStringContainsString('class="atom-form d-grid gap-3 editor"', $html);
@@ -54,7 +54,7 @@ final class FormViewTest extends TestCase
         self::assertStringContainsString('Custom heading', $html);
         self::assertStringContainsString('value="Custom"', $html);
         self::assertStringContainsString('method="get" action="/search"', $html);
-        self::assertStringNotContainsString('name="_token"', $html);
+        self::assertStringNotContainsString('name="_csrf"', $html);
         self::assertStringNotContainsString('name="_action"', $html);
     }
 

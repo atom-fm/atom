@@ -64,6 +64,12 @@ final class Button implements ComponentInterface
             "tabindex" => $tag === "a" && $disabled ? "-1" : null,
         ], $this->attributes->all());
 
+        if ($tag === "button" && strtolower($this->type) === "submit"
+            && isset($attributes["atom:action"]) && !isset($attributes["name"]) && !isset($attributes["value"])) {
+            $attributes["name"] = "_action";
+            $attributes["value"] = $attributes["atom:action"];
+        }
+
         return Html::tag($tag, $attributes, $this->content());
     }
 

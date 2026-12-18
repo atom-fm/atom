@@ -12,9 +12,11 @@ import "./atom-input-mask.js";
 let sequence = 0;
 
 export class LookupSearch extends Component {
-    static observedAttributes = ["name", "value", "disabled", "placeholder", "label"];
+    static observedAttributes = ["name", "value", "disabled", "placeholder", "label", "input-id", "input-class", "aria-label", "aria-labelledby", "aria-describedby", "aria-invalid", "data-options"];
     state = { query: "", results: [], open: false, active: -1, loading: false, error: "" };
-    #options = [];
+    #options;
+    #attributeOptions = [];
+    #currentValue;
     #search;
     #timer;
     #revision = 0;
@@ -28,36 +30,54 @@ export class LookupSearch extends Component {
         this.cancelSearch();
         if (this.isConnected && this.state.open) this.load();
     }
-    get options() { return this.#options; }
+    get options() { return this.#options ?? this.#attributeOptions; }
     set options(options) {
         this.#options = options;
+        if (this.#currentValue === undefined) {
+            this.restoreSelection();
+            this.requestUpdate();
+        }
         if (this.isConnected && this.state.open) this.load();
     }
-    get value() { return this.getAttribute("value") || ""; }
-    set value(value) { this.setAttribute("value", value ?? ""); }
+    get value() { return this.#currentValue ?? this.getAttribute("value") ?? ""; }
+    set value(value) {
+        this.#currentValue = String(value ?? "");
+        const input = this.querySelector('input[type="hidden"]');
+        if (input) input.value = this.value;
+        const label = this.value === this.getAttribute("value") ? this.getAttribute("label") : null;
+        this.setState({ query: label || this.options.find(item => String(item.value) === this.value)?.label || "" });
+    }
     get disabled() { return this.hasAttribute("disabled"); }
     set disabled(value) { this.toggleAttribute("disabled", Boolean(value)); }
 
     attributeChangedCallback(name, previous, value) {
-        if (previous !== value && (name === "value" || name === "label")) {
-            this.state.query = this.getAttribute("label") ||
-                this.options.find(item => String(item.value) === this.value)?.label || "";
+        if (previous !== value && name === "data-options") {
+            try {
+                const options = JSON.parse(value ?? "[]");
+                this.#attributeOptions = Array.isArray(options)
+                    ? options.filter(item => item && ["string", "number"].includes(typeof item.value) && typeof item.label === "string")
+                    : [];
+            } catch {
+                this.#attributeOptions = [];
+            }
+            if (this.#currentValue === undefined) this.restoreSelection();
         }
+        if (previous !== value && (name === "value" || name === "label")) this.restoreSelection();
         if (name === "disabled" && value !== null) this.close();
         super.attributeChangedCallback();
     }
 
+    restoreSelection() {
+        this.#currentValue = undefined;
+        this.state.query = this.getAttribute("label") ||
+            this.options.find(item => String(item.value) === this.value)?.label || "";
+    }
+
     connect() {
-        this.defaultValue = this.value;
-        this.defaultLabel = this.getAttribute("label");
-        if (!this.state.query) {
-            this.state.query = this.getAttribute("label") ||
-                this.options.find(item => String(item.value) === this.value)?.label || "";
-        }
+        if (this.#currentValue === undefined) this.restoreSelection();
         this.on("input", "[data-search]", (event, input) => {
             this.cancelSearch();
             this.value = "";
-            this.removeAttribute("label");
             this.setState({ query: input.value, open: true, active: -1, results: [], loading: true, error: "" });
             this.#timer = setTimeout(() => this.load(), 200);
         });
@@ -93,9 +113,7 @@ export class LookupSearch extends Component {
         const form = this.closest("form");
         if (form) this.listen(form, "reset", event => queueMicrotask(() => {
             if (event.defaultPrevented || !this.isConnected) return;
-            this.value = this.defaultValue;
-            if (this.defaultLabel === null) this.removeAttribute("label");
-            else this.setAttribute("label", this.defaultLabel);
+            this.restoreSelection();
             this.close();
         }));
     }
@@ -136,7 +154,6 @@ export class LookupSearch extends Component {
         const item = this.state.results[index];
         if (!item) return;
         this.value = item.value;
-        this.setAttribute("label", item.label);
         this.setState({ query: String(item.label) });
         this.close();
         this.emit("select", { value: this.value, label: item.label, item });
@@ -151,16 +168,18 @@ export class LookupSearch extends Component {
         const state = this.state;
         return html`
             <input type="hidden" name=${this.getAttribute("name")} value=${this.value} disabled=${this.disabled}>
-            <input id=${`${this.#id}-input`} data-search type="text" role="combobox" autocomplete="off"
-                aria-label=${this.getAttribute("aria-label") || "Search options"} aria-autocomplete="list"
+            <input id=${this.getAttribute("input-id") || `${this.#id}-input`} class=${this.getAttribute("input-class") || "form-control"} data-search type="text" role="combobox" autocomplete="off"
+                aria-label=${this.getAttribute("aria-label") || (this.hasAttribute("input-id") ? null : "Search options")}
+                aria-labelledby=${this.getAttribute("aria-labelledby")} aria-describedby=${this.getAttribute("aria-describedby")}
+                aria-invalid=${this.getAttribute("aria-invalid")} aria-autocomplete="list"
                 aria-controls=${`${this.#id}-list`} aria-expanded=${String(state.open)}
                 aria-activedescendant=${state.open && state.active >= 0 ? `${this.#id}-${state.active}` : null}
                 placeholder=${this.getAttribute("placeholder") || "Search…"} value=${state.query} disabled=${this.disabled}>
-            <div class="atom-control-panel" hidden=${!state.open}>
-                <div role="status">${state.loading ? "Searching…" : state.error || (!state.results.length ? "No results." : "")}</div>
+            <div class=${state.open ? "atom-control-panel dropdown-menu show w-100" : "atom-control-panel"} hidden=${!state.open}>
+                <div class="px-2" role="status">${state.loading ? "Searching…" : state.error || (!state.results.length ? "No results." : "")}</div>
                 <div id=${`${this.#id}-list`} role="listbox" aria-label="Search results" aria-busy=${String(state.loading)}>
                     ${state.results.map((item, index) => html`
-                        <div role="option" id=${`${this.#id}-${index}`} data-option=${index}
+                        <div role="option" id=${`${this.#id}-${index}`} data-option=${index} class=${index === state.active ? "dropdown-item active" : "dropdown-item"}
                             aria-selected=${String(index === state.active)}>${item.label}</div>
                     `)}
                 </div>

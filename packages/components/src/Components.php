@@ -71,8 +71,8 @@ use Atom\View\Render\ViewRenderer;
 final readonly class Components
 {
     public const DEFAULT_RESOURCE_PATH = "/atom/components/resources";
-    public const STYLES_VERSION = "43";
-    public const SCRIPTS_VERSION = "18";
+    public const STYLES_VERSION = "45";
+    public const SCRIPTS_VERSION = "19";
 
     public static function renderer(): ViewRenderer
     {
@@ -146,6 +146,7 @@ final readonly class Components
             "Kbd" => Kbd::class,
             "List" => ListComponent::class,
             "ListItem" => ListItem::class,
+            "LookupField" => LookupField::class,
             "MiniBarChart" => MiniBarChart::class,
             "Navbar" => Navbar::class,
             "Panel" => Panel::class,

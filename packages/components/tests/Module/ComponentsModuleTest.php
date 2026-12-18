@@ -6,22 +6,24 @@ namespace Atom\Tests\Module;
 
 use Atom\Application;
 use Atom\Components\Components;
-use Atom\Integration\View\ComponentModule;
 use Atom\Components\ComponentsScripts;
 use Atom\Components\ComponentsStyles;
 use Atom\Components\FieldError;
 use Atom\Components\FileField;
 use Atom\Components\InputGroup;
 use Atom\Components\PasswordField;
-use Atom\Components\TextArea;
-use Atom\Components\TextInput;
 use Atom\Components\Progress;
 use Atom\Components\RadioField;
 use Atom\Components\Skeleton;
 use Atom\Components\Spinner;
 use Atom\Components\SwitchField;
+use Atom\Components\TextArea;
+use Atom\Components\TextInput;
 use Atom\Components\ValidationSummary;
+use Atom\Di\ServiceProviderRegistry;
 use Atom\Http\Request;
+use Atom\Integration\View\ComponentModule;
+use Atom\Integration\View\ViewServices;
 use Atom\View\Component\ComponentRegistry;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
@@ -42,7 +44,12 @@ final class ComponentsModuleTest extends TestCase
     #[TestWith(["/widgets/assets"], "custom asset path")]
     public function testComponentModuleRegistersSharedComponentsAndResources(string $resourcePath): void
     {
-        $app = new class extends Application {};
+        $app = new class extends Application {
+            protected function services(ServiceProviderRegistry $providers): void
+            {
+                $providers->add(ViewServices::class);
+            }
+        };
         $app->initialize();
 
         $app->registerModule(new ComponentModule(

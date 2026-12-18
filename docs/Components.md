@@ -381,7 +381,7 @@ Use `InputGroup` with `InputGroup.Prefix` and `InputGroup.Suffix` fragments when
 
 `HiddenField` binds from the current page or form model like the other field components, but renders only a hidden input without visible field chrome.
 
-Set `csrf` on a non-GET `Form` to prepend the session-backed `_token` field. The target route or route group must use `CsrfMiddleware` to validate it.
+Set `csrf` on a non-GET `Form` to prepend the session-backed `_csrf` field. The target route or route group must use `CsrfMiddleware` to validate it.
 
 ## Properties
 

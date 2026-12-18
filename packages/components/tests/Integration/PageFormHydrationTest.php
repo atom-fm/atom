@@ -5,12 +5,13 @@ declare(strict_types=1);
 namespace Atom\Tests\Integration;
 
 use Atom\Application;
+use Atom\Components\Components;
 use Atom\Di\Injector;
+use Atom\Di\ServiceProviderRegistry;
 use Atom\Http\Request;
 use Atom\Http\Response;
-use Atom\Module\ModuleRegistry;
-use Atom\Components\Components;
 use Atom\Integration\View\ComponentModule;
+use Atom\Module\ModuleRegistry;
 use Atom\Page\Form;
 use Atom\Page\FormModel;
 use Atom\Page\JsonPageStateSerializer;
@@ -18,6 +19,7 @@ use Atom\Page\Page;
 use Atom\Page\PageAction;
 use Atom\Page\PageDescriptor;
 use Atom\Page\PageRouteRegistrar;
+use Atom\Page\PageServices;
 use Atom\Page\State;
 use Atom\Router\Route;
 use Atom\Validation\Rules\Min;
@@ -159,6 +161,11 @@ final class PageFormHydrationTest extends TestCase
     private function submit(array $fields, string $action = "order.save"): Response
     {
         $app = new class extends Application {
+            protected function services(ServiceProviderRegistry $providers): void
+            {
+                $providers->add(PageServices::class);
+            }
+
             protected function modules(ModuleRegistry $modules): void
             {
                 $modules->add(new ComponentModule(

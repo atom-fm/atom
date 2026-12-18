@@ -247,3 +247,39 @@
     height: 0.5rem;
     background: #94a3b8;
 }
+
+[data-atom-carousel] [data-atom-carousel-step] {
+    filter: none;
+    opacity: 1;
+}
+
+[data-atom-carousel] [data-atom-carousel-step]::before {
+    position: absolute;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 50%;
+    background: rgb(0 0 0 / 75%);
+    content: "";
+}
+
+[data-atom-carousel] [data-atom-carousel-step]:hover::before {
+    background: #000;
+}
+
+[data-atom-carousel] [data-atom-carousel-step]:focus-visible::before {
+    outline: 2px solid #fff;
+    outline-offset: 2px;
+}
+
+[data-atom-carousel-step] > span {
+    position: relative;
+}
+
+[data-atom-carousel] .carousel-caption,
+[data-atom-carousel] .carousel-caption :is(.h2, p) {
+    color: #fff;
+}
+
+[data-atom-carousel] .carousel-caption-background {
+    background: linear-gradient(to top, rgb(0 0 0 / 90%), rgb(0 0 0 / 65%) 55%, transparent);
+}

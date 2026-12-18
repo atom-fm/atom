@@ -4,11 +4,11 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "8e0af663a36debbac0c57d6c6cd63913",
+    "content-hash": "26cca7cd7e93333f28062fe26fcded7c",
     "packages": [
         {
             "name": "atom-fm/view",
-            "version": "0.1.x-dev",
+            "version": "1.0.x-dev",
             "dist": {
                 "type": "path",
                 "url": "../view"
@@ -88,7 +88,7 @@
         },
         {
             "name": "atom-fm/console",
-            "version": "0.1.x-dev",
+            "version": "1.1.x-dev",
             "dist": {
                 "type": "path",
                 "url": "../console"
@@ -139,7 +139,7 @@
         },
         {
             "name": "atom-fm/di",
-            "version": "0.1.x-dev",
+            "version": "1.0.x-dev",
             "dist": {
                 "type": "path",
                 "url": "../di"
@@ -196,30 +196,39 @@
                 "url": "../framework"
             },
             "require": {
-                "atom-fm/console": "^0.1",
-                "atom-fm/di": "^0.1",
-                "atom-fm/mail": "^0.1",
-                "atom-fm/profiler": "^0.1",
-                "atom-fm/validation": "^0.1",
-                "atom-fm/view": "^0.1",
+                "atom-fm/client": "^0.1",
+                "atom-fm/console": "^1.1",
+                "atom-fm/di": "^1.0",
+                "atom-fm/mail": "^1.0",
+                "atom-fm/page": "^1.0",
+                "atom-fm/profiler": "^1.0",
+                "atom-fm/validation": "^1.0",
+                "atom-fm/view": "^1.0",
                 "dragonmantank/cron-expression": "^3.6",
-                "php": "^8.4"
+                "php": "^8.4",
+                "psr/clock": "^1.0",
+                "psr/log": "^3.0"
+            },
+            "conflict": {
+                "atom-fm/database": "<2.0 || >=3.0",
+                "atom-fm/orm": "<2.0 || >=3.0",
+                "atom-fm/sql": "<2.0 || >=3.0"
             },
             "require-dev": {
-                "atom-fm/database": "^0.1",
-                "atom-fm/orm": "^0.1",
-                "atom-fm/sql": "^0.1",
+                "atom-fm/database": "^2.0",
+                "atom-fm/orm": "^2.0",
+                "atom-fm/sql": "^2.0",
                 "phpbench/phpbench": "~1.4.0",
                 "phpstan/phpstan": "^2.2",
                 "phpunit/phpunit": "^11.0"
             },
             "suggest": {
-                "atom-fm/database": "Enables Atom database services and migrations. Installs ORM and SQL."
+                "atom-fm/database": "Version ^2.0 enables Atom database services and migrations. Installs ORM and SQL."
             },
             "type": "library",
             "extra": {
                 "branch-alias": {
-                    "dev-master": "0.2.x-dev"
+                    "dev-master": "0.5.x-dev"
                 }
             },
             "autoload": {
@@ -259,14 +268,15 @@
         },
         {
             "name": "atom-fm/mail",
-            "version": "0.1.x-dev",
+            "version": "1.0.x-dev",
             "dist": {
                 "type": "path",
                 "url": "../mail"
             },
             "require": {
                 "php": "^8.4",
-                "symfony/mailer": "^8.0.12"
+                "symfony/mailer": "^8.1.12",
+                "symfony/mime": "^7.4.22 || ^8.1.10"
             },
             "require-dev": {
                 "phpstan/phpstan": "^2.2",
@@ -310,8 +320,45 @@
             }
         },
         {
+            "name": "atom-fm/page",
+            "version": "v1.0.0",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/atom-fm/page.git",
+                "reference": "1a348f3172fe96d6e2a518e061ed283643045482"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/atom-fm/page/zipball/1a348f3172fe96d6e2a518e061ed283643045482",
+                "reference": "1a348f3172fe96d6e2a518e061ed283643045482",
+                "shasum": ""
+            },
+            "require": {
+                "php": "^8.4"
+            },
+            "require-dev": {
+                "phpunit/phpunit": "^11.0"
+            },
+            "type": "library",
+            "autoload": {
+                "psr-4": {
+                    "Atom\\Page\\": "src/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "description": "Framework-independent page actions, state, and URI bindings",
+            "support": {
+                "issues": "https://github.com/atom-fm/page/issues",
+                "source": "https://github.com/atom-fm/page/tree/v1.0.0"
+            },
+            "time": "2026-12-10T18:25:56+00:00"
+        },
+        {
             "name": "atom-fm/profiler",
-            "version": "0.1.x-dev",
+            "version": "1.0.x-dev",
             "dist": {
                 "type": "path",
                 "url": "../profiler"
@@ -362,7 +409,7 @@
         },
         {
             "name": "atom-fm/validation",
-            "version": "0.1.x-dev",
+            "version": "1.0.x-dev",
             "dist": {
                 "type": "path",
                 "url": "../validation"
@@ -1356,6 +1403,54 @@
                 }
             ],
             "time": "2026-07-06T14:52:39+00:00"
+        },
+        {
+            "name": "psr/clock",
+            "version": "1.0.0",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/php-fig/clock.git",
+                "reference": "e41a24703d4560fd0acb709162f73b8adfc3aa0d"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/php-fig/clock/zipball/e41a24703d4560fd0acb709162f73b8adfc3aa0d",
+                "reference": "e41a24703d4560fd0acb709162f73b8adfc3aa0d",
+                "shasum": ""
+            },
+            "require": {
+                "php": "^7.0 || ^8.0"
+            },
+            "type": "library",
+            "autoload": {
+                "psr-4": {
+                    "Psr\\Clock\\": "src/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "PHP-FIG",
+                    "homepage": "https://www.php-fig.org/"
+                }
+            ],
+            "description": "Common interface for reading the clock.",
+            "homepage": "https://github.com/php-fig/clock",
+            "keywords": [
+                "clock",
+                "now",
+                "psr",
+                "psr-20",
+                "time"
+            ],
+            "support": {
+                "issues": "https://github.com/php-fig/clock/issues",
+                "source": "https://github.com/php-fig/clock/tree/1.0.0"
+            },
+            "time": "2022-11-25T14:36:26+00:00"
         },
         {
             "name": "psr/container",
