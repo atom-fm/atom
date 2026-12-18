@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Atom\Tests\Dispatcher;
 
+use Atom\Api\ApiModelBuilder;
 use Atom\Di\Bindings;
 use Atom\Di\InjectionContext;
 use Atom\Di\Injector;
@@ -20,8 +21,11 @@ use Atom\Http\RequestHandlerInterface;
 use Atom\Http\Response;
 use Atom\Http\TrustedProxyMiddleware;
 use Atom\Http\TrustedProxyOptions;
+use Atom\Http\UploadedFile;
 use Atom\Hydrator\Attributes\Dto;
 use Atom\Hydrator\Attributes\FromBody;
+use Atom\Hydrator\Attributes\FromFile;
+use Atom\Hydrator\Attributes\FromHeader;
 use Atom\Hydrator\Attributes\FromQuery;
 use Atom\Hydrator\Attributes\FromRoute;
 use Atom\Modules\ErrorPages\DefaultErrorPageHandler;
@@ -35,7 +39,7 @@ final class DispatcherTest extends TestCase
     public function testMiddlewarePipelineCanBeReused(): void
     {
         $middleware = new CountingMiddleware();
-        $pipeline = new MiddlewarePipeline([$middleware], new TextHandler("done"));
+        $pipeline = new MiddlewarePipeline([2 => $middleware], new TextHandler("done"));
 
         $first = $pipeline->handle(new Request("GET", "/"));
         $second = $pipeline->handle(new Request("GET", "/"));
@@ -61,6 +65,21 @@ final class DispatcherTest extends TestCase
         $result = $converter->toResponse(new ResponseResult());
 
         $this->assertSame("response-result", $result->getContent());
+    }
+
+    public function testSharedResultRegistryUsesTheResponseFromEachContext(): void
+    {
+        $injector = new Injector();
+        $converter = new ResultConverter($injector, new Response(), new ResultHandlerRegistry($injector));
+        $first = new InjectionContext();
+        $second = new InjectionContext();
+        $first->set(Response::class, $firstResponse = new Response());
+        $second->set(Response::class, $secondResponse = new Response());
+
+        self::assertSame($firstResponse, $converter->toResponse("first", $first));
+        self::assertSame($secondResponse, $converter->toResponse("second", $second));
+        self::assertSame("first", $firstResponse->getContent());
+        self::assertSame("second", $secondResponse->getContent());
     }
 
     public function testResultConverterUsesCommonResultHandlers(): void
@@ -107,12 +126,13 @@ final class DispatcherTest extends TestCase
     {
         $router = new Router();
         $router->add(RouteEntry::post("/articles", fn(): string => "created"));
+        $router->add(RouteEntry::create(["post", "pAtCh"], "/articles", static fn(): string => "updated"));
         $dispatcher = $this->dispatcher($router);
 
         $response = $dispatcher->handle(new Request("GET", "/articles"));
 
         $this->assertSame(405, $response->getStatus());
-        $this->assertSame("POST", $response->headers()->get("Allow"));
+        $this->assertSame("POST, PATCH", $response->headers()->get("Allow"));
         $this->assertStringContainsString("Method not allowed", $response->getContent());
     }
 
@@ -145,6 +165,21 @@ final class DispatcherTest extends TestCase
         $response = $dispatcher->handle(new Request("POST", "/articles"));
 
         $this->assertSame(405, $response->getStatus());
+    }
+
+    public function testRouteMiddlewareConstructorReceivesEffectiveNavigationRequest(): void
+    {
+        $router = new Router();
+        $router->add(RouteEntry::get("/articles", static fn(Request $request): string =>
+            $request->headers()->get("X-Navigation", "") . ":" . $request->getMethod()
+        )->middleware(NavigationRequestMiddleware::class));
+
+        $response = $this->dispatcher($router)->handle(new Request("POST", "/articles", parsedBody: ["_state" => "abc"], headers: [
+            "X-Atom-Intent" => "navigate",
+            "X-Atom-Method" => "GET",
+        ]));
+
+        self::assertSame("GET:abc:GET", $response->getContent());
     }
 
     public function testRouteInjectionReceivesRequestDerivedByMiddleware(): void
@@ -201,6 +236,98 @@ final class DispatcherTest extends TestCase
         $this->assertSame(400, $invalid->getStatus());
     }
 
+    public function testNamedUrlRoundTripsEncodedSegmentsThroughDispatcher(): void
+    {
+        $router = new Router();
+        $router->add(RouteEntry::get("/café/{slug}", static fn(string $slug): string => $slug)->name("article"));
+
+        foreach (["a/b", "a%20b", "tea &/#?+", " a ", "čaj"] as $slug) {
+            $url = $router->url("article", ["slug" => $slug]);
+            $response = $this->dispatcher($router)->handle(new Request("GET", str_replace("café", "caf%C3%A9", $url)));
+            self::assertSame(200, $response->getStatus(), $url);
+            self::assertSame($slug, $response->getContent());
+        }
+    }
+
+    public function testScriptDirectoryIsRemovedOnlyAsACompleteLeadingPath(): void
+    {
+        $router = new Router();
+        foreach (["/", "/articles", "/other/public/articles", "/app/publicity/articles"] as $path) {
+            $router->add(RouteEntry::get($path, static fn(): string => $path));
+        }
+
+        foreach ([
+            "/app/public" => "/",
+            "/app/public/articles?sort=new" => "/articles",
+            "/other/public/articles" => "/other/public/articles",
+            "/app/publicity/articles" => "/app/publicity/articles",
+        ] as $uri => $expected) {
+            $request = new Request("GET", $uri, serverParams: ["SCRIPT_NAME" => "/app/public/index.php"]);
+            self::assertSame($expected, $this->dispatcher($router)->handle($request)->getContent(), $uri);
+        }
+    }
+
+    public function testEncodedScriptDirectoryPreservesRouteSegmentBoundaries(): void
+    {
+        $router = new Router();
+        $router->add(RouteEntry::get("/items/{id}", static fn(string $id): string => $id));
+        $server = ["SCRIPT_NAME" => "/my app/café/index.php"];
+        $request = new Request("GET", "/my%20app/caf%C3%A9/items/a%252Fb?sort=new", serverParams: $server);
+        self::assertSame("a%2Fb", $this->dispatcher($router)->handle($request)->getContent());
+
+        $request = new Request("GET", "/my%20app%2Fcaf%C3%A9/items/42", serverParams: $server);
+        self::assertSame(404, $this->dispatcher($router)->handle($request)->getStatus());
+    }
+
+    public function testControllerConstructorAndActionShareInputBindingAndRequestScope(): void
+    {
+        $router = new Router();
+        $router->add(RouteEntry::post("/stores/{store}", [BoundInputController::class, "save"])->api());
+        $request = new Request("POST", "/stores/42",
+            queryParams: ["store" => "99", "request" => "ignored", "page" => "3", "filter" => " draft "],
+            body: '{"count":2,"title":" Book ","store":13}',
+            headers: ["Content-Type" => "application/json", "X-Region" => "EU"]
+        );
+        $response = $this->dispatcher($router)->handle($request);
+
+        self::assertSame(200, $response->getStatus());
+        self::assertSame("42:42:3:2:EU:Book: draft :10:same", $response->getContent());
+        $fields = (new ApiModelBuilder())->describe($router)->endpoints[0]->requestFields;
+        self::assertSame(["store", "page", "count", "X-Region", "title", "filter", "limit"], array_column($fields, "sourceName"));
+        self::assertSame(["route", "query", "body", "header", "body", "query", "query"], array_column($fields, "source"));
+        self::assertFalse($fields[6]->required);
+    }
+
+    public function testInvalidControllerConstructorInputUsesTheSameErrorsAsActions(): void
+    {
+        $router = new Router();
+        $router->add(RouteEntry::post("/stores/{store}", [BoundInputController::class, "save"]));
+        foreach ([
+            ["bad", "1", "2", 400],
+            ["42", "bad", "2", 400],
+            ["42", "1", '"2"', 422],
+        ] as [$store, $page, $count, $status]) {
+            $request = new Request("POST", "/stores/{$store}", queryParams: ["page" => $page],
+                body: '{"title":"Book","count":' . $count . '}',
+                headers: ["Content-Type" => "application/json", "X-Region" => "EU"]
+            );
+            self::assertSame($status, $this->dispatcher($router)->handle($request)->getStatus());
+        }
+    }
+
+    public function testInvokableControllerBindsUploadedFileAndConstructorDefault(): void
+    {
+        $router = new Router();
+        $router->add(RouteEntry::post("/upload", UploadController::class));
+        $request = new Request("POST", "/upload", files: [
+            "document" => ["name" => "report.pdf", "tmp_name" => "tmp", "size" => 10, "error" => UPLOAD_ERR_OK],
+        ]);
+
+        self::assertSame("draft:report.pdf", $this->dispatcher($router)->handle($request)->getContent());
+        $missing = $this->dispatcher($router)->handle(new Request("POST", "/upload"));
+        self::assertSame(422, $missing->getStatus());
+    }
+
     private function converter(Response $response): ResultConverter
     {
         $bindings = Bindings::create();
@@ -221,6 +348,52 @@ final class DispatcherTest extends TestCase
         );
 
         return Injector::create($bindings)->get(Dispatcher::class);
+    }
+}
+
+final readonly class NavigationRequestMiddleware implements MiddlewareInterface
+{
+    public function __construct(private Request $original) {}
+
+    public function process(Request $request, RequestHandlerInterface $handler): Response
+    {
+        $navigation = $this->original->getMethod() . ":" . $this->original->post()->string("_state");
+        return $handler->handle($request->withHeader("X-Navigation", $navigation));
+    }
+}
+
+final readonly class UploadController
+{
+    public function __construct(#[FromQuery("mode")] private string $status = "draft")
+    {
+    }
+
+    public function __invoke(#[FromFile("document")] UploadedFile $file): string
+    {
+        return $this->status . ":" . $file->name;
+    }
+}
+
+final readonly class BoundInputController
+{
+    public function __construct(
+        private Request $request,
+        #[FromRoute("store")] private int $storeId,
+        #[FromQuery("page")] private int $pageNumber,
+        #[FromBody] private int $count,
+        #[FromHeader("X-Region")] private string $region
+    ) {
+    }
+
+    public function save(
+        Request $request,
+        int $store,
+        #[FromBody] string $title,
+        #[FromQuery] ?string $filter = null,
+        #[FromQuery] int $limit = 10
+    ): string {
+        $scope = $this->request === $request ? "same" : "different";
+        return "{$this->storeId}:{$store}:{$this->pageNumber}:{$this->count}:{$this->region}:{$title}:{$filter}:{$limit}:{$scope}";
     }
 }
 

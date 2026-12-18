@@ -24,6 +24,43 @@ protected function middlewares(MiddlewareRegistry $middlewares): void
 
 Order is significant. Route and router-group middleware continue to run after a route has matched.
 
+## Reusable middleware groups
+
+Extend `Atom\Http\MiddlewareGroup` to register several middleware as one. For example, define this class in `app/Middlewares/AccountWrites.php`.
+
+```php
+namespace App\Middlewares;
+
+use Atom\Http\MiddlewareGroup;
+use Atom\Identity\AuthenticateMiddleware;
+use Atom\Security\CsrfMiddleware;
+
+final class AccountWrites extends MiddlewareGroup
+{
+    protected function middlewares(): array
+    {
+        return [
+            AuthenticateMiddleware::class,
+            CsrfMiddleware::class,
+        ];
+    }
+}
+```
+
+Register the session, identity and security [service providers](ServiceProviders.md) and configure your identity provider. Then attach the group to a route.
+
+```php
+use App\Middlewares\AccountWrites;
+use Atom\Router\Route;
+
+Route::post("/account/profile", $saveProfile)
+    ->middleware(AccountWrites::class);
+```
+
+The same group can be added to a router or to the global middleware registry. Each entry can be a middleware class name, an instance, or another group. Atom resolves class names in the current request scope before execution. Keep nested groups acyclic.
+
+Requests pass through the entries in declaration order. If authentication returns a response, CSRF processing and the route handler are skipped. Otherwise the last middleware delegates to the next handler. Responses pass back through the wrapping middleware in reverse order.
+
 ## Example
 
 ### Mark French catalogue responses with their language

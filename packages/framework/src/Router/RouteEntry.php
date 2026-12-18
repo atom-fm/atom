@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Atom\Router;
 
 use Atom\Http\MiddlewareInterface;
+use InvalidArgumentException;
 
 final class RouteEntry
 {
@@ -18,6 +19,7 @@ final class RouteEntry
     private array $middlewares = [];
     /** @var object[] */
     private array $metadata = [];
+    /** @var string|list<string> */
     private string|array $method;
     private RouteAction $routeAction;
 
@@ -29,7 +31,9 @@ final class RouteEntry
     public static function create(string|array $method, string $path, mixed $handler): self
     {
         $entry = new self($path);
-        $entry->method = $method;
+        $entry->method = is_string($method)
+            ? strtoupper($method)
+            : array_values(array_unique(array_map(strtoupper(...), $method)));
         $entry->routeAction = RouteAction::from($handler);
         return $entry;
     }
@@ -71,6 +75,9 @@ final class RouteEntry
 
     public function bindRouter(Router $router): void
     {
+        if ($this->router !== null) {
+            throw new InvalidArgumentException("This route entry already belongs to a router.");
+        }
         $this->router = $router;
     }
 
@@ -114,16 +121,7 @@ final class RouteEntry
 
     public function getFullPath(): string
     {
-        $prefixPath = rtrim($this->router?->getFullPath() ?? "", " /");
-        $routePath  = ltrim($this->path, " /");
-
-        if ($routePath != "") {
-            $routePath  = "/" . $routePath;
-        }
-
-        $result = $prefixPath . $routePath;
-
-        return $result == "" ? "/" : $result;
+        return Router::joinPaths($this->router?->getFullPath() ?? "", $this->path);
     }
 
     public function getRouter(): ?Router
@@ -207,14 +205,21 @@ final class RouteEntry
         return $this;
     }
 
+    /** @return string|list<string> */
     public function getMethod(): string|array
     {
         return $this->method;
     }
 
+    /** @return list<string> */
+    public function getMethods(): array
+    {
+        return is_string($this->method) ? [$this->method] : $this->method;
+    }
+
     public function getMethodList(): string
     {
-        return is_array($this->method) ? implode("|", $this->method) : $this->method;
+        return implode("|", $this->getMethods());
     }
 
     public function getRouteAction(): RouteAction

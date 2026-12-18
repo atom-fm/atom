@@ -63,6 +63,25 @@ final class RouteMatcherTest extends TestCase
         $this->assertFalse($result->isMethodNotAllowed());
     }
 
+    public function testRegistrationNormalizesMethodsAndPreservesRoutePrecedence(): void
+    {
+        $router = new Router();
+        $first = RouteEntry::create("get", "/items", static fn() => []);
+        $second = RouteEntry::create(["pOsT", "GET", "post"], "/items", static fn() => []);
+        $router->add($first);
+        $router->add($second);
+
+        self::assertSame("GET", $first->getMethod());
+        self::assertSame(["GET"], $first->getMethods());
+        self::assertSame(["POST", "GET"], $second->getMethod());
+        self::assertSame("POST|GET", $second->getMethodList());
+
+        $matcher = new RouteMatcher($router);
+        self::assertSame($first, $matcher->match("gEt", "/items")->matchedRoute?->getRouteEntry());
+        self::assertSame($second, $matcher->match("post", "/items")->matchedRoute?->getRouteEntry());
+        self::assertSame(["GET", "POST"], $matcher->match("delete", "/items")->allowedMethods);
+    }
+
     public function testMatcherHandlesMultipleMethodsOnRoute(): void
     {
         $route = RouteEntry::create(["GET", "POST"], "/users", RouteAction::closure(fn () => []));
@@ -73,6 +92,22 @@ final class RouteMatcherTest extends TestCase
 
         $this->assertTrue($result->isFound());
         $this->assertSame($route, $result->matchedRoute->getRouteEntry());
+    }
+
+    public function testWildcardConsumesAtLeastOneSegmentAndMatchesTheRemainingPath(): void
+    {
+        $router = new Router();
+        $router->add(RouteEntry::get("/files/{path*}/edit/{id}", static fn() => [])->name("edit"));
+        $matcher = new RouteMatcher($router);
+
+        $params = ["path" => "docs/100%20 done", "id" => "a/b"];
+        $url = $router->url("edit", $params);
+        self::assertSame($params, $matcher->match("GET", $url)->matchedRoute?->getRouteParams());
+        self::assertFalse($matcher->match("GET", "/files/a/view/1")->isFound());
+        self::assertFalse($matcher->match("GET", "/files/edit/1")->isFound());
+        self::assertFalse($matcher->match("GET", "/files//edit/1")->isFound());
+        self::assertFalse($matcher->match("POST", "/files/a/view/1")->isMethodNotAllowed());
+        self::assertSame(["GET"], $matcher->match("POST", "/files/a/b/edit/1")->allowedMethods);
     }
 
     public function testMatcherFindsRouteWithWildcardParam(): void

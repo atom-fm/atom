@@ -34,6 +34,24 @@ final readonly class HydrationContext
         );
     }
 
+    public function handlerSource(HydrationTarget $target, bool $includeBody = false): ?string
+    {
+        if ($target->source !== null) {
+            return $target->source;
+        }
+        if ($target->typeName !== null && !$target->isBuiltin) {
+            return null;
+        }
+
+        return match (true) {
+            array_key_exists($target->name, $this->route) => "route",
+            // Page actions fall back to the body, then the query, even for missing required inputs.
+            $includeBody => "auto",
+            array_key_exists($target->name, $this->query) => "query",
+            default => null,
+        };
+    }
+
     public function get(string $source, string $name): mixed
     {
         return $this->resolve($source, $name)["value"];

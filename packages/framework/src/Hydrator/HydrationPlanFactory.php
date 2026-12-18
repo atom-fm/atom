@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Atom\Hydrator;
 
+use Atom\Hydrator\Attributes\Dto;
 use ReflectionClass;
 
 final class HydrationPlanFactory
@@ -11,26 +12,42 @@ final class HydrationPlanFactory
     /** @var array<string, HydrationPlan> */
     private array $plans = [];
 
+    /** @var array<string, HydrationPlan|null> Null marks a class without #[Dto]. */
+    private array $dtoPlans = [];
+
     public function for(string $className): HydrationPlan
     {
-        if (isset($this->plans[$className])) {
-            return $this->plans[$className];
+        return $this->plans[$className] ??= $this->build(new ReflectionClass($className));
+    }
+
+    public function forDto(string $className): ?HydrationPlan
+    {
+        if (array_key_exists($className, $this->dtoPlans)) {
+            return $this->dtoPlans[$className];
         }
 
-        $reflection = new ReflectionClass($className);
+        $reflection = $this->plans[$className]->reflection ?? new ReflectionClass($className);
+        if ($reflection->getAttributes(Dto::class) === []) {
+            $this->dtoPlans[$className] = null;
+            return null;
+        }
+
+        $plan = $this->plans[$className] ??= $this->build($reflection);
+        return $this->dtoPlans[$className] = $plan;
+    }
+
+    private function build(ReflectionClass $reflection): HydrationPlan
+    {
         $constructorParameters = [];
         $promoted = [];
-        $constructor = $reflection->getConstructor();
-        if ($constructor !== null) {
-            foreach ($constructor->getParameters() as $parameter) {
-                $constructorParameters[] = HydrationTarget::fromParameter($parameter);
-                if ($parameter->isPromoted()) {
-                    $promoted[$parameter->getName()] = true;
-                }
+        foreach ($reflection->getConstructor()?->getParameters() ?? [] as $parameter) {
+            $constructorParameters[] = HydrationTarget::fromParameter($parameter);
+            if ($parameter->isPromoted()) {
+                $promoted[$parameter->getName()] = true;
             }
         }
-        $properties = [];
 
+        $properties = [];
         foreach ($reflection->getProperties() as $property) {
             if ($property->isStatic() || $property->isReadOnly() || isset($promoted[$property->getName()])) {
                 continue;
@@ -39,6 +56,6 @@ final class HydrationPlanFactory
             $properties[] = HydrationTarget::fromProperty($property);
         }
 
-        return $this->plans[$className] = new HydrationPlan($reflection, $constructorParameters, $properties);
+        return new HydrationPlan($reflection, $constructorParameters, $properties);
     }
 }

@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 namespace Atom\Tests\Hydrator;
 
+use Atom\Api\ApiModelBuilder;
+use Atom\Di\Bindings;
+use Atom\Di\Injector;
+use Atom\Dispatcher\DispatcherServices;
 use Atom\Http\Request;
 use Atom\Http\UploadedFile;
 use Atom\Hydrator\Attributes\DateFormat;
@@ -14,14 +18,59 @@ use Atom\Hydrator\Attributes\FromHeader;
 use Atom\Hydrator\Attributes\FromQuery;
 use Atom\Hydrator\Attributes\FromRoute;
 use Atom\Hydrator\Attributes\Raw;
+use Atom\Hydrator\Attributes\SourceAttributeInterface;
 use Atom\Hydrator\Exception\HydrationException;
 use Atom\Hydrator\HydrationContext;
+use Atom\Hydrator\HydrationPlanFactory;
 use Atom\Hydrator\HydrationTarget;
 use Atom\Hydrator\RequestHydrator;
+use Atom\Hydrator\ValueTransformerInterface;
+use Atom\Router\RouteEntry;
+use Atom\Router\Router;
 use PHPUnit\Framework\TestCase;
 
 final class RequestHydratorTest extends TestCase
 {
+    public function testDtoLookupsReusePlansAndKeepNonDtoClassesAvailableForHydration(): void
+    {
+        $plans = new HydrationPlanFactory();
+        $plan = $plans->for(ConstructorWithPropertyDto::class);
+        self::assertSame($plan, $plans->forDto(ConstructorWithPropertyDto::class));
+        self::assertSame(["id", "address", "note"], array_column($plan->targets(), "name"));
+        self::assertSame($plan->targets(), $plans->forDto(ConstructorWithPropertyDto::class)->targets());
+
+        self::assertNull($plans->forDto(InheritedInput::class));
+        $input = $plans->for(InheritedInput::class);
+        self::assertNull($plans->forDto(InheritedInput::class));
+        self::assertSame(["name", "id"], array_column($input->targets(), "name"));
+        self::assertSame(["id"], array_column($plans->for(BaseInput::class)->targets(), "name"));
+    }
+
+    public function testSharedPlansDoNotShareTransformerStateOrObjectDefaults(): void
+    {
+        $bindings = Bindings::create();
+        (new DispatcherServices())->register($bindings);
+        $injector = new Injector($bindings);
+        $plans = $injector->get(HydrationPlanFactory::class);
+        self::assertSame($plans, $injector->get(HydrationPlanFactory::class));
+        CountingSource::$instances = 0;
+        CountingTransformer::$instances = 0;
+
+        $router = new Router();
+        $router->add(RouteEntry::post("/input", static fn(SharedPlanInput $input): string => $input->name)->api());
+        $catalog = $injector->get(ApiModelBuilder::class)->describe($router);
+        self::assertSame("alias", $catalog->endpoints[0]->requestFields[0]->sourceName);
+        self::assertSame(0, CountingTransformer::$instances);
+
+        $context = new HydrationContext(body: ["alias" => "Atom"]);
+        $first = $injector->get(RequestHydrator::class)->hydrate(SharedPlanInput::class, $context);
+        $second = $injector->get(RequestHydrator::class)->hydrate(SharedPlanInput::class, $context);
+        self::assertSame(1, CountingSource::$instances);
+        self::assertSame("Atom1", $first->name);
+        self::assertSame("Atom1", $second->name);
+        self::assertNotSame($first->state, $second->state);
+    }
+
     public function testHydratesDtoPropertiesWithImplicitCoercion(): void
     {
         $hydrator = new RequestHydrator();
@@ -90,6 +139,36 @@ final class RequestHydratorTest extends TestCase
         $this->assertSame("2026-06-24", $dto->birthDate->format("Y-m-d"));
     }
 
+    public function testDateFormatRejectsCalendarOverflowAndEmbeddedNullBytes(): void
+    {
+        $hydrator = new RequestHydrator();
+        foreach (["29.02.2025", "31.04.2026", "29.02.20\x0024"] as $input) {
+            try {
+                $hydrator->hydrate(DateDto::class, new HydrationContext(body: ["birthDate" => $input]));
+                self::fail("Invalid date accepted.");
+            } catch (HydrationException $error) {
+                self::assertSame("birthDate", $error->fieldPath);
+                self::assertSame("body", $error->source);
+            }
+        }
+
+        $dto = $hydrator->hydrate(DateDto::class, new HydrationContext(body: ["birthDate" => "29.02.2024"]));
+        self::assertSame("2024-02-29", $dto->birthDate->format("Y-m-d"));
+    }
+
+    public function testDateCoercionRespectsMutableAndImmutableTargets(): void
+    {
+        $hydrator = new RequestHydrator();
+        $dto = $hydrator->hydrate(MutableDateDto::class, new HydrationContext(
+            body: ["created" => "24.06.2026 13:42:07.123456 +02:00"]
+        ));
+        self::assertInstanceOf(\DateTime::class, $dto->created);
+
+        $copy = $hydrator->hydrate(DateDto::class, new HydrationContext(body: ["birthDate" => $dto->created]));
+        $dto->created->modify("+1 day");
+        self::assertSame("2026-06-24 13:42:07.123456 +02:00", $copy->birthDate->format("Y-m-d H:i:s.u P"));
+    }
+
     public function testRequiredMissingPropertyThrowsHydrationException(): void
     {
         $this->expectException(HydrationException::class);
@@ -106,6 +185,21 @@ final class RequestHydratorTest extends TestCase
         (new RequestHydrator())->hydrate(CreateUserDto::class, new HydrationContext(
             body: ["name" => "Atom", "age" => "not-int"]
         ));
+    }
+
+    public function testBindingErrorReportsTheSelectedSourceWhenInputNamesOverlap(): void
+    {
+        $method = new \ReflectionFunction(static fn(int $id): int => $id);
+        $target = HydrationTarget::fromParameter($method->getParameters()[0]);
+        $context = new HydrationContext(body: ["id" => 1], query: ["id" => "2"], route: ["id" => "invalid"]);
+
+        try {
+            (new RequestHydrator())->bindParameter($target, $context, "show", fallbackSource: "route");
+            self::fail("Expected the invalid route parameter to fail binding.");
+        } catch (HydrationException $exception) {
+            self::assertSame("id", $exception->fieldPath);
+            self::assertSame("route", $exception->source);
+        }
     }
 
     public function testHydrationTargetCanRepresentParameters(): void
@@ -159,6 +253,21 @@ final class RequestHydratorTest extends TestCase
         $this->assertSame(HydratorRole::Admin, $dto->role);
         $this->assertSame(HydratorPriority::High, $dto->priority);
         $this->assertSame(HydratorState::Active, $dto->state);
+    }
+
+    public function testArrayInputForUnitEnumReportsTheInvalidField(): void
+    {
+        try {
+            (new RequestHydrator())->hydrate(EnumDto::class, new HydrationContext(body: [
+                "role" => "admin",
+                "priority" => "2",
+                "state" => ["Active"],
+            ]));
+            self::fail("Expected an invalid enum value.");
+        } catch (HydrationException $error) {
+            self::assertSame("state", $error->fieldPath);
+            self::assertSame("body", $error->source);
+        }
     }
 
     public function testInvalidEnumValueThrowsHydrationException(): void
@@ -236,6 +345,54 @@ final class SourceDto
 
     #[FromFile]
     public UploadedFile $avatar;
+}
+
+#[\Attribute(\Attribute::TARGET_PARAMETER)]
+final class CountingSource implements SourceAttributeInterface
+{
+    public static int $instances = 0;
+
+    public function __construct()
+    {
+        self::$instances++;
+    }
+
+    public function source(): string
+    {
+        return "body";
+    }
+
+    public function name(): string
+    {
+        return "alias";
+    }
+}
+
+#[\Attribute(\Attribute::TARGET_PARAMETER)]
+final class CountingTransformer implements ValueTransformerInterface
+{
+    public static int $instances = 0;
+    private int $calls = 0;
+
+    public function __construct()
+    {
+        self::$instances++;
+    }
+
+    public function transform(mixed $value): string
+    {
+        return $value . ++$this->calls;
+    }
+}
+
+#[Dto]
+final readonly class SharedPlanInput
+{
+    public function __construct(
+        #[CountingSource, CountingTransformer] public string $name,
+        public \stdClass $state = new \stdClass()
+    ) {
+    }
 }
 
 #[Dto]
@@ -333,6 +490,15 @@ final class ConstructorWithPropertyDto
 }
 
 #[Dto]
+final readonly class MutableDateDto
+{
+    public function __construct(
+        #[DateFormat("d.m.Y H:i:s.u P")]
+        public \DateTime $created
+    ) {}
+}
+
+#[Dto]
 final readonly class ConstructorDateDto
 {
     public function __construct(
@@ -340,4 +506,14 @@ final readonly class ConstructorDateDto
         public \DateTimeImmutable $created
     ) {
     }
+}
+
+class BaseInput
+{
+    public function __construct(public int $id) {}
+}
+
+final class InheritedInput extends BaseInput
+{
+    public function __construct(public string $name) {}
 }

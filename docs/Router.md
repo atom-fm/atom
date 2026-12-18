@@ -4,6 +4,14 @@ An Atom route pairs an HTTP method and a URL with a PHP handler. Start with a he
 
 For standalone matching, use a `RouteMatcher` with a `Router`. A successful match contains the route definition and request parameters. In a Framework application, Dispatcher runs middleware and invokes the matched handler with hydrated arguments and injected dependencies.
 
+## Traverse registered routes
+
+Use `$router->routes()` to iterate over routes in registration order. It visits each group where it was mounted and yields its entries before continuing with the next sibling. The matcher stops at the first route matching both the path and HTTP method.
+
+`getAllRoutes()` returns the same entries as a flat array. `getRoutes()` returns only the entries registered directly on that router.
+
+Each router or route entry can be attached only once. Create a fresh instance for each mount point. Adding a router to itself or one of its descendants throws `InvalidArgumentException`.
+
 ## Generate URLs from route names
 
 Name a route with `->name()` or with the `name` argument on a controller route attribute or `#[PageRoute]`. Once the route is registered, `Route::url()` returns its site-relative URL as a string. It includes any group or module prefixes.
@@ -18,6 +26,10 @@ $url = Route::url(
 ```
 
 Pass path placeholders in the second argument and query values separately. Atom URL-encodes path values and preserves the slash between segments of a wildcard value such as `images/photo.jpg`. Unknown route names, missing or extra path parameters, and names shared by different paths throw `InvalidArgumentException`.
+
+Pass the encoded path to `RouteMatcher::match()`. Atom splits the path before decoding each segment once, so `/articles/a%2Fb` matches `/articles/{slug}` with the value `a/b`. Use the matched value directly.
+
+A full route path, including group prefixes, can contain at most one wildcard. It captures one or more non-empty segments. In `/files/{path*}/edit`, the final `/edit` is required. For example, `/files/docs/guide/edit` captures `docs/guide`, while `/files/docs/guide/view` does not match.
 
 ## Return JSON from a route
 
@@ -100,6 +112,40 @@ Route::attach(ArticleController::class);
 ```
 
 Use `#[Controller]` for a general HTTP controller and `#[ApiController]` to include its attributed routes in API discovery. Both accept a path and optional `middleware`. Each HTTP verb attribute and `#[HttpRoute]` also accepts `name`, `middleware`, `title`, and `description`. Middleware runs from the enclosing group through the controller to the individual route. For a route registered directly, chain `->api()` as in the health check.
+
+## Bind controller inputs
+
+Put inputs shared by every action in the controller constructor. Keep action-specific inputs on the method. Both accept `#[FromRoute]`, `#[FromQuery]`, `#[FromBody]`, `#[FromHeader]` and `#[FromFile]`, including aliases. This also works for `__invoke()`.
+
+```php
+use Atom\Http\Response;
+use Atom\Hydrator\Attributes\FromBody;
+use Atom\Hydrator\Attributes\FromQuery;
+use Atom\Hydrator\Attributes\FromRoute;
+use Atom\Router\Attributes\ApiController;
+use Atom\Router\Attributes\Post;
+
+#[ApiController("/stores/{store}/articles")]
+final readonly class StoreArticlesController
+{
+    public function __construct(
+        #[FromRoute("store")] private int $storeId
+    ) {}
+
+    #[Post("preview")]
+    public function preview(
+        Response $response,
+        #[FromBody] string $title,
+        #[FromQuery] bool $draft = true
+    ): Response {
+        return $response->json(["store" => $this->storeId, "title" => $title, "draft" => $draft]);
+    }
+}
+```
+
+Register the controller with `Route::attach(StoreArticlesController::class)`. A POST to `/stores/42/articles/preview` with JSON `{"title":"News"}` returns `{"store":42,"title":"News","draft":true}`.
+
+Without an attribute, scalar parameters bind by name from the route first, then the query. Use an explicit source to select a different field. Services and DTOs resolve through the injector even if a query key matches the PHP parameter name. Invalid route, query and header inputs return 400. Invalid body or file inputs return 422.
 
 ## Read an article
 

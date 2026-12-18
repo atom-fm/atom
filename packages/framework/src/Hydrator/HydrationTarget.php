@@ -6,46 +6,64 @@ namespace Atom\Hydrator;
 
 use Atom\Hydrator\Attributes\Raw;
 use Atom\Hydrator\Attributes\SourceAttributeInterface;
+use Atom\Page\Uri;
 use ReflectionAttribute;
 use ReflectionNamedType;
 use ReflectionParameter;
 use ReflectionProperty;
+use ReflectionType;
 
-final readonly class HydrationTarget
+final class HydrationTarget
 {
-    public string $name;
-    public ?string $typeName;
-    public bool $isBuiltin;
-    public bool $allowsNull;
-    public bool $hasDefaultValue;
-    public mixed $defaultValue;
-    public ?string $source;
-    public string $sourceName;
-    public bool $raw;
-    /** @var ValueTransformerInterface[] */
-    public array $transformers;
+    public readonly string $name;
+    public readonly ?string $typeName;
+    public readonly bool $isBuiltin;
+    public readonly bool $allowsNull;
+    public readonly bool $hasDefaultValue;
+    public readonly bool $requiresInput;
+    public readonly ?ReflectionType $type;
+    public readonly ?string $source;
+    public readonly string $sourceName;
+    public readonly bool $raw;
+
+    /** @var list<ReflectionAttribute<ValueTransformerInterface>> */
+    private readonly array $transformerAttributes;
+
+    // Object defaults belong to the new DTO, never to the cached plan.
+    public mixed $defaultValue {
+        get => $this->hasDefaultValue ? $this->reflection->getDefaultValue() : null;
+    }
+
+    /** @var list<ValueTransformerInterface> */
+    public array $transformers {
+        get => array_map(
+            static fn(ReflectionAttribute $attribute): ValueTransformerInterface => $attribute->newInstance(),
+            $this->transformerAttributes
+        );
+    }
 
     private function __construct(
-        public ReflectionProperty|ReflectionParameter $reflection,
-        public ?ReflectionProperty $property
+        public readonly ReflectionProperty|ReflectionParameter $reflection,
+        public readonly ?ReflectionProperty $property
     ) {
-        if ($property !== null) {
-            $property->setAccessible(true);
-        }
-
         $this->name = $reflection->getName();
         $type = $reflection->getType();
+        $this->type = $type;
         $this->typeName = $type instanceof ReflectionNamedType ? $type->getName() : null;
         $this->isBuiltin = $type instanceof ReflectionNamedType && $type->isBuiltin();
         $this->allowsNull = $type?->allowsNull() ?? true;
-        $this->hasDefaultValue = $this->resolveHasDefaultValue($reflection);
-        $this->defaultValue = $this->hasDefaultValue ? $this->resolveDefaultValue($reflection) : null;
+        $this->hasDefaultValue = $reflection instanceof ReflectionProperty
+            ? $reflection->hasDefaultValue()
+            : $reflection->isDefaultValueAvailable();
+        $this->requiresInput = !$this->allowsNull && !$this->hasDefaultValue
+            && !($reflection instanceof ReflectionParameter && $reflection->isVariadic());
 
-        $sourceAttribute = $this->sourceAttribute($reflection);
-        $this->source = $sourceAttribute?->source();
-        $this->sourceName = $sourceAttribute?->name() ?? $this->name;
+        $sourceAttribute = self::sourceAttribute($reflection);
+        $this->source = $sourceAttribute instanceof Uri ? "uri" : $sourceAttribute?->source();
+        $this->sourceName = ($sourceAttribute instanceof Uri ? $sourceAttribute->name : $sourceAttribute?->name())
+            ?? $this->name;
         $this->raw = $reflection->getAttributes(Raw::class) !== [];
-        $this->transformers = $this->transformers($reflection);
+        $this->transformerAttributes = $reflection->getAttributes(ValueTransformerInterface::class, ReflectionAttribute::IS_INSTANCEOF);
     }
 
     public static function fromProperty(ReflectionProperty $property): self
@@ -67,39 +85,20 @@ final readonly class HydrationTarget
         $this->property->setValue($instance, $value);
     }
 
-    private function resolveHasDefaultValue(ReflectionProperty|ReflectionParameter $reflection): bool
+    public function hasTransformers(): bool
     {
-        return $reflection instanceof ReflectionProperty
-            ? $reflection->hasDefaultValue()
-            : $reflection->isDefaultValueAvailable();
+        return $this->transformerAttributes !== [];
     }
 
-    private function resolveDefaultValue(ReflectionProperty|ReflectionParameter $reflection): mixed
+    public static function sourceAttribute(ReflectionProperty|ReflectionParameter $reflection): SourceAttributeInterface|Uri|null
     {
-        return $reflection instanceof ReflectionProperty
-            ? $reflection->getDefaultValue()
-            : $reflection->getDefaultValue();
-    }
-
-    private function sourceAttribute(ReflectionProperty|ReflectionParameter $reflection): ?SourceAttributeInterface
-    {
-        foreach ($reflection->getAttributes(SourceAttributeInterface::class, ReflectionAttribute::IS_INSTANCEOF) as $attribute) {
-            return $attribute->newInstance();
+        foreach ($reflection->getAttributes() as $attribute) {
+            $name = $attribute->getName();
+            if ($name === Uri::class || is_a($name, SourceAttributeInterface::class, true)) {
+                return $attribute->newInstance();
+            }
         }
 
         return null;
-    }
-
-    /**
-     * @return ValueTransformerInterface[]
-     */
-    private function transformers(ReflectionProperty|ReflectionParameter $reflection): array
-    {
-        $transformers = [];
-        foreach ($reflection->getAttributes(ValueTransformerInterface::class, ReflectionAttribute::IS_INSTANCEOF) as $attribute) {
-            $transformers[] = $attribute->newInstance();
-        }
-
-        return $transformers;
     }
 }

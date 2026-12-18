@@ -8,6 +8,9 @@ use Atom\Di\Bindings;
 use Atom\Di\InjectionContext;
 use Atom\Di\Injector;
 use Atom\Di\ServiceProviderInterface;
+use Atom\Hydrator\HydrationPlanFactory;
+use Atom\Http\ErrorPageHandlerInterface;
+use Atom\Modules\ErrorPages\DefaultErrorPageHandler;
 use Atom\Http\Request;
 use Atom\Http\CookieJar;
 use Atom\Http\RequestHandlerInterface;
@@ -32,9 +35,17 @@ final class DispatcherServices implements ServiceProviderInterface
             ->toFactory(fn(Injector $injector, InjectionContext $context) => $context)
             ->scoped();
 
+        $bindings->bind(HydrationPlanFactory::class)
+            ->toSelf()
+            ->singleton();
+
         $bindings->bind(Router::class)
             ->toSelf()
             ->singleton();
+
+        $bindings->bind(ErrorPageHandlerInterface::class)
+            ->to(DefaultErrorPageHandler::class)
+            ->scoped();
 
         $bindings->bind(Request::class)
             ->toFactory(fn() => Request::fromGlobals())
@@ -91,7 +102,13 @@ final class DispatcherServices implements ServiceProviderInterface
             ->scoped();
 
         $bindings->bind(Dispatcher::class)
-            ->toSelf()
+            ->toFactory(static fn(Injector $injector, InjectionContext $context): Dispatcher => new Dispatcher(
+                $injector->get(Router::class, $context),
+                $injector,
+                $injector->get(RouteInvoker::class, $context),
+                $injector->get(ResultConverter::class, $context),
+                $context
+            ))
             ->scoped();
 
         $bindings->bind(RequestHandlerInterface::class)

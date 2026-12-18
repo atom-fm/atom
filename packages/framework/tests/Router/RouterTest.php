@@ -6,6 +6,7 @@ namespace Atom\Tests\Router;
 
 use Atom\Router\Route;
 use Atom\Router\RouteEntry;
+use Atom\Router\RouteMatcher;
 use Atom\Router\Router;
 use Atom\Router\RouteAction;
 use Atom\Router\Attributes\ApiController;
@@ -142,6 +143,90 @@ final class RouterTest extends TestCase
         $this->assertSame([$route], $router->getAllRoutes());
     }
 
+    public function testTraversalPreservesOrderAndMatchingStopsBeforeLaterGroups(): void
+    {
+        $root = new Router();
+        $group = new class("/api") extends Router {
+            public bool $visited = false;
+
+            public function routes(): \Generator
+            {
+                $this->visited = true;
+                yield from parent::routes();
+            }
+        };
+        $first = RouteEntry::get("/health", static fn() => []);
+        $nested = RouteEntry::get("/articles", static fn() => []);
+        $last = RouteEntry::get("/about", static fn() => []);
+        $root->add($first);
+        $root->add($group);
+        $group->add($nested);
+        $root->add($last);
+
+        self::assertTrue((new RouteMatcher($root))->match("GET", "/health")->isFound());
+        self::assertFalse($group->visited);
+        self::assertSame([$first, $nested, $last], iterator_to_array($root->routes()));
+        self::assertSame([$first, $nested, $last], $root->getAllRoutes());
+        self::assertSame([$first, $last], $root->getRoutes());
+    }
+
+    public function testNamedLookupSeesChangesAndConflictsAcrossGroups(): void
+    {
+        $root = new Router();
+        $child = new Router("/api");
+        $root->add($child);
+        $entry = RouteEntry::get("/users/{id}", static fn() => []);
+        $child->add($entry);
+        $entry->name("user");
+        self::assertSame("/api/users/0", $root->url("user", ["id" => 0]));
+        $entry->name("profile");
+        self::assertSame("/api/users/1", $root->url("profile", ["id" => 1]));
+        $root->add(RouteEntry::get("/other", static fn() => [])->name("profile"));
+        $this->expectExceptionMessage("Route name 'profile' matches more than one path.");
+        $root->url("profile", ["id" => 1]);
+    }
+
+    public function testInvalidMountsLeaveTheOriginalTreeIntact(): void
+    {
+        $root = new Router("/first");
+        $child = new Router("/child");
+        $leaf = new Router("/leaf");
+        $other = new Router("/other");
+        $entry = RouteEntry::get("/users", static fn() => [])->name("users");
+        $root->add($child);
+        $child->add($leaf);
+        $leaf->add($entry);
+
+        foreach ([[$root, $root], [$leaf, $root], [$root, $child], [$other, $child], [$other, $entry]] as [$parent, $item]) {
+            $before = $parent->getItems();
+            try {
+                $parent->add($item);
+                self::fail("An invalid mount must be rejected.");
+            } catch (\InvalidArgumentException) {
+                self::assertSame($before, $parent->getItems());
+            }
+        }
+        self::assertSame("/first/child/leaf/users", $root->url("users"));
+        self::assertSame([$entry], $root->getAllRoutes());
+    }
+
+    public function testWildcardValidationIncludesPreviouslyRegisteredDescendants(): void
+    {
+        $root = new Router("/from/{source*}");
+        $child = new Router("/to");
+        $child->add(RouteEntry::get("/{target*}", static fn() => []));
+        try {
+            $root->add($child);
+            self::fail("Mounting would create a route with two wildcards.");
+        } catch (\InvalidArgumentException) {
+            self::assertSame([], $root->getItems());
+            self::assertSame("/to", $child->getFullPath());
+        }
+
+        $this->expectExceptionMessage("cannot contain more than one wildcard");
+        $root->add(RouteEntry::get("/to/{target*}", static fn() => []));
+    }
+
     public function testRouterAddsRouteEntry(): void
     {
         $router = new Router();
@@ -242,6 +327,51 @@ final class RouterTest extends TestCase
 
         $this->assertCount(1, $routes);
         $this->assertSame("/api/v1/users", $routes[0]->getFullPath());
+    }
+
+    public function testGroupAndEntryPathsShareTheSameBoundaryRules(): void
+    {
+        Route::setRouter(new Router("/"));
+        $action = RouteAction::closure(static fn() => "ok");
+        self::assertSame("/", Route::get("", $action)->getFullPath());
+
+        Route::group("/api/", static function () use ($action): void {
+            Route::group("//v1/", static function (Router $group) use ($action): void {
+                self::assertSame("/api/v1/", $group->getFullPath());
+                self::assertSame("/api/v1", Route::get("/", $action)->getFullPath());
+                $entry = Route::get("//articles/", $action);
+                self::assertSame("/api/v1/articles/", $entry->getFullPath());
+                self::assertSame($action, $entry->getRouteAction());
+            });
+        });
+    }
+
+    public function testThrowingNestedBuilderRestoresOuterRouterAndController(): void
+    {
+        Route::setRouter(new Router());
+        Route::controller(self::class, static function (): void {
+            Route::group("/admin", static function (): void {
+                try {
+                    Route::group("/nested", static function (): void {
+                        Route::controller(AnnotatedTestController::class, static function (): void {
+                            throw new RuntimeException("Registration failed");
+                        });
+                    });
+                    self::fail("Expected the route builder exception to propagate.");
+                } catch (RuntimeException $exception) {
+                    self::assertSame("Registration failed", $exception->getMessage());
+                }
+
+                $entry = Route::get("users");
+                self::assertSame("/admin/users", $entry->getFullPath());
+                self::assertSame(self::class, $entry->getController());
+                self::assertSame("users", $entry->getMethodName());
+            });
+        });
+
+        self::assertSame("/health", Route::get("health", static fn() => "ok")->getFullPath());
+        $this->expectException(RuntimeException::class);
+        Route::get("users");
     }
 
     public function testStaticRouteFacadeUsesControllerGroupForActionShorthand(): void

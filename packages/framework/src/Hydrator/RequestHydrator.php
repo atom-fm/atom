@@ -24,7 +24,8 @@ final readonly class RequestHydrator
         $instance = $plan->createInstance($arguments);
 
         foreach ($plan->properties as $property) {
-            $resolved = $context->resolve($property->source ?? "auto", $property->sourceName);
+            $source = $property->source ?? "auto";
+            $resolved = $context->resolve($source, $property->sourceName);
 
             if (!$resolved["found"] && $property->hasDefaultValue) {
                 continue;
@@ -32,7 +33,7 @@ final readonly class RequestHydrator
 
             $property->setValue(
                 $instance,
-                $this->coerce($resolved["value"], $context, $property, $className)
+                $this->coerce($resolved["value"], $context, $property, $className, $source)
             );
         }
 
@@ -44,28 +45,37 @@ final readonly class RequestHydrator
         HydrationContext $context,
         string $handler,
         bool $preserveQueryStrings = false,
-        bool $strictJsonIntegers = false
+        bool $strictJsonIntegers = false,
+        ?string $fallbackSource = null
     ): mixed {
-        $resolved = $context->resolve($parameter->source ?? "auto", $parameter->sourceName);
+        $source = $parameter->source ?? $fallbackSource ?? "auto";
+        $resolved = $context->resolve($source, $parameter->sourceName);
         if (!$resolved["found"] && $parameter->hasDefaultValue) {
             return $parameter->defaultValue;
         }
 
-        if ($preserveQueryStrings && $parameter->source === "query" && $parameter->typeName === "string"
-            && $parameter->transformers === [] && is_string($resolved["value"])) {
+        $preserveString = ($preserveQueryStrings && $source === "query")
+            || ($parameter->source === null && $fallbackSource !== null);
+        if ($preserveString && $parameter->typeName === "string"
+            && !$parameter->hasTransformers() && is_string($resolved["value"])) {
             return $resolved["value"];
         }
 
         if ($strictJsonIntegers && $parameter->source === "body" && $parameter->typeName === "int"
-            && $parameter->transformers === [] && $resolved["value"] !== null && !is_int($resolved["value"])) {
+            && !$parameter->hasTransformers() && $resolved["value"] !== null && !is_int($resolved["value"])) {
             throw new HydrationException("Body field {$parameter->sourceName} must be an integer.");
         }
 
-        return $this->coerce($resolved["value"], $context, $parameter, $handler);
+        return $this->coerce($resolved["value"], $context, $parameter, $handler, $source);
     }
 
-    private function coerce(mixed $value, HydrationContext $context, HydrationTarget $target, string $className): mixed
-    {
+    private function coerce(
+        mixed $value,
+        HydrationContext $context,
+        HydrationTarget $target,
+        string $className,
+        string $inputSource
+    ): mixed {
         try {
             return $this->coercer->coerce(
                 $value,
@@ -86,7 +96,7 @@ final readonly class RequestHydrator
                 : "{$target->sourceName}.{$exception->fieldPath}";
             $source = $exception->source !== null && $exception->source !== "body"
                 ? $exception->source
-                : $context->sourceFor($target->source ?? "auto", $target->sourceName);
+                : $context->sourceFor($inputSource, $target->sourceName);
 
             throw new HydrationException(
                 $exception->getMessage(),

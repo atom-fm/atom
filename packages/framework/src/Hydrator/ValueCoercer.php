@@ -27,7 +27,14 @@ final class ValueCoercer
         }
 
         foreach ($property->transformers as $transformer) {
-            $value = $transformer->transform($value);
+            try {
+                $value = $transformer->transform($value);
+            } catch (HydrationException $error) {
+                if ($error->fieldPath !== null || $error->source !== null) {
+                    throw $error;
+                }
+                throw new HydrationException($error->getMessage(), previous: $error, fieldPath: $property->sourceName);
+            }
         }
 
         if ($value === null) {
@@ -95,7 +102,11 @@ final class ValueCoercer
                 ?? $this->fail($className, $property, $property->typeName, $value);
         }
 
-        if (is_subclass_of($property->typeName, UnitEnum::class) && is_string($value)) {
+        if (is_subclass_of($property->typeName, UnitEnum::class)) {
+            if (!is_string($value)) {
+                return $this->fail($className, $property, $property->typeName, $value);
+            }
+
             foreach ($property->typeName::cases() as $case) {
                 if ($case->name === $value) {
                     return $case;
@@ -106,7 +117,11 @@ final class ValueCoercer
 
         if (is_a($property->typeName, \DateTimeInterface::class, true)) {
             if ($value instanceof \DateTimeInterface) {
-                return $value;
+                return match ($property->typeName) {
+                    \DateTime::class => \DateTime::createFromInterface($value),
+                    \DateTimeImmutable::class => \DateTimeImmutable::createFromInterface($value),
+                    default => $this->fail($className, $property, $property->typeName, $value),
+                };
             }
 
             if (is_scalar($value)) {

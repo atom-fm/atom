@@ -8,7 +8,6 @@ use Closure;
 use ReflectionClass;
 use ReflectionMethod;
 use RuntimeException;
-use Atom\Router\RouteAction;
 use Atom\Router\Attributes\ApiController;
 use Atom\Router\Attributes\Controller;
 use Atom\Router\Attributes\HttpRoute;
@@ -16,23 +15,19 @@ use Atom\Router\Attributes\HttpRoute;
 final class Route
 {
     private static ?Router $router = null;
-    /** @var Router[] */
-    private static array $routerStack = [];
-    /** @var array<int, string|null> */
-    private static array $controllerStack = [];
+    /** @var list<array{router: Router, controller: ?string}> */
+    private static array $scopes = [];
 
     public static function setRouter(Router $router): void
     {
         self::$router = $router;
-        self::$routerStack = [];
-        self::$controllerStack = [];
+        self::$scopes = [];
     }
 
     public static function clearRouter(): void
     {
         self::$router = null;
-        self::$routerStack = [];
-        self::$controllerStack = [];
+        self::$scopes = [];
     }
 
     public static function getRouter(): Router
@@ -55,65 +50,26 @@ final class Route
 
     private static function currentRouter(): Router
     {
-        if (count(self::$routerStack) > 0) {
-            return self::$routerStack[count(self::$routerStack) - 1];
-        }
-
-        return self::getRouter();
+        return self::$scopes[array_key_last(self::$scopes)]["router"] ?? self::getRouter();
     }
 
     private static function currentController(): ?string
     {
-        if (count(self::$controllerStack) > 0) {
-            return self::$controllerStack[count(self::$controllerStack) - 1];
-        }
-
-        return null;
+        return self::$scopes[array_key_last(self::$scopes)]["controller"] ?? null;
     }
 
     public static function addRoute(string|array $method, string $path, mixed $handler = null): RouteEntry
     {
-        return self::currentRouter()->add(self::makeEntry($method, $path, $handler));
-    }
-
-    private static function makeEntry(string|array $method, string $path, mixed $handler = null): RouteEntry
-    {
-        if (!($handler instanceof RouteAction)) {
-            if ($handler == null) {
-                $handler = [self::requireCurrentController(), $path];
-            } elseif (is_string($handler)) {
-                $handler = [self::requireCurrentController(), $handler];
-            }
-
-            $handler = RouteAction::from($handler);
+        $router = self::currentRouter();
+        if ($handler === null || is_string($handler)) {
+            $controller = self::currentController()
+                ?? throw new RuntimeException("No route controller has been configured for controller action shorthand.");
+            $handler = [$controller, $handler === null || $handler === "" ? $path : $handler];
         }
 
-        return RouteEntry::create($method, $path, $handler);
-    }
-
-    private static function requireCurrentController(): string
-    {
-        $controller = self::currentController();
-
-        if ($controller === null) {
-            throw new RuntimeException("No route controller has been configured for controller action shorthand.");
-        }
-
-        return $controller;
-    }
-
-    private static function joinPaths(string $prefix, string $path): string
-    {
-        $prefix = rtrim($prefix, " /");
-        $path = ltrim($path, " /");
-
-        if ($path !== "") {
-            $path = "/" . $path;
-        }
-
-        $result = $prefix . $path;
-
-        return $result === "" ? "/" : $result;
+        $entry = RouteEntry::create($method, $path, $handler);
+        $router->add($entry);
+        return $entry;
     }
 
     public static function getOrPost(string $path, mixed $handler = null): RouteEntry
@@ -156,41 +112,29 @@ final class Route
         return self::addRoute("OPTIONS", $path, $handler);
     }
 
-    public static function group(
-        string $path = "",
-        ?Closure $routeBuilder = null
-    ): Router {
-        $parent = self::currentRouter();
+    public static function group(string $path = "", ?Closure $routeBuilder = null): Router
+    {
         $group = new Router($path);
-        $parent->add($group);
-
-        if ($routeBuilder !== null) {
-            self::$routerStack[] = $group;
-            self::$controllerStack[] = self::currentController();
-            try {
-                $routeBuilder($group);
-            } finally {
-                array_pop(self::$routerStack);
-                array_pop(self::$controllerStack);
-            }
-        }
-
-        return $group;
+        self::currentRouter()->add($group);
+        return self::buildRoutes($group, self::currentController(), $routeBuilder);
     }
 
     public static function controller(string $controller, ?Closure $routeBuilder = null): Router
     {
-        $router = self::currentRouter();
+        return self::buildRoutes(self::currentRouter(), $controller, $routeBuilder);
+    }
 
-        if ($routeBuilder !== null) {
-            self::$routerStack[] = $router;
-            self::$controllerStack[] = $controller;
-            try {
-                $routeBuilder($router);
-            } finally {
-                array_pop(self::$routerStack);
-                array_pop(self::$controllerStack);
-            }
+    private static function buildRoutes(Router $router, ?string $controller, ?Closure $routeBuilder): Router
+    {
+        if ($routeBuilder === null) {
+            return $router;
+        }
+
+        self::$scopes[] = ["router" => $router, "controller" => $controller];
+        try {
+            $routeBuilder($router);
+        } finally {
+            array_pop(self::$scopes);
         }
 
         return $router;
@@ -205,9 +149,7 @@ final class Route
 
     public static function attachTo(string $path, string $controller): Router
     {
-        $parent = self::currentRouter();
-        $router = new Router($path);
-        $parent->add($router);
+        $router = self::group($path);
         self::attachController($router, $controller);
 
         return $router;
@@ -227,7 +169,7 @@ final class Route
                 $route = $attribute->newInstance();
                 $entry = RouteEntry::create(
                     $route->method,
-                    self::joinPaths($options->path, $route->path),
+                    Router::joinPaths($options->path, $route->path),
                     [$controller, $method->getName()]
                 );
                 if ($options instanceof ApiController) {

@@ -15,111 +15,92 @@ final class RouteMatcher
      */
     public function match(string $method, string $path, array $queryParams = []): RouteMatchResult
     {
+        $method = strtoupper($method);
+        $requestSegments = self::requestSegments($path);
         $allowedMethods = [];
 
-        foreach ($this->router->getAllRoutes() as $route) {
-            $routeParams = $this->matchPath($route->getFullPath(), $path);
+        foreach ($this->router->routes() as $route) {
+            $routeParams = self::matchSegments($route->getFullPath(), $requestSegments);
 
             if ($routeParams === null) {
                 continue;
             }
 
-            $routeMethods = $this->normalizeMethods($route->getMethod());
-
-            if (in_array(strtoupper($method), $routeMethods, true)) {
+            $routeMethods = $route->getMethods();
+            if (in_array($method, $routeMethods, true)) {
                 return RouteMatchResult::found(new MatchedRoute($route, $routeParams, $queryParams));
             }
 
-            $allowedMethods = array_merge($allowedMethods, $routeMethods);
+            array_push($allowedMethods, ...$routeMethods);
         }
 
-        if (count($allowedMethods) > 0) {
-            return RouteMatchResult::methodNotAllowed($allowedMethods);
-        }
-
-        return RouteMatchResult::notFound();
+        return $allowedMethods === []
+            ? RouteMatchResult::notFound()
+            : RouteMatchResult::methodNotAllowed($allowedMethods);
     }
 
     /**
+     * @internal
      * @return array<string, string>|null
      */
-    private function matchPath(string $routePath, string $requestPath): ?array
+    public static function matchPath(string $routePath, string $path): ?array
     {
-        $routeSegments = $this->splitPath($routePath);
-        $requestSegments = $this->splitPath($requestPath);
+        return self::matchSegments($routePath, self::requestSegments($path));
+    }
 
-        if (!$this->segmentCountsCanMatch($routeSegments, $requestSegments)) {
+    /** @return list<string> */
+    private static function requestSegments(string $path): array
+    {
+        // Split before decoding so an encoded slash stays inside its segment.
+        return array_map(rawurldecode(...), self::splitPath($path));
+    }
+
+    /**
+     * @param list<string> $requestSegments
+     * @return array<string, string>|null
+     */
+    private static function matchSegments(string $routePath, array $requestSegments): ?array
+    {
+        $routeSegments = self::splitPath($routePath);
+        $extra = count($requestSegments) - count($routeSegments);
+        if ($extra < 0) {
             return null;
         }
 
         $params = [];
-
-        foreach ($routeSegments as $index => $routeSegment) {
-            $requestSegment = $requestSegments[$index];
-
-            if ($this->isWildcardParameterSegment($routeSegment)) {
-                $params[substr($routeSegment, 1, -2)] = rawurldecode(implode("/", array_slice($requestSegments, $index)));
-                return $params;
-            }
-
-            if ($this->isParameterSegment($routeSegment)) {
-                $params[substr($routeSegment, 1, -1)] = rawurldecode($requestSegment);
-                continue;
-            }
-
-            if ($routeSegment !== $requestSegment) {
-                return null;
+        $index = 0;
+        foreach ($routeSegments as $segment) {
+            $parameter = Router::parseParameter($segment);
+            if ($parameter === null) {
+                if ($segment !== $requestSegments[$index++]) {
+                    return null;
+                }
+            } elseif ($parameter["wildcard"]) {
+                // Reserve one segment for each remaining part of the route.
+                $length = 1 + $extra;
+                $parts = array_slice($requestSegments, $index, $length);
+                if (in_array("", $parts, true)) {
+                    return null;
+                }
+                $params[$parameter["name"]] = implode("/", $parts);
+                $index += $length;
+                $extra = 0;
+            } else {
+                $params[$parameter["name"]] = $requestSegments[$index++];
             }
         }
 
-        return $params;
+        return $extra === 0 ? $params : null;
     }
 
     /**
-     * @return string[]
+     * @internal
+     * @return list<string>
      */
-    private function splitPath(string $path): array
+    public static function splitPath(string $path): array
     {
         $path = trim($path, " /");
 
-        if ($path === "") {
-            return [];
-        }
-
-        return explode("/", $path);
-    }
-
-    private function isParameterSegment(string $segment): bool
-    {
-        return preg_match('/^\{[a-zA-Z_][a-zA-Z0-9_]*\}$/', $segment) === 1;
-    }
-
-    private function isWildcardParameterSegment(string $segment): bool
-    {
-        return preg_match('/^\{[a-zA-Z_][a-zA-Z0-9_]*\*\}$/', $segment) === 1;
-    }
-
-    /**
-     * @param string[] $routeSegments
-     * @param string[] $requestSegments
-     */
-    private function segmentCountsCanMatch(array $routeSegments, array $requestSegments): bool
-    {
-        $last = $routeSegments[array_key_last($routeSegments)] ?? null;
-        if (is_string($last) && $this->isWildcardParameterSegment($last)) {
-            return count($requestSegments) >= count($routeSegments);
-        }
-
-        return count($routeSegments) === count($requestSegments);
-    }
-
-    /**
-     * @return string[]
-     */
-    private function normalizeMethods(string|array $method): array
-    {
-        $methods = is_array($method) ? $method : [$method];
-
-        return array_map(static fn (string $method): string => strtoupper($method), $methods);
+        return $path === "" ? [] : explode("/", $path);
     }
 }

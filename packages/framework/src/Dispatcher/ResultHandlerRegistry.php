@@ -13,8 +13,6 @@ class ResultHandlerRegistry
 {
     /** @var list<class-string<ResultHandlerInterface>> */
     private array $handlers = [];
-    /** @var array<class-string<ResultHandlerInterface>, ResultHandlerInterface> */
-    private array $instances = [];
 
     /** @param list<class-string<ResultHandlerInterface>>|null $handlers */
     public function __construct(private Injector $injector, ?array $handlers = null)
@@ -48,17 +46,11 @@ class ResultHandlerRegistry
         $context ??= new InjectionContext();
 
         foreach ($this->handlers as $handlerType) {
-            $handler = $this->resolveHandler($handlerType, $context);
+            $handler = $this->injector->get($handlerType, $context);
             if ($handler->isMatch($result)) {
                 return $handler;
             }
         }
         return null;
-    }
-
-    /** @param class-string<ResultHandlerInterface> $handlerType */
-    private function resolveHandler(string $handlerType, InjectionContext $context): ResultHandlerInterface
-    {
-        return $this->instances[$handlerType] ??= $this->injector->get($handlerType, $context);
     }
 }

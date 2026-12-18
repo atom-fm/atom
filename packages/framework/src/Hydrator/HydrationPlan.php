@@ -8,6 +8,9 @@ use ReflectionClass;
 
 final readonly class HydrationPlan
 {
+    /** @var list<HydrationTarget> */
+    private array $targets;
+
     /**
      * @param HydrationTarget[] $constructorParameters
      * @param HydrationTarget[] $properties
@@ -16,18 +19,19 @@ final readonly class HydrationPlan
         public ReflectionClass $reflection,
         public array $constructorParameters,
         public array $properties
-    )
+    ) {
+        $this->targets = [...$constructorParameters, ...$properties];
+    }
+
+    /** @return list<HydrationTarget> */
+    public function targets(): array
     {
+        return $this->targets;
     }
 
     /** @param mixed[] $arguments */
     public function createInstance(array $arguments = []): object
     {
-        $constructor = $this->reflection->getConstructor();
-        if ($constructor === null) {
-            return $this->reflection->newInstance();
-        }
-
         return $this->reflection->newInstanceArgs($arguments);
     }
 }
