@@ -35,6 +35,33 @@ final class ApplicationFileCreatorTest extends TestCase
         $this->assertStringContainsString("final class AlertBox implements ComponentInterface", file_get_contents($file));
     }
 
+    public function testControllerAndMiddlewareRespectCustomLocationsAndRoute(): void
+    {
+        $root = $this->tempDirectory();
+        $creator = new ApplicationFileCreator(new FileTemplateRenderer(), new MakeOptions(
+            root: $root,
+            controllerDirectory: "api",
+            controllerNamespace: "Project\\Api",
+            middlewareDirectory: "http",
+            middlewareNamespace: "Project\\Http"
+        ));
+
+        $controller = $creator->controller("ApiController", "/v1/items");
+        $middleware = $creator->middleware("Request Log");
+        self::assertSame($root . DIRECTORY_SEPARATOR . "api" . DIRECTORY_SEPARATOR . "ApiController.php", $controller);
+        self::assertStringContainsString("namespace Project\\Api;", file_get_contents($controller));
+        self::assertStringContainsString('#[ApiControllerAttribute("/v1/items")]', file_get_contents($controller));
+        self::assertSame($root . DIRECTORY_SEPARATOR . "http" . DIRECTORY_SEPARATOR . "RequestLogMiddleware.php", $middleware);
+        self::assertStringContainsString("namespace Project\\Http;", file_get_contents($middleware));
+    }
+
+    public function testRejectsInvalidClassNameBeforeCreatingFiles(): void
+    {
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage("cannot start with a digit");
+        $this->creator($this->tempDirectory())->controller("123");
+    }
+
     public function testThrowsWhenTargetFileExists(): void
     {
         $root = $this->tempDirectory();

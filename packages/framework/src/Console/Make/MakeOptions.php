@@ -12,7 +12,11 @@ final readonly class MakeOptions
         public string $pageDirectory = "app/Pages",
         public string $pageNamespace = "App\\Pages",
         public string $componentDirectory = "app/Components",
-        public string $componentNamespace = "App\\Components"
+        public string $componentNamespace = "App\\Components",
+        public string $controllerDirectory = "app/Controllers",
+        public string $controllerNamespace = "App\\Controllers",
+        public string $middlewareDirectory = "app/Middleware",
+        public string $middlewareNamespace = "App\\Middleware"
     ) {
     }
 }

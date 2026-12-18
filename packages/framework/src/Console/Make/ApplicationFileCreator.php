@@ -42,13 +42,51 @@ final readonly class ApplicationFileCreator
 
     public function component(string $name): string
     {
-        $className = $this->className($name);
-        $directory = $this->directory($this->options->componentDirectory);
-        $file = $directory . DIRECTORY_SEPARATOR . $className . ".php";
+        return $this->createClass(
+            $this->className($name),
+            $this->options->componentDirectory,
+            $this->options->componentNamespace,
+            "component/component.php.tpl"
+        );
+    }
 
-        $this->write($file, $this->templates->render("component/component.php.tpl", [
-            "namespace" => $this->options->componentNamespace,
+    public function controller(string $name, string $path = ""): string
+    {
+        $className = $this->className($name, "Controller");
+        $route = $path !== "" ? $path : "/api/" . $this->routePath($className, "Controller");
+
+        return $this->createClass(
+            $className,
+            $this->options->controllerDirectory,
+            $this->options->controllerNamespace,
+            "controller/controller.php.tpl",
+            ["route" => addcslashes($route, "\\\"\$\r\n")]
+        );
+    }
+
+    public function middleware(string $name): string
+    {
+        return $this->createClass(
+            $this->className($name, "Middleware"),
+            $this->options->middlewareDirectory,
+            $this->options->middlewareNamespace,
+            "middleware/middleware.php.tpl"
+        );
+    }
+
+    /** @param array<string, string> $variables */
+    private function createClass(
+        string $className,
+        string $directory,
+        string $namespace,
+        string $template,
+        array $variables = []
+    ): string {
+        $file = $this->directory($directory) . DIRECTORY_SEPARATOR . $className . ".php";
+        $this->write($file, $this->templates->render($template, [
+            "namespace" => $namespace,
             "class" => $className,
+            ...$variables,
         ]));
 
         return $file;
@@ -69,6 +107,9 @@ final readonly class ApplicationFileCreator
 
         if ($class === "") {
             throw new RuntimeException("Name cannot be empty.");
+        }
+        if (is_numeric($class[0])) {
+            throw new RuntimeException("Class names cannot start with a digit.");
         }
 
         if ($suffix !== "" && !str_ends_with($class, $suffix)) {
@@ -114,7 +155,9 @@ final readonly class ApplicationFileCreator
             throw new RuntimeException("File '{$file}' already exists.");
         }
 
-        file_put_contents($file, $contents);
+        if (file_put_contents($file, $contents) !== strlen($contents)) {
+            throw new RuntimeException("Unable to write file '{$file}'.");
+        }
     }
 
     private function path(string $path): string

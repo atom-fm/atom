@@ -32,9 +32,24 @@ final readonly class MakeCommands
     #[ConsoleCommand("make:component", "Create a component class")]
     public function component(string $name): int
     {
-        $file = $this->creator->component($name);
+        return $this->created("component", $this->creator->component($name));
+    }
 
-        $this->output->line("Created component: " . $this->output->command($this->displayPath($file)));
+    #[ConsoleCommand("make:controller", "Create an API controller")]
+    public function controller(string $name, string $path = ""): int
+    {
+        return $this->created("controller", $this->creator->controller($name, $path));
+    }
+
+    #[ConsoleCommand("make:middleware", "Create HTTP middleware")]
+    public function middleware(string $name): int
+    {
+        return $this->created("middleware", $this->creator->middleware($name));
+    }
+
+    private function created(string $kind, string $file): int
+    {
+        $this->output->line("Created {$kind}: " . $this->output->command($this->displayPath($file)));
 
         return 0;
     }

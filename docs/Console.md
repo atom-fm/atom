@@ -337,6 +337,82 @@ Supported option forms:
 atom greet Edin --loud --role=admin -v
 ```
 
+## Check application health
+
+```bash
+php atom atom:doctor
+php atom atom:doctor --offline
+```
+
+Run the command from the application root after the application can boot. It reports the CLI PHP version, loaded `php.ini` and `APP_ENV`. It checks that the root is readable and that an existing `@root/storage` directory is writable, and runs the same conflict checks as `routes:check`.
+
+With an explicit database connection binding, the command checks PDO connectivity using `SELECT 1`. A missing SQLite file is reported as a failure before opening it. Use `--offline` to skip the database probe. Application startup still runs normally.
+
+The command reports all checks in one table. Any `FAIL` returns exit code `1`. Otherwise it returns `0`, including when optional storage or database checks are skipped.
+
+## Export the API catalog
+
+Run `php atom api:export` to generate `catalog.json` in the current directory. See [Export a standalone catalog](ApiExplorer.md#export-a-standalone-catalog) for output paths, prefix filtering and standalone Explorer setup.
+
+## Inspect modules and services
+
+```bash
+php atom modules:list
+php atom services:list
+php atom services:list --filter=clock
+```
+
+`modules:list` shows the module class and base path for each successful mount, including direct calls to `Application::registerModule()`. The root path appears as `/`.
+
+`services:list` sorts explicit bindings by service name. Use `--filter` to search service names and targets without regard to case. Classes available only through autowiring or dynamic type factories have no explicit binding to list.
+
+The table shows each binding's kind, lifetime and target. A target of `self` means the class matches the service name. Value bindings show only their type. Factories have a blank target because listing services never calls them. An `Existing` binding points to another service and uses that service's lifetime.
+
+## List routes
+
+Run these commands from the application root.
+
+```bash
+php atom routes:list
+php atom routes:list --method=POST
+php atom routes:list --path=/api
+php atom routes:list --method=POST --path=/api
+```
+
+The table shows the HTTP methods, full path, route name and handler in registration order. Page routes show the page class. The method filter ignores case and matches any method on a route. The path filter matches a case-sensitive prefix, including group paths.
+
+## Check routes
+
+Run `php atom routes:check` to inspect the registered routes in matching order. The command exits with code `0` for a clean table or `1` when it finds a conflict. Each reported row shows the affected route and the earlier path.
+
+| Issue | Example | Fix |
+| --- | --- | --- |
+| Duplicate | `GET /articles/{id}` and `GET /articles/{slug}` match the same paths. | Keep one registration or distinguish the paths. |
+| Conflicting name | Both `/articles` and `/posts` use the name `articles.index`. | Give each path a unique name. GET and POST may share a name on the same path. |
+| Shadowed | `GET /articles/{id}` appears before `GET /articles/new`. | Register the more specific route first. |
+
+The checker compares each HTTP method separately and includes nested groups. It reports shadowing when one earlier route covers the entire later pattern. Partial overlaps are allowed.
+
+## Match a route
+
+Use an application-relative path to see which route Atom selects without running middleware or the handler.
+
+```bash
+php atom routes:match GET /articles/42
+```
+
+```text
+METHOD  PATH            NAME           HANDLER
+GET     /articles/{id}  articles.show  ArticleDetailsPage
+
+PARAMETER  VALUE
+id         42
+```
+
+The command ignores the query string and shows decoded path parameters. When middleware is registered, it lists global middleware first, followed by inherited and route-specific middleware. Middleware groups appear by class name.
+
+A match exits with code `0`. A missing path reports `404 Not Found`. An unsupported method reports `405 Method Not Allowed` and the allowed methods. Both errors go to standard error and return exit code `1`.
+
 ## Output
 
 Use `ConsoleOutput` for command output:
@@ -345,6 +421,17 @@ Use `ConsoleOutput` for command output:
 $output->write("Loading...");
 $output->line("done");
 $output->errorLine("Something failed");
+```
+
+### Print a table
+
+Call `$output->table()` with column headers and an iterable of rows. Each row needs one value per column. Use `null` for a blank cell.
+
+```php
+$output->table(["JOB", "COUNT"], [
+    ["Queued", 12],
+    ["Completed", 104],
+]);
 ```
 
 ### Test a command's output and exit code
@@ -436,6 +523,8 @@ Atom ships with a few project generators:
 php atom make:page Articles
 php atom make:page "Admin Users" /admin/users
 php atom make:component AlertBox
+php atom make:controller Articles
+php atom make:middleware Audit
 ```
 
 `make:page` creates:
@@ -453,7 +542,27 @@ By default, the generated page uses `#[PageRoute]` and extends `Atom\Page\Page`.
 app/Components/AlertBox.php
 ```
 
-Generated files are intentionally small. Customize them by copying the matching framework template into `templates/atom` and editing the copy.
+### Create a controller and middleware
+
+`php atom make:controller Articles` creates `app/Controllers/ArticlesController.php`. Its `index()` method returns an empty JSON array for `GET /api/articles`. To choose a different path when generating the file, use `php atom make:controller Articles --path=/v1/articles`.
+
+`php atom make:middleware Audit` creates `app/Middleware/AuditMiddleware.php`. Its `process()` method forwards the request to the next handler. Add your logic there.
+
+Generation leaves registration to the application. To apply the middleware to this controller, edit the generated class attribute.
+
+```php
+#[ApiControllerAttribute("/api/articles", middleware: \App\Middleware\AuditMiddleware::class)]
+```
+
+Attach the controller in the application's `bootstrap()` method.
+
+```php
+\Atom\Router\Route::attach(\App\Controllers\ArticlesController::class);
+```
+
+Run `php atom routes:match GET /api/articles` to verify the handler and middleware. Both generators accept names with or without the class suffix and refuse to overwrite existing files.
+
+To customize the generated PHP, copy the matching framework template into `templates/atom/controller/controller.php.tpl` or `templates/atom/middleware/middleware.php.tpl`. Both templates receive `{{ namespace }}` and `{{ class }}`. The controller also receives `{{ route }}`.
 
 ## Development Server
 
