@@ -151,7 +151,12 @@ final class ViewTokenizer
         $position = $this->position;
         $start = $this->position;
 
-        while (!$this->eof() && $this->peek() !== "<" && !$this->startsWith("{{") && !$this->startsDirective()) {
+        while (!$this->eof()) {
+            $this->position += strcspn($this->source, "<{@", $this->position);
+            if ($this->eof() || $this->peek() === "<" || $this->startsWith("{{") || $this->startsDirective()) {
+                break;
+            }
+
             $this->position++;
         }
 
@@ -303,9 +308,11 @@ final class ViewTokenizer
     {
         $start = $this->position;
 
-        while (!$this->eof() && preg_match('/[A-Za-z0-9_:\.-]/', $this->peek()) === 1) {
-            $this->position++;
-        }
+        $this->position += strspn(
+            $this->source,
+            "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_:.-",
+            $start
+        );
 
         if ($start === $this->position) {
             throw new ViewParseException("Expected name at position {$this->position}.");

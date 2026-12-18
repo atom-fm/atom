@@ -2,7 +2,13 @@
 
 Atom View parses `.atom.html` templates and renders PHP components. The package requires PHP 8.4 and is available locally in the Atom monorepo.
 
-To use it from another local Composer project, add the absolute path to this directory as a Composer path repository and require `atom-fm/view` at `^0.1@dev`. The monorepo already configures this path for its bundled projects.
+## Installation
+
+```sh
+composer require atom-fm/view
+```
+
+## Render templates
 
 ```php
 use Atom\View\Parser\ViewParser;
@@ -12,13 +18,106 @@ $template = (new ViewParser())->parse('<h1>Hello {{ $name }}</h1>');
 echo (new ViewRenderer())->render($template, ["name" => "Atom"]);
 ```
 
+For inline templates, `renderString()` parses and renders in one call:
+
+```php
+echo (new ViewRenderer())->renderString('<h1>Hello {{ $name }}</h1>', ["name" => "Atom"]);
+```
+
+Pass only trusted template source and supply external input through render variables.
+
+Use `renderFile()` to render from a path. If you render the same template
+with different variables, keep the parsed template and pass it to `render()`
+for each set of values.
+
+## Write template markup
+
+Supply `articles` and `listAttributes` as render variables:
+
+```html
+@if ($articles !== [])
+    <ul {{ $listAttributes }}>
+        @foreach ($articles as $article)
+            <li><a :href="$article['url']">{{ $article['title'] }}</a></li>
+        @endforeach
+    </ul>
+@else
+    <p>No articles yet.</p>
+@endif
+```
+
+`{{ ... }}` interpolates escaped text, `:href` binds an expression to an
+attribute, and `{{ $listAttributes }}` spreads an attribute array into the tag
+(for example, `["class" => "results"]`). Validate link destinations according
+to your application's rules. Templates can execute PHP, so keep template source
+trusted and pass external input as variables.
+
+## Register and render components
+
+Extend `TemplateComponent` and declare the inputs as public properties:
+
+```php
+use Atom\View\Component\TemplateComponent;
+
+final class DetailPanel extends TemplateComponent
+{
+    public string $title = "";
+}
+```
+
+Save `<section><h2>{{ $this->title }}</h2></section>` in
+`DetailPanel.atom.html` beside the class. Register the tag for use in templates:
+
+```php
+use Atom\View\Component\ComponentRegistry;
+use Atom\View\Render\ViewRenderer;
+
+$components = (new ComponentRegistry())->register("DetailPanel", DetailPanel::class);
+$renderer = new ViewRenderer(components: $components);
+
+echo $renderer->renderString('<DetailPanel :title="$heading" />', [
+    "heading" => "Delivery details",
+]);
+```
+
+Use `renderComponent(DetailPanel::class, ["title" => "Delivery details"])`
+to render the class directly. Import a `ComponentSet` to register a group of
+components. A child registry created with `new ComponentRegistry($parent)`
+can override tags from its parent. Call `seal()` when registration is complete.
+
+## Pass caller content with fragments
+
+Import `Atom\View\Component\Fragment` and add
+`public ?Fragment $body = null;` to `DetailPanel`. Pass the fragment from
+the calling template:
+
+```html
+<DetailPanel title="Delivery details">
+    <Fragment name="body">
+        <p>{{ $deliveryEstimate }}</p>
+    </Fragment>
+</DetailPanel>
+```
+
+Add an outlet inside the component template:
+
+```html
+<FragmentOutlet :fragment="$this->body">
+    <p>No delivery estimate available.</p>
+</FragmentOutlet>
+```
+
+The fragment reads `$deliveryEstimate` from the calling template. The outlet
+renders its fallback children when the fragment is absent. Bind an array
+with `:variables` to pass extra values into the fragment.
+
 ## Supported API
 
 View is in maintenance mode. Routine changes focus on fixes, compatibility, and documentation for the APIs below. The package is still used from the monorepo during local development.
 
 | Area | Supported API |
 | --- | --- |
-| Rendering | `ViewParser::parse()` and `parseFile()` produce a parsed template. `ViewRenderer::render()` takes a parsed template, `renderFile()` takes a template path, and `renderComponent()` takes a component class and its properties. Render variables can be supplied as an array or a `ViewContext`. |
+| Rendering | `ViewParser::parse()` and `parseFile()` produce a parsed template. `ViewRenderer::render()` takes a parsed template, `renderString()` takes trusted template source, `renderFile()` takes a template path, and `renderComponent()` takes a component class and its properties. Render variables can be supplied as an array or a `ViewContext`. |
 | Component registration | `ComponentRegistry` registers component tags, imports a `ComponentSet`, and supports parent registries and sealing. Pass a registry with `new ViewRenderer(components: $registry)` or `withComponents($registry)`. |
 | Component authoring | Implement `ComponentInterface` to render HTML, extend `TemplateComponent` to load an adjacent `.atom.html` file, or use `ComponentView::render()` to render an adjacent `.atom.php` file. Public properties receive component inputs. `FromContext` supplies defaults from render context, `Children` collects typed child components, and `AttributeBag` receives extra attributes. |
 | Composition | `Fragment`, `TemplateFragment`, and `<FragmentOutlet>` support default and named content, rendered on demand. Fragment rendering can accept variables for nested content. |
