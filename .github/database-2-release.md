@@ -9,19 +9,21 @@ Applications using the integration need Framework 0.5 and Database 2.0
 together. Update SQL imports from `Atom\Database\Sql` to `Atom\Sql` and
 ORM imports such as `Atom\Database\Model` to `Atom\Orm\Model`.
 
-The starter publish step consumes `apps/starter/composer.dist.lock`.
-The old lock pins Framework 0.4 and Database 1.x. Once Framework 0.5 and
-Database 2.0 resolve on Packagist, refresh that file from the repository
-root before publishing the starter. Keep the local path lock separate.
+The starter publish step runs only when `apps/starter/composer.dist.lock`
+exists. The previous lock pinned Framework 0.4 and Database 1.x and has
+been removed. This keeps the published starter on its last working release
+while Framework 0.5 is in development. Once Framework 0.5 and Database 2.0
+resolve on Packagist, generate a fresh distribution lock from the repository
+root. Keep the local path lock separate.
 
 ```sh
 cd apps/starter
 export COMPOSER=composer.dist.json
-composer update atom-fm/framework atom-fm/database atom-fm/orm atom-fm/sql --with-all-dependencies --no-install --no-scripts
+composer update --no-install --no-scripts
 composer validate --strict
 composer install --dry-run --no-scripts
 unset COMPOSER
 ```
 
-Review and commit the distribution lock, then rerun the starter publish
-step if the initial workflow reached it before the tags were available.
+Review and commit the distribution lock. Pushing it to master resumes
+Starter publication with strict validation and installation from the lock.

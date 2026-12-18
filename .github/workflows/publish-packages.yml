@@ -85,6 +85,8 @@ jobs:
                   done
 
             - name: Publish starter
+              # Starter can depend on a framework release that is still being prepared.
+              if: hashFiles('apps/starter/composer.dist.lock') != ''
               env:
                   PACKAGE_SPLIT_TOKEN: ${{ secrets.PACKAGE_SPLIT_TOKEN }}
               run: |
