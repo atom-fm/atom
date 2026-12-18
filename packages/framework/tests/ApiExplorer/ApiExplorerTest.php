@@ -8,14 +8,11 @@ use Atom\Api\Attributes\ArrayOf;
 use Atom\Api\Attributes\ErrorResponse;
 use Atom\Api\Attributes\ResponseOf;
 use Atom\Modules\ApiExplorer\ApiExplorer;
+use Atom\Modules\ApiExplorer\ApiExplorerController;
 use Atom\Modules\ApiExplorer\ApiExplorerOptions;
 use Atom\Modules\ApiExplorer\ApiExplorerRedirectHandler;
-use Atom\Modules\ApiExplorer\UI\Components\AppShell;
-use Atom\Modules\ApiExplorer\UI\Components\EndpointDetails;
-use Atom\Modules\ApiExplorer\UI\Components\EndpointList;
-use Atom\Modules\ApiExplorer\UI\Components\TryRequestPanel;
-use Atom\Modules\ApiExplorer\UI\Pages\ApiExplorerPage;
 use Atom\Application;
+use Atom\Console\BufferedConsoleOutput;
 use Atom\Di\InjectionContext;
 use Atom\Di\Injector;
 use Atom\Dispatcher\Dispatcher;
@@ -26,15 +23,11 @@ use Atom\Hydrator\Attributes\FromRoute;
 use Atom\Http\Response;
 use Atom\Http\HttpStatus;
 use Atom\Http\Request;
-use Atom\Module\ModuleScope;
-use Atom\Page\PageRenderer;
-use Atom\Page\PageRouteMetadata;
 use Atom\Router\MatchedRoute;
 use Atom\Router\RouteEntry;
 use Atom\Router\Router;
 use Atom\Validation\Rules\MaxLength;
 use Atom\Validation\Rules\Required;
-use Atom\View\Component\ComponentRegistry;
 use PHPUnit\Framework\TestCase;
 
 final class ApiExplorerTest extends TestCase
@@ -71,12 +64,10 @@ final class ApiExplorerTest extends TestCase
         ));
 
         $entry = $this->routeByName($router, "atom.api-explorer");
-        $clientResources = $this->routeByPath($router, "/atom/client/resources/{path*}");
         $apiResources = $this->routeByPath($router, "/dev/api/resources/{path*}");
         $page = $this->routeByPath($router, "/dev/api/explorer");
 
         $this->assertSame("/dev/api", $entry->getFullPath());
-        $this->assertSame("/atom/client/resources/{path*}", $clientResources->getFullPath());
         $this->assertSame("/dev/api/resources/{path*}", $apiResources->getFullPath());
         $this->assertSame(ApiExplorerRedirectHandler::class, $entry->getRouteAction()->controllerType);
         $this->assertSame("redirect", $entry->getRouteAction()->methodName);
@@ -84,109 +75,105 @@ final class ApiExplorerTest extends TestCase
         $this->assertSame("/dev/api/explorer", $entry->getMetadataOfType(ApiExplorerOptions::class)->pagePath);
         $this->assertNull($entry->getMetadataOfType(ApiExplorerOptions::class)->apiPathPrefix);
         $this->assertNull($page->getMetadataOfType(ApiExplorerOptions::class)?->apiPathPrefix);
-        $this->assertSame(ApiExplorerPage::class, $page->getMetadataOfType(PageRouteMetadata::class)?->pageClass);
+        $this->assertSame(ApiExplorerController::class, $page->getRouteAction()->controllerType);
     }
 
-    public function testModulePageCanRenderModuleComponents(): void
+    public function testServesPackagedExplorerAtCustomMount(): void
     {
         $app = new ApiExplorerTestApplication();
         $app->initialize();
         $this->registerDocumentedApiRoutes($app->getRouter());
         $app->registerModule(ApiExplorer::module(), "/dev/api");
 
-        $context = new InjectionContext();
-        $matchedRoute = new MatchedRoute($this->routeByPath($app->getRouter(), "/dev/api/explorer"));
-        $context->set(MatchedRoute::class, $matchedRoute);
-        $html = $app->getInjector()->get(PageRenderer::class, $context)->render(ApiExplorerPage::class);
-        $scope = $matchedRoute->getRouteEntry()->getMetadataOfType(ModuleScope::class);
-
-        $this->assertInstanceOf(ModuleScope::class, $scope);
-        $components = $scope->components;
-        $this->assertSame(AppShell::class, $components->get("ApiExplorer.AppShell"));
-        $this->assertSame(EndpointList::class, $components->get("ApiExplorer.EndpointList"));
-        $this->assertSame(EndpointDetails::class, $components->get("ApiExplorer.EndpointDetails"));
-        $this->assertSame(TryRequestPanel::class, $components->get("ApiExplorer.TryRequest"));
-        $this->assertFalse(
-            $app->getInjector()->get(ComponentRegistry::class)->has("ApiExplorer.AppShell")
-        );
-        $this->assertStringContainsString("<!doctype html>", $html);
-        $this->assertStringContainsString('/dev/api/resources/dist/tabler.min.css', $html);
-        $this->assertStringContainsString('/dev/api/resources/dist/explorer.js', $html);
-        $this->assertStringContainsString('<header class="navbar mb-3">', $html);
-        $this->assertStringContainsString("/api/articles/{id}", $html);
-        $this->assertStringContainsString('class="input-group mb-2"', $html);
-        $this->assertStringContainsString('<span class="input-group-text">GET</span>', $html);
-        $this->assertStringContainsString('<th style="width: 96px">Location</th>', $html);
-        $this->assertStringContainsString('<span class="schema-field">page</span>', $html);
-        $this->assertStringContainsString('<span class="schema-type">int</span>', $html);
-        $this->assertStringNotContainsString("<th>Model</th>", $html);
-        $this->assertStringNotContainsString("<td><code>query.page</code></td>", $html);
-        $this->assertStringContainsString("Response shape", $html);
-        $this->assertStringContainsString("ApiExplorerPageResponse", $html);
-        $this->assertStringContainsString('<span class="schema-field">items</span>', $html);
-        $this->assertStringContainsString('<span class="schema-type">ApiExplorerArticleResponse[]</span>', $html);
-        $this->assertStringContainsString('href="?id=1" atom:navigate atom:preserve-scroll', $html);
-        $this->assertStringContainsString(' active" href="?id=0"', $html);
+        $response = $app->handle(new Request("GET", "/dev/api/explorer", ["id" => 1]));
+        $this->assertSame(200, $response->getStatus());
+        $html = $response->getContent();
+        $this->assertStringContainsString('id="api-explorer"', $html);
+        $this->assertStringNotContainsString("__EXPLORER_ASSETS__", $html);
+        $this->assertStringNotContainsString("/api/articles", $html);
+        $this->assertStringNotContainsString("<form", $html);
+        foreach (["explorer.js", "explorer.css", "tabler.min.css", "favicon.svg"] as $asset) {
+            $path = "/dev/api/resources/dist/" . $asset;
+            $this->assertStringContainsString($path, $html);
+            $this->assertSame(200, $app->handle(new Request("GET", $path))->getStatus());
+        }
     }
 
-    public function testModulePageCanSelectOperationByQueryId(): void
+    public function testExportMatchesMountedCatalogWithSchemasAndVisibilityRules(): void
     {
         $app = new ApiExplorerTestApplication();
         $app->initialize();
         $this->registerDocumentedApiRoutes($app->getRouter());
-        $app->registerModule(ApiExplorer::module(), "/dev/api");
+        $app->getRouter()->add(RouteEntry::get("/api/hidden", fn() => true)->api()->metadata(new \Atom\Api\ApiHidden()));
+        $app->getRouter()->add(RouteEntry::get("/elsewhere", fn() => true)->api());
+        $app->registerModule(ApiExplorer::module("/api"), "/dev/api");
+        $catalog = $app->handle(new Request("GET", "/dev/api/explorer/catalog"))->getContent();
+        $directory = sys_get_temp_dir() . "/atom-export-" . bin2hex(random_bytes(8));
+        $app->getPaths()->alias("mock", $directory);
+        $file = $directory . "/catalog.json";
+        $output = new BufferedConsoleOutput();
 
-        $context = new InjectionContext();
-        $context->set(Request::class, new Request("GET", "/dev/api/explorer", ["id" => 1]));
-        $context->set(
-            MatchedRoute::class,
-            new MatchedRoute($this->routeByPath($app->getRouter(), "/dev/api/explorer"))
-        );
-        $html = $app->getInjector()->get(PageRenderer::class, $context)->render(ApiExplorerPage::class);
-
-        $this->assertStringContainsString(' active" href="?id=1"', $html);
-        $this->assertStringContainsString("<code>/api/articles</code>", $html);
-        $this->assertStringContainsString('<small class="method-tag">POST</small>', $html);
-        $this->assertStringContainsString('<span class="input-group-text">POST</span>', $html);
-        $this->assertStringContainsString("Error responses", $html);
-        $this->assertStringContainsString('<span class="status-code">422</span>', $html);
-        $this->assertStringContainsString("ApiExplorerValidationErrorResponse", $html);
-        $this->assertStringNotContainsString('<article id="operation-0"', $html);
+        try {
+            $code = $app->getConsole()->run(["atom", "api:export", "--output=@mock/catalog.json"], $output);
+            self::assertSame(0, $code, $output->errors());
+            self::assertStringContainsString("Exported 3 endpoints", $output->output());
+            self::assertJsonStringEqualsJsonFile($file, $catalog);
+        } finally {
+            if (is_file($file)) unlink($file);
+            if (is_dir($directory)) rmdir($directory);
+        }
     }
 
-    public function testRealModulePageRendersRegisteredApiRoutes(): void
+    public function testExportWorksWithoutExplorerAndPreservesLastFileOnEncodingFailure(): void
+    {
+        $app = new Application();
+        $app->initialize();
+        $router = $app->getRouter();
+        $router->add(RouteEntry::get("/v1/ping", static fn() => self::fail("Handler executed"))->api());
+        $router->add(RouteEntry::get("/v10/ping", static fn() => true)->api());
+        $file = sys_get_temp_dir() . "/atom-catalog-" . bin2hex(random_bytes(8)) . ".json";
+        $output = new BufferedConsoleOutput();
+        $args = ["atom", "api:export", $file, "--prefix=/v1"];
+
+        try {
+            self::assertSame(0, $app->getConsole()->run($args, $output), $output->errors());
+            $json = file_get_contents($file);
+            self::assertSame(["/v1/ping"], array_column(json_decode($json, true)["endpoints"], "path"));
+
+            $router->add(RouteEntry::get("/v1/bad", static fn() => true)->api()->description("\xff"));
+            self::assertSame(1, $app->getConsole()->run($args, $output));
+            self::assertNotEmpty($output->errors());
+            self::assertSame($json, file_get_contents($file));
+        } finally {
+            if (is_file($file)) unlink($file);
+        }
+    }
+
+    public function testExportRejectsDirectoryAsOutput(): void
+    {
+        $app = new Application();
+        $app->initialize();
+        $output = new BufferedConsoleOutput();
+        self::assertSame(1, $app->getConsole()->run(["atom", "api:export", __DIR__], $output));
+        self::assertStringContainsString("Specify a file path", $output->errors());
+    }
+
+    public function testCatalogIncludesDocumentedFieldsAndErrors(): void
     {
         $app = new ApiExplorerTestApplication();
         $app->initialize();
-        $app->getRouter()->add(
-            RouteEntry::get("/v1/ping", fn(): string => "pong")
-                ->api()
-                ->name("api.ping")
-                ->description("Health check endpoint.")
-        );
-        $app->getRouter()->add(
-            RouteEntry::get("/api/dashboard", fn(): string => "dashboard")
-                ->name("dashboard")
-        );
+        $this->registerDocumentedApiRoutes($app->getRouter());
+        $app->getRouter()->add(RouteEntry::get("/api/dashboard", fn(): string => ""));
         $app->registerModule(ApiExplorer::module(), "/dev/api");
 
-        $context = new InjectionContext();
-        $context->set(
-            MatchedRoute::class,
-            new MatchedRoute($this->routeByPath($app->getRouter(), "/dev/api/explorer"))
-        );
-        $html = $app->getInjector()->get(PageRenderer::class, $context)->render(ApiExplorerPage::class);
-
-        $this->assertStringContainsString("<!doctype html>", $html);
-        $this->assertStringContainsString("/v1/ping", $html);
-        $this->assertStringContainsString("Health check endpoint.", $html);
-        $this->assertStringContainsString("1 operation", $html);
-        $this->assertStringNotContainsString("/api/dashboard", $html);
-        $this->assertStringNotContainsString("<code>/dev/api/explorer", $html);
-        $this->assertStringNotContainsString("<code>/dev/api/resources", $html);
+        $catalog = $app->handle(new Request("GET", "/dev/api/explorer/catalog"))->getContent();
+        $this->assertStringNotContainsString("dashboard", $catalog);
+        foreach (["articles.index", "page", "author", "422", "Request body failed validation.", "Article was not found."] as $value) {
+            $this->assertStringContainsString($value, $catalog);
+        }
     }
 
-    public function testModulePageCanSubmitTryRequestWithoutJavascript(): void
+    public function testTryDispatchesJsonBody(): void
     {
         $app = new ApiExplorerTestApplication();
         $app->initialize();
@@ -213,26 +200,32 @@ final class ApiExplorerTest extends TestCase
             $this->assertSame('{"error":"Invalid or missing body field: count"}', $response->getContent());
         }
 
-        $request = new Request("POST", "/dev/api/explorer", [], [
-            "_action" => "try",
-            "id" => "0",
+        $request = new Request("POST", "/dev/api/explorer/try", [], [
             "method" => "POST",
             "url" => "/api/echo",
             "body" => '{"name":"Atom","count":1}',
         ]);
-        $context = new InjectionContext();
-        $context->set(Request::class, $request);
-
-        $html = $app->getInjector()->get(Dispatcher::class, $context)->handle($request)->getContent();
-
-        $this->assertStringContainsString('<form class="request-form" method="post"', $html);
-        $this->assertStringContainsString('atom:submit="try"', $html);
-        $this->assertStringContainsString('name="url"', $html);
-        $this->assertStringContainsString('HTTP 200 OK', $html);
-        $this->assertStringContainsString('&quot;name&quot;: &quot;Atom&quot;', $html);
+        $preview = json_decode($app->handle($request)->getContent(), true)["preview"];
+        $this->assertStringContainsString('HTTP 200 OK', $preview);
+        $this->assertStringContainsString('"name": "Atom"', $preview);
     }
 
-    public function testModulePagePreservesEditedTryRequestUrlAfterSubmit(): void
+    public function testInvalidPreviewUrlReturnsBadRequestWithReasonPhrase(): void
+    {
+        $app = new ApiExplorerTestApplication();
+        $app->initialize();
+        $app->registerModule(ApiExplorer::module(), "/dev/api");
+
+        $request = new Request("POST", "/dev/api/explorer/try", [], [
+            "method" => "GET",
+            "url" => "https://example.test:99999/",
+            "body" => "",
+        ]);
+        $preview = json_decode($app->handle($request)->getContent(), true)["preview"];
+        self::assertSame("HTTP 400 Bad Request\n\nInvalid request URL.", $preview);
+    }
+
+    public function testTryForwardsQueryParameters(): void
     {
         $app = new ApiExplorerTestApplication();
         $app->initialize();
@@ -243,20 +236,14 @@ final class ApiExplorerTest extends TestCase
         );
         $app->registerModule(ApiExplorer::module(), "/dev/api");
 
-        $request = new Request("POST", "/dev/api/explorer", [], [
-            "_action" => "try",
-            "id" => "0",
+        $request = new Request("POST", "/dev/api/explorer/try", [], [
             "method" => "GET",
             "url" => "/api/echo?name=Atom",
             "body" => "{}",
         ]);
-        $context = new InjectionContext();
-        $context->set(Request::class, $request);
-
-        $html = $app->getInjector()->get(Dispatcher::class, $context)->handle($request)->getContent();
-
-        $this->assertStringContainsString('value="/api/echo?name=Atom"', $html);
-        $this->assertStringContainsString('&quot;name&quot;: &quot;Atom&quot;', $html);
+        $preview = json_decode($app->handle($request)->getContent(), true)["preview"];
+        $this->assertStringContainsString('HTTP 200 OK', $preview);
+        $this->assertStringContainsString('"name": "Atom"', $preview);
     }
 
     public function testInvalidRouteParameterReturnsBadRequestBeforeLookup(): void
@@ -281,29 +268,11 @@ final class ApiExplorerTest extends TestCase
         $this->assertSame(404, $dispatcher->handle(new Request("GET", "/api/pokemon/999"))->getStatus());
         $this->assertSame('{"id":25}', $dispatcher->handle(new Request("GET", "/api/pokemon/25"))->getContent());
 
-        $explorer = new Request("POST", "/dev/api/explorer", [], [
-            "_action" => "try",
+        $explorer = new Request("POST", "/dev/api/explorer/try", [], [
             "method" => "GET",
             "url" => "/api/pokemon/nope",
         ]);
         $this->assertStringContainsString("HTTP 400", $dispatcher->handle($explorer)->getContent());
-    }
-
-    public function testModuleCanUseCustomApiRoutePrefix(): void
-    {
-        $app = new ApiExplorerTestApplication();
-        $app->initialize();
-        $app->getRouter()->add(RouteEntry::get("/internal/ping", fn(): string => "pong")->api());
-        $app->getRouter()->add(RouteEntry::get("/api/ping", fn(): string => "pong")->api());
-        $app->registerModule(ApiExplorer::module("/internal"), "/dev/api");
-
-        $context = new InjectionContext();
-        $context->set(MatchedRoute::class, new MatchedRoute($this->routeByPath($app->getRouter(), "/dev/api/explorer")));
-        $html = $app->getInjector()->get(PageRenderer::class, $context)->render(ApiExplorerPage::class);
-
-        $this->assertStringContainsString("/internal/ping", $html);
-        $this->assertStringNotContainsString("/api/ping", $html);
-        $this->assertStringContainsString("1 operation", $html);
     }
 
     public function testSpaCatalogAndTryUseModuleRoutes(): void
@@ -319,6 +288,26 @@ final class ApiExplorerTest extends TestCase
         $this->assertSame(["/v1/ping"], array_column(json_decode($catalog->getContent(), true)["endpoints"], "path"));
         $result = $app->handle(new Request("POST", "/dev/api/explorer/try", [], ["url" => "/v1/ping"]));
         $this->assertStringContainsString("HTTP 200 OK", json_decode($result->getContent(), true)["preview"]);
+    }
+
+    public function testTryRespectsCatalogVisibility(): void
+    {
+        $app = new ApiExplorerTestApplication();
+        $app->initialize();
+        $router = $app->getRouter();
+        $router->add(RouteEntry::get("/v1/visible", fn(): array => ["object" => (object) []])->api());
+        $router->add(RouteEntry::get("/v1/private", fn(): string => "private")->api()->metadata(new \Atom\Api\ApiHidden()));
+        $router->add(RouteEntry::get("/v1/page", fn(): string => "page"));
+        $router->add(RouteEntry::get("/v10/other", fn(): string => "other")->api());
+        $app->registerModule(ApiExplorer::module("/v1"), "/dev/api");
+
+        foreach (["/v1/private", "/v1/page", "/v10/other", "/dev/api/explorer"] as $url) {
+            $request = new Request("POST", "/dev/api/explorer/try", [], ["url" => $url]);
+            $this->assertStringContainsString("HTTP 404", $app->handle($request)->getContent());
+        }
+        $request = new Request("POST", "/dev/api/explorer/try", [], ["url" => "/v1/visible"]);
+        $preview = json_decode($app->handle($request)->getContent(), true)["preview"];
+        $this->assertStringContainsString('"object": {}', $preview);
     }
 
     public function testExplorerRootRedirectsToPage(): void

@@ -1,3 +1,4 @@
 /tests export-ignore
+/benchmarks export-ignore
 /integration export-ignore
 /phpunit.integration.xml export-ignore

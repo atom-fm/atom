@@ -13,11 +13,15 @@ use Atom\Api\Responses\Conflict;
 use Atom\Api\Responses\NotFound;
 use Atom\Api\Responses\UnprocessableContent;
 use Atom\Collections\PagedCollection;
-use Atom\Database\Orm\PageResult;
+use Atom\Orm\PageResult;
 use Atom\Http\HttpStatus;
 use Atom\Hydrator\Attributes\Dto;
 use Atom\Hydrator\Attributes\FromBody;
 use Atom\Hydrator\Attributes\FromQuery;
+use Atom\Hydrator\Attributes\FromRoute;
+use Atom\Hydrator\HydrationContext;
+use Atom\Hydrator\HydrationPlanFactory;
+use Atom\Hydrator\RequestHydrator;
 use Atom\Router\RouteEntry;
 use Atom\Router\Router;
 use Atom\Validation\Rules\MaxLength;
@@ -27,6 +31,50 @@ use PHPUnit\Framework\TestCase;
 
 final class ApiModelBuilderTest extends TestCase
 {
+    public function testRequestCatalogUsesHydrationTargetsAndConstructorDefaults(): void
+    {
+        $plans = new HydrationPlanFactory();
+        $router = new Router();
+        $handler = static fn(ApiMixedInput $input): int => $input->id;
+        $router->add(RouteEntry::post("/articles/{article_id}", $handler)->api());
+        $router->add(RouteEntry::put("/articles/{article_id}", $handler)->api());
+        $catalog = (new ApiModelBuilder($plans))->describe($router);
+        $fields = $catalog->endpoints[0]->requestFields;
+
+        self::assertSame($fields, $catalog->endpoints[1]->requestFields);
+        self::assertSame(["id", "limit", "mode", "title"], array_column($fields, "name"));
+        self::assertSame(["route", "query", "query", "body"], array_column($fields, "source"));
+        self::assertSame(["article_id", "size", "mode", "title"], array_column($fields, "sourceName"));
+        self::assertSame([true, false, false, true], array_column($fields, "required"));
+        self::assertSame([MaxLength::class], $fields[2]->validationRules);
+        self::assertSame([Required::class], $fields[3]->validationRules);
+        self::assertSame("?string", $fields[3]->type);
+        self::assertSame(ApiMixedInput::class, $fields[0]->model);
+
+        $input = (new RequestHydrator($plans))->hydrate(ApiMixedInput::class, new HydrationContext(
+            body: ["title" => "Hello"], route: ["article_id" => "42"]
+        ));
+        self::assertInstanceOf(ApiMixedInput::class, $input);
+        self::assertSame(42, $input->id);
+        self::assertSame(20, $input->limit);
+        self::assertSame("brief", $input->displayMode);
+        self::assertSame("Hello", $input->title);
+    }
+
+    public function testExplorerUsesRegisteredMethodsAndRecognizesWildcardParameters(): void
+    {
+        $router = new Router();
+        $router->add(RouteEntry::create(
+            ["get", "HEAD", "Get"],
+            "/files/{path*}",
+            static fn(string $path): string => $path
+        )->api());
+
+        $endpoint = (new ApiModelBuilder())->describe($router)->endpoints[0];
+        self::assertSame(["GET", "HEAD"], $endpoint->methods);
+        self::assertSame("route", $endpoint->requestFields[0]->source);
+    }
+
     public function testInfersPayloadAndTypedErrorFromReturnUnion(): void
     {
         $router = new Router();
@@ -188,6 +236,26 @@ final class ApiUsersController
     {
         return new ApiPageResponse();
     }
+}
+
+#[Dto]
+final class ApiMixedInput
+{
+    public readonly string $displayMode;
+
+    #[FromBody, Required]
+    public ?string $title = null;
+
+    public function __construct(
+        #[FromRoute("article_id")] public readonly int $id,
+        #[FromQuery("size")] int $limit = 20,
+        #[FromQuery, MaxLength(32)] public readonly string $mode = "brief"
+    ) {
+        $this->limit = $limit;
+        $this->displayMode = $mode;
+    }
+
+    public readonly int $limit;
 }
 
 #[Dto]

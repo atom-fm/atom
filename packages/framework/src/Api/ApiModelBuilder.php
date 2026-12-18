@@ -10,9 +10,11 @@ use Atom\Api\Attributes\ResponseOf;
 use Atom\Api\Responses\Created;
 use Atom\Collections\PagePayload;
 use Atom\Collections\PagedCollection;
-use Atom\Database\Orm\PageResult;
-use Atom\Hydrator\Attributes\Dto;
-use Atom\Hydrator\Attributes\SourceAttributeInterface;
+use Atom\Di\Attributes\Inject;
+use Atom\Http\HttpStatus;
+use Atom\Orm\PageResult;
+use Atom\Hydrator\HydrationPlanFactory;
+use Atom\Hydrator\HydrationTarget;
 use Atom\Router\RouteAction;
 use Atom\Router\RouteEntry;
 use Atom\Router\Router;
@@ -35,24 +37,30 @@ final class ApiModelBuilder
 {
     private const MAX_SCHEMA_DEPTH = 3;
 
-    public function describe(Router $router, ?string $pathPrefix = null): ApiDescription
-    {
-        $routes = array_filter(
-            $router->getAllRoutes(),
-            fn(RouteEntry $route): bool =>
-                $route->isApi()
-                && $route->getMetadataOfType(ApiHidden::class) === null
-                && $this->matchesPathPrefix($route, $pathPrefix)
-        );
+    /** @var array<string, list<ApiFieldDescriptor>> */
+    private array $dtoFields = [];
 
-        return new ApiDescription(array_map(
-            fn(RouteEntry $route): ApiEndpointDescriptor => $this->describeRoute($route),
-            array_values($routes)
-        ));
+    public function __construct(private readonly HydrationPlanFactory $plans = new HydrationPlanFactory())
+    {
     }
 
-    private function matchesPathPrefix(RouteEntry $route, ?string $pathPrefix): bool
+    public function describe(Router $router, ?string $pathPrefix = null): ApiDescription
     {
+        $endpoints = [];
+        foreach ($router->routes() as $route) {
+            if ($this->includes($route, $pathPrefix)) {
+                $endpoints[] = $this->describeRoute($route);
+            }
+        }
+        return new ApiDescription($endpoints);
+    }
+
+    public function includes(RouteEntry $route, ?string $pathPrefix = null): bool
+    {
+        if (!$route->isApi() || $route->getMetadataOfType(ApiHidden::class) !== null) {
+            return false;
+        }
+
         if ($pathPrefix === null || trim($pathPrefix) === "") {
             return true;
         }
@@ -81,7 +89,7 @@ final class ApiModelBuilder
 
                 $class = $type->getName();
                 $isApiResult = is_subclass_of($class, ApiResponse::class) || is_subclass_of($class, ApiErrorResponse::class);
-                if (!$isApiResult || $class::STATUS->value < 400) {
+                if (!$isApiResult || $class::STATUS->value < HttpStatus::BadRequest->value) {
                     $successTypes[] = $class;
                     continue;
                 }
@@ -99,7 +107,7 @@ final class ApiModelBuilder
         $unionPayload = $hasTypedError && count($successTypes) === 1 ? $successTypes[0] : null;
         $successType = $unionPayload ?? $returnType;
         $successStatus = $successType !== null && is_subclass_of($successType, ApiResponse::class)
-            && $successType::STATUS->value < 400
+            && $successType::STATUS->value < HttpStatus::BadRequest->value
             ? $successType::STATUS->value
             : null;
         if ($successType === Created::class) {
@@ -107,7 +115,7 @@ final class ApiModelBuilder
         }
 
         return new ApiEndpointDescriptor(
-            $this->normalizeMethods($route->getMethod()),
+            $route->getMethods(),
             $route->getFullPath(),
             $route->getName(),
             $route->getTitle(),
@@ -148,65 +156,62 @@ final class ApiModelBuilder
         $fields = [];
         $routeParameters = $this->routeParameters($route->getFullPath());
 
-        foreach ($handler->getParameters() as $parameter) {
-            $className = $this->parameterClassName($parameter);
+        $controller = $route->getController();
+        $constructor = $controller === null ? null : (new ReflectionClass($controller))->getConstructor();
+        $parameters = [...($constructor?->getParameters() ?? []), ...$handler->getParameters()];
 
-            if ($className !== null && $this->isDto($className)) {
-                array_push($fields, ...$this->fieldsFromDto($className));
+        foreach ($parameters as $parameter) {
+            if ($parameter->getAttributes(Inject::class) !== []) {
                 continue;
             }
 
-            if ($className !== null) {
-                continue;
+            $target = HydrationTarget::fromParameter($parameter);
+            $className = $target->typeName;
+            if ($target->source === null && $className !== null && !$target->isBuiltin) {
+                $this->dtoFields[$className] ??= $this->fieldsFromDto($className);
+                $inputs = $this->dtoFields[$className];
+            } else {
+                $inputs = [$this->requestField($target, null, in_array($target->name, $routeParameters, true))];
             }
 
-            $fields[] = $this->fieldFromParameter($parameter, in_array($parameter->getName(), $routeParameters, true));
+            foreach ($inputs as $field) {
+                // A constructor and its action can consume the same request field.
+                $key = $field->model . ":" . $field->source . ":" . $field->sourceName;
+                if (!isset($fields[$key]) || $field->required) {
+                    $fields[$key] = $field;
+                }
+            }
         }
 
-        return $fields;
+        return array_values($fields);
     }
 
-    /**
-     * @param class-string $className
-     * @return ApiFieldDescriptor[]
-     */
+    /** @return list<ApiFieldDescriptor> */
     private function fieldsFromDto(string $className): array
     {
-        $reflection = new ReflectionClass($className);
-        $fields = [];
-
-        foreach ($reflection->getProperties() as $property) {
-            if ($property->isStatic() || $property->isReadOnly()) {
-                continue;
-            }
-
-            $source = $this->source($property);
-            $fields[] = new ApiFieldDescriptor(
-                $property->getName(),
-                $source["source"],
-                $source["name"] ?? $property->getName(),
-                $this->typeName($property->getType()),
-                $this->isPropertyRequired($property),
-                $className,
-                $this->validationRules($property)
-            );
+        $plan = $this->plans->forDto($className);
+        if ($plan === null) {
+            return [];
         }
 
+        $fields = [];
+        foreach ($plan->targets() as $target) {
+            $fields[] = $this->requestField($target, $className);
+        }
         return $fields;
     }
 
-    private function fieldFromParameter(ReflectionParameter $parameter, bool $routeParameter): ApiFieldDescriptor
+    private function requestField(HydrationTarget $target, ?string $model, bool $routeParameter = false): ApiFieldDescriptor
     {
-        $source = $this->source($parameter);
-        $sourceName = $source["name"] ?? $parameter->getName();
-
+        $rules = $this->validationRules($target->reflection);
         return new ApiFieldDescriptor(
-            $parameter->getName(),
-            $source["source"] !== "auto" ? $source["source"] : ($routeParameter ? "route" : "auto"),
-            $sourceName,
-            $this->typeName($parameter->getType()),
-            !$parameter->isOptional() && !($parameter->getType()?->allowsNull() ?? true),
-            null
+            $target->name,
+            $target->source ?? ($routeParameter ? "route" : "auto"),
+            $target->sourceName,
+            $this->typeName($target->type),
+            $target->requiresInput || in_array(Required::class, $rules, true),
+            $model,
+            $rules
         );
     }
 
@@ -361,41 +366,6 @@ final class ApiModelBuilder
         return $type->getName();
     }
 
-    /**
-     * @return array{source: string, name?: string}
-     */
-    private function source(ReflectionParameter|ReflectionProperty $reflection): array
-    {
-        foreach ($reflection->getAttributes(SourceAttributeInterface::class, ReflectionAttribute::IS_INSTANCEOF) as $attribute) {
-            $source = $attribute->newInstance();
-            $name = property_exists($source, "name") ? $source->name : null;
-
-            return $name === null
-                ? ["source" => $source->source()]
-                : ["source" => $source->source(), "name" => $name];
-        }
-
-        return ["source" => "auto"];
-    }
-
-    private function parameterClassName(ReflectionParameter $parameter): ?string
-    {
-        $type = $parameter->getType();
-        if (!$type instanceof ReflectionNamedType || $type->isBuiltin()) {
-            return null;
-        }
-
-        return $type->getName();
-    }
-
-    /**
-     * @param class-string $className
-     */
-    private function isDto(string $className): bool
-    {
-        return (new ReflectionClass($className))->getAttributes(Dto::class) !== [];
-    }
-
     private function isPropertyRequired(ReflectionProperty $property): bool
     {
         if ($property->getAttributes(Required::class) !== []) {
@@ -408,11 +378,11 @@ final class ApiModelBuilder
     /**
      * @return string[]
      */
-    private function validationRules(ReflectionProperty $property): array
+    private function validationRules(ReflectionProperty|ReflectionParameter $field): array
     {
         $rules = [];
 
-        foreach ($property->getAttributes(ValidationRuleInterface::class, ReflectionAttribute::IS_INSTANCEOF) as $attribute) {
+        foreach ($field->getAttributes(ValidationRuleInterface::class, ReflectionAttribute::IS_INSTANCEOF) as $attribute) {
             $rules[] = $attribute->getName();
         }
 
@@ -436,14 +406,6 @@ final class ApiModelBuilder
         return $position === false ? $className : substr($className, $position + 1);
     }
 
-    /**
-     * @return string[]
-     */
-    private function normalizeMethods(string|array $method): array
-    {
-        return array_map(static fn(string $method): string => strtoupper($method), is_array($method) ? $method : [$method]);
-    }
-
     private function handlerName(RouteAction $action): string
     {
         if ($action->controllerType !== null && $action->methodName !== null) {
@@ -458,8 +420,13 @@ final class ApiModelBuilder
      */
     private function routeParameters(string $path): array
     {
-        preg_match_all('/\{([a-zA-Z_][a-zA-Z0-9_]*)\}/', $path, $matches);
-
-        return $matches[1];
+        $names = [];
+        foreach (explode("/", $path) as $segment) {
+            $parameter = Router::parseParameter($segment);
+            if ($parameter !== null) {
+                $names[] = $parameter["name"];
+            }
+        }
+        return $names;
     }
 }

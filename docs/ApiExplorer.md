@@ -22,16 +22,36 @@ $modules->add(ApiExplorer::module(), "/atom/api");
 
 Run `php atom serve` from the project root and open `/atom/api` at the address it prints. Atom redirects to `/atom/api/explorer`. The endpoint list includes routes marked with `#[ApiController]` or `->api()` at any path. Pass `apiPathPrefix: "/v1/api"` to `ApiExplorer::module()` to narrow the list to marked endpoints under that prefix. Routes carrying `ApiHidden` metadata are excluded.
 
-The Vue explorer loads the route catalog once. Filter endpoints by method, path, or route name. Switching endpoints or using Back and Forward restores each request draft and response for the current page session. URLs with `?id=` also open the selected operation directly.
+API Explorer requires JavaScript. The Vue app loads the route catalog once. Filter endpoints by method, path, or route name. **Docs** shows request fields and documented responses. **Try** sends requests only to API routes visible in this mount's catalog. URLs with `?id=` open the selected operation directly.
 
-The framework package includes the browser assets. To rebuild them during development, run `npm ci` and `npm run package` from the sibling `WebComponents/apps/api-explorer/` directory. Vite builds into the app’s local `dist/` before the packaging script copies the bundle into the module’s `UI/Resources/dist/` directory.
+The browser stores the mode, selected endpoint, edited URLs, request bodies, and last responses in local storage across visits. These values can include sensitive data. Clear the site's browser storage to remove saved copies. Keep the explorer restricted to trusted developers. Sending a request executes the application handler and can change data.
 
-The API Explorer uses Tabler CSS on native HTML controls. Its packaging script runs PurgeCSS against the Vue, JavaScript, PHP, and Atom template files for the explorer, including the server-rendered fallback. Write class names in full so the scan can find them. The script preserves theme variables and reports raw and gzipped sizes. The initial explorer build reduced the gzipped stylesheet from 83.8 KiB to 12.1 KiB.
+The framework package includes the browser assets. To rebuild them during development, run `npm ci` and `npm run package` from the sibling `WebComponents/apps/api-explorer/` directory. Vite builds into the app’s local `dist/` before the packaging script copies the bundle into the module’s `Resources/dist/` directory. The same script generates `Resources/index.html` from the standalone app’s HTML. PHP fills in the asset URLs for each mount.
+
+The API Explorer uses Tabler CSS on native HTML controls. Its packaging script runs PurgeCSS against the explorer’s Vue, JavaScript, and HTML files. Write class names in full so the scan can find them. The script preserves theme variables and reports raw and gzipped sizes. The initial explorer build reduced the gzipped stylesheet from 83.8 KiB to 12.1 KiB.
+
+## Export a standalone catalog
+
+From the application root, run `php atom api:export` to write `catalog.json` in the current directory. The command uses the same API model builder as the HTTP catalog and does not execute endpoint handlers.
+
+To refresh the standalone Explorer from this repository's sample application, run the following from `Atom/apps/sample`. This replaces the existing mock catalog.
+
+```sh
+php atom api:export ../../../WebComponents/apps/api-explorer/mock/catalog.json
+```
+
+Refresh the Vite page to load the new catalog. The mock server still reads **Try** responses from `mock/responses.json`. The export only updates the endpoint descriptions and schemas.
+
+The command uses the mounted Explorer's API prefix by default. Without a mount it includes all marked API routes. Hidden routes are always excluded. To override the prefix or select between mounts with different prefixes, specify `--prefix=/v1` or use `--prefix=/` for all visible endpoints.
+
+```sh
+php atom api:export --output=@root/storage/catalog.json --prefix=/v1
+```
 
 ## Send an article lookup
 
-1. Under **Endpoints**, select **GET** `/api/articles/{slug}`. The **Request shape** table lists `slug` as a required string with location `route`.
-2. In **Request URL**, enter `/api/articles/building-atom` and click **Send**. The **Response** panel shows `HTTP 200 OK` and the article.
+1. Select **GET** `/api/articles/{slug}`. In **Docs**, the **Request fields** table lists `slug` as a required string with source `route`.
+2. In **Try**, enter `building-atom` in the `slug` field and click **Send**. The **Response** panel shows `HTTP 200 OK` and the article.
 3. Change the URL to `/api/articles/missing` and click **Send** again. The same handler now returns `HTTP 404 Not Found` with the message `Article not found`.
 
 For the successful lookup, the JSON body contains the stored title and publication flag.
