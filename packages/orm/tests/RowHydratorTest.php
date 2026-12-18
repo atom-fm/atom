@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace Atom\Tests\Database\Orm;
 
-use Atom\Database\Orm\Attributes\Column;
-use Atom\Database\Orm\Attributes\BelongsTo;
-use Atom\Database\Orm\Attributes\HasMany;
-use Atom\Database\Orm\Attributes\HasOne;
-use Atom\Database\Orm\Attributes\PrimaryKey;
-use Atom\Database\Orm\Attributes\Table;
-use Atom\Database\Orm\EntityMetadataFactory;
-use Atom\Database\Orm\RowHydrator;
+use Atom\Orm\Attributes\Column;
+use Atom\Orm\Attributes\BelongsTo;
+use Atom\Orm\Attributes\HasMany;
+use Atom\Orm\Attributes\HasOne;
+use Atom\Orm\Attributes\PrimaryKey;
+use Atom\Orm\Attributes\Table;
+use Atom\Orm\EntityMetadataFactory;
+use Atom\Orm\RowHydrator;
 use PHPUnit\Framework\TestCase;
 
 final class RowHydratorTest extends TestCase

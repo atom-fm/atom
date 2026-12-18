@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Atom\Database\Orm\Provider;
+namespace Atom\Orm\Provider;
 
-use Atom\Database\Orm\ColumnMetadata;
-use Atom\Database\Orm\UpdateValueProviderInterface;
+use Atom\Orm\ColumnMetadata;
+use Atom\Orm\UpdateValueProviderInterface;
 use DateTimeImmutable;
 
 final class NowProvider implements UpdateValueProviderInterface

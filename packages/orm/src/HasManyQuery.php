@@ -2,14 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Atom\Database\Orm;
+namespace Atom\Orm;
 
-use Atom\Database\Db;
-use Atom\Database\Sql\Op;
-use Atom\Database\Sql\Query;
-use Atom\Database\Sql\SelectQuery;
-use Atom\Database\Sql\Table;
-use Atom\Database\Sql\WhereGroup;
+use Atom\Sql\Op;
+use Atom\Sql\Query;
+use Atom\Sql\SelectQuery;
+use Atom\Sql\Table;
+use Atom\Sql\WhereGroup;
 use Closure;
 use InvalidArgumentException;
 
@@ -31,8 +30,7 @@ final readonly class HasManyQuery
         if ($sourceClass === null || $from === null) {
             throw new InvalidArgumentException("HasMany queries require a mapped source.");
         }
-        $metadata = new EntityMetadataFactory();
-        $this->parent = $metadata->for($sourceClass);
+        $this->parent = $db->metadata($sourceClass);
         $path = is_array($relation) ? $relation : [$relation];
         $parent = $this->parent;
         $outerAlias = $from->alias ?? $from->name;
@@ -44,7 +42,7 @@ final readonly class HasManyQuery
                 throw new InvalidArgumentException("Relationship '{$name}' must be a mapped HasMany relation.");
             }
             $mapping->assertConnection($db, $name);
-            $related = $metadata->for($mapping->relatedClass);
+            $related = $db->metadata($mapping->relatedClass);
             $localKey = $parent->column($mapping->localKey);
             $foreignKey = $related->column($mapping->foreignKey);
             if ($localKey === null || $foreignKey === null) {

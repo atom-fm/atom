@@ -4,18 +4,17 @@ declare(strict_types=1);
 
 namespace Atom\Tests\Database\Integration;
 
-use Atom\Database\Db;
-use Atom\Database\Exception\UniqueViolationException;
-use Atom\Database\Model;
-use Atom\Database\Orm\Attributes\Column;
-use Atom\Database\Orm\Attributes\PrimaryKey;
-use Atom\Database\Orm\Attributes\Table;
-use Atom\Database\Orm\PdoConnection;
-use Atom\Database\Sql\Compiler\MySqlCompiler;
-use Atom\Database\Sql\Compiler\PostgresCompiler;
-use Atom\Database\Sql\Compiler\QueryCompilerInterface;
-use Atom\Database\Sql\Query;
-use Atom\Database\Sql\UpsertQuery;
+use Atom\Orm\Db;
+use Atom\Orm\Exception\UniqueViolationException;
+use Atom\Orm\Model;
+use Atom\Orm\Attributes\Column;
+use Atom\Orm\Attributes\PrimaryKey;
+use Atom\Orm\Attributes\Table;
+use Atom\Orm\PdoConnection;
+use Atom\Sql\Compiler\MySqlCompiler;
+use Atom\Sql\Compiler\PostgresCompiler;
+use Atom\Sql\Compiler\QueryCompilerInterface;
+use Atom\Sql\Query;
 use Atom\Tests\Database\GeneratedKeyMappingAssertions;
 use PDO;
 use PDOException;
@@ -63,8 +62,8 @@ final class PdoIntegrationTest extends TestCase
     {
         $db = $this->database($dsn, $compiler);
         $db->execute("CREATE TEMPORARY TABLE upsert_fixture (code VARCHAR(20) PRIMARY KEY, label VARCHAR(20), note VARCHAR(20))");
-        $db->execute(new UpsertQuery("upsert_fixture", ["code" => "A", "label" => "Old", "note" => "Keep"], "code"));
-        $db->execute(new UpsertQuery("upsert_fixture", [
+        $db->execute(Query::upsert("upsert_fixture", ["code" => "A", "label" => "Old", "note" => "Keep"], "code"));
+        $db->execute(Query::upsert("upsert_fixture", [
             ["code" => "A", "label" => "Updated", "note" => "Ignored"],
             ["note" => null, "code" => "B", "label" => "O'Brien"],
         ], "code", ["label"]));

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Atom\Database\Orm;
+namespace Atom\Orm;
 
 use ArrayIterator;
 use Countable;

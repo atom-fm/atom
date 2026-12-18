@@ -2,14 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Atom\Database;
+namespace Atom\Orm;
 
-use Atom\Database\Orm\ColumnMetadata;
-use Atom\Database\Orm\EntityMetadata;
-use Atom\Database\Orm\EntityMetadataFactory;
-use Atom\Database\Orm\UpdateValueProviderInterface;
-use Atom\Database\Sql\Query;
-use Atom\Database\Sql\UpsertQuery;
+use Atom\Sql\DeleteQuery;
+use Atom\Sql\Query;
+use Atom\Sql\UpdateQuery;
 use DateTimeInterface;
 use InvalidArgumentException;
 use RuntimeException;
@@ -42,7 +39,7 @@ abstract class Model
                 continue;
             }
             $name = $column->columnName;
-            $value = static::toDatabaseValue($column->getValue($this));
+            $value = $this->columnValue($column);
             if (!array_key_exists($name, $baseline) || $baseline[$name] !== $value) {
                 $changes[$name] = $value;
             }
@@ -61,7 +58,7 @@ abstract class Model
             if ((!$firstSnapshot && !isset($known[$name])) || !$column->isInitialized($this)) {
                 continue;
             }
-            $value = static::toDatabaseValue($column->getValue($this));
+            $value = $this->columnValue($column);
             if (isset($known[$name])) {
                 $this->originalColumnValues[$name] = $value;
                 unset($this->unloadedDefaults[$name]);
@@ -69,6 +66,11 @@ abstract class Model
                 $this->unloadedDefaults[$name] = $value;
             }
         }
+    }
+
+    private function columnValue(ColumnMetadata $column): mixed
+    {
+        return static::toDatabaseValue($column->toDatabase($column->getValue($this)));
     }
 
     public static function toDatabaseValue(mixed $value): mixed
@@ -133,7 +135,7 @@ abstract class Model
             $unique[$id] = $id;
         }
 
-        $key = self::primaryKey();
+        $key = self::metadata()->requirePrimaryKey();
         foreach (array_chunk($unique, self::ID_BATCH_SIZE) as $batch) {
             $found = static::query()->where($key->columnName, $batch)->pluck($key->columnName);
             if (count($found) === count($batch)) {
@@ -156,14 +158,8 @@ abstract class Model
     /** @return DbSelect<static> */
     private static function queryById(mixed $id): DbSelect
     {
-        $key = self::primaryKey();
+        $key = self::metadata()->requirePrimaryKey();
         return static::query()->where($key->columnName, $id);
-    }
-
-    private static function primaryKey(?EntityMetadata $metadata = null): ColumnMetadata
-    {
-        return ($metadata ?? self::metadata())->primaryKey()
-            ?? throw new RuntimeException("Model " . static::class . " must define a single primary key.");
     }
 
     public static function count(): int
@@ -182,7 +178,7 @@ abstract class Model
             return 0;
         }
 
-        return self::db()->execute(new UpsertQuery(self::metadata()->tableName, $values, $uniqueBy, $update));
+        return self::db()->execute(Query::upsert(self::metadata()->tableName, $values, $uniqueBy, $update));
     }
 
     public function save(): int
@@ -199,7 +195,7 @@ abstract class Model
     public static function updateById(int|string $id, array $values): int
     {
         $metadata = self::metadata();
-        $key = self::primaryKey($metadata);
+        $key = $metadata->requirePrimaryKey();
         foreach ($metadata->updatableColumns() as $column) {
             $provider = $column->onUpdate;
             if ($provider === null) {
@@ -227,12 +223,7 @@ abstract class Model
             throw new InvalidArgumentException("At least one filter is required to delete model rows.");
         }
 
-        $query = Query::delete(self::metadata()->tableName);
-        foreach ($filters as $column => $value) {
-            $query->where($column, $value);
-        }
-
-        return self::db()->execute($query);
+        return self::executeFiltered(Query::delete(self::metadata()->tableName), $filters);
     }
 
     /**
@@ -245,7 +236,12 @@ abstract class Model
             throw new InvalidArgumentException("Model updates require at least one filter and one value.");
         }
 
-        $query = Query::update(self::metadata()->tableName)->set($values);
+        return self::executeFiltered(Query::update(self::metadata()->tableName)->set($values), $filters);
+    }
+
+    /** @param array<string, mixed> $filters */
+    private static function executeFiltered(DeleteQuery|UpdateQuery $query, array $filters): int
+    {
         foreach ($filters as $column => $value) {
             $query->where($column, $value);
         }

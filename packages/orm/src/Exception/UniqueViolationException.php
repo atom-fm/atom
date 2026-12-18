@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Atom\Database\Exception;
+namespace Atom\Orm\Exception;
 
 use PDOException;
 

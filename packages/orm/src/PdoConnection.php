@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace Atom\Database\Orm;
+namespace Atom\Orm;
 
-use Atom\Database\Exception\UniqueViolationException;
-use Atom\Database\Sql\Command;
-use Atom\Database\Sql\Compiler\QueryCompilerInterface;
-use Atom\Database\Sql\InsertQuery;
+use Atom\Orm\Exception\UniqueViolationException;
+use Atom\Sql\Command;
+use Atom\Sql\Compiler\QueryCompilerInterface;
+use Atom\Sql\InsertQuery;
 use Closure;
-use Atom\Database\Sql\SelectQuery;
-use Atom\Database\Sql\SqlQueryInterface;
+use Atom\Sql\SelectQuery;
+use Atom\Sql\SqlQueryInterface;
 use PDO;
 use PDOException;
 use PDOStatement;
@@ -133,7 +133,10 @@ class PdoConnection
             $pdo->commit();
             return $result;
         } catch (Throwable $throwable) {
-            $pdo->rollBack();
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+
             throw $throwable;
         }
     }

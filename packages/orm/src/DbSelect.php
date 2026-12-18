@@ -2,20 +2,14 @@
 
 declare(strict_types=1);
 
-namespace Atom\Database;
+namespace Atom\Orm;
 
-use Atom\Database\Orm\EntityMetadataFactory;
-use Atom\Database\Orm\HasManyQuery;
-use Atom\Database\Orm\PageResult;
-use Atom\Database\Orm\PdoConnection;
-use Atom\Database\Orm\RelationMetadata;
-use Atom\Database\Sql\Column;
-use Atom\Database\Sql\Command;
-use Atom\Database\Sql\Join;
-use Atom\Database\Sql\Op;
-use Atom\Database\Sql\SelectExpression;
-use Atom\Database\Sql\SelectQuery;
-use Atom\Database\Sql\WhereGroup;
+use Atom\Sql\Column;
+use Atom\Sql\Command;
+use Atom\Sql\Join;
+use Atom\Sql\Op;
+use Atom\Sql\SelectQuery;
+use Atom\Sql\WhereGroup;
 use InvalidArgumentException;
 
 /** @template TRow of object|array<string, mixed> */
@@ -182,7 +176,9 @@ final class DbSelect
             return $this;
         }
 
-        return $this->where($this->qualifiedPrimaryKey(__FUNCTION__), Op::ne($id));
+        $column = $this->qualifiedPrimaryKey(__FUNCTION__);
+        $this->query->getWhere()->groupExisting()->where($column, Op::ne($id));
+        return $this;
     }
 
     private function qualifiedPrimaryKey(string $operation): string
@@ -191,7 +187,7 @@ final class DbSelect
         if ($this->sourceClass === null || $from === null) {
             throw new InvalidArgumentException("{$operation} requires a mapped source.");
         }
-        $key = (new EntityMetadataFactory())->for($this->sourceClass)->primaryKey()
+        $key = $this->db->metadata($this->sourceClass)->primaryKey()
             ?? throw new InvalidArgumentException("Model {$this->sourceClass} must define a single primary key.");
 
         $qualifier = $from->alias ?? $from->name;
@@ -279,8 +275,7 @@ final class DbSelect
             throw new InvalidArgumentException("Relationship joins require a mapped source.");
         }
 
-        $metadata = new EntityMetadataFactory();
-        $source = $metadata->for($this->sourceClass);
+        $source = $this->db->metadata($this->sourceClass);
         $sourceAlias = $from->alias ?? $from->name;
         $used = [strtolower($sourceAlias) => true];
         $joined = [];
@@ -300,7 +295,7 @@ final class DbSelect
                 throw new InvalidArgumentException("Relationship '{$path}' must be a mapped BelongsTo relation.");
             }
             $mapping->assertConnection($this->db, $path);
-            $target = $metadata->for($mapping->relatedClass);
+            $target = $this->db->metadata($mapping->relatedClass);
             $requestedAlias = $path === $relation ? $alias : null;
             $existing = array_find($joined[$path] ?? [], static fn (Join $join): bool =>
                 $requestedAlias === null || $join->table->alias === $requestedAlias);
@@ -425,7 +420,7 @@ final class DbSelect
         }
 
         $this->validateModelResult();
-        $total = $this->countForPagination();
+        $total = (int) $this->db->scalar(SelectAggregates::count($this->query, forPagination: true));
         $page = PageResult::clampPage($page, $total, $pageSize);
         $query = (clone $this->query)->limit($pageSize)->offset(($page - 1) * $pageSize);
 
@@ -456,7 +451,7 @@ final class DbSelect
         $this->validateModelResult();
         if ($this->resultClass !== null) {
             $entity = $this->db->firstAs($this->resultClass, $query);
-            $row = $entity === null ? null : $this->loadRelation($entity);
+            $row = $entity === null ? null : $this->db->load($entity, ...$this->relations);
         } else {
             $row = $this->db->first($query);
         }
@@ -496,17 +491,16 @@ final class DbSelect
 
     public function total(string $column = "*"): int
     {
-        $query = clone $this->query;
-        $query->clearColumns()->count($column);
+        if ($column === "*") {
+            return (int) $this->db->scalar(SelectAggregates::count($this->query));
+        }
 
-        return (int) $this->db->scalar($query);
+        return (int) $this->db->scalar(SelectAggregates::column($this->query, "count", $column));
     }
 
     public function max(string $column): mixed
     {
-        $query = (clone $this->query)->clearColumns()->max($column);
-
-        return $this->db->scalar($query);
+        return $this->db->scalar(SelectAggregates::column($this->query, "max", $column));
     }
 
     public function nextPosition(string $column): int
@@ -520,22 +514,7 @@ final class DbSelect
 
     public function sum(string $column): mixed
     {
-        $query = (clone $this->query)->clearColumns()->sum($column);
-
-        return $this->db->scalar($query);
-    }
-
-    private function countForPagination(): int
-    {
-        $query = (clone $this->query)->clearOrderBy()->limit(null)->offset(null);
-        if (
-            $query->getGroupBy() === []
-            && $query->getHaving()->isEmpty()
-            && !array_any($query->getColumns(), static fn ($column) => $column instanceof SelectExpression && $column->aggregate)
-        ) {
-            return (int) $this->db->scalar($query->clearColumns()->count());
-        }
-        return (int) $this->db->scalar($this->countResultRows($query));
+        return $this->db->scalar(SelectAggregates::column($this->query, "sum", $column));
     }
 
     /** @internal Compile one component of Db::counts() on its owning connection. */
@@ -544,32 +523,15 @@ final class DbSelect
         if ($connection !== $this->db->connection()) {
             throw new InvalidArgumentException("All count queries must use the same database connection.");
         }
-        $query = (clone $this->query)->clearOrderBy();
-        if (
-            $query->getGroupBy() === []
-            && $query->getHaving()->isEmpty()
-            && array_all($query->getColumns(), static fn ($column) => $column instanceof Column && $column->alias === null)
-        ) {
-            $query->clearColumns();
-            if ($query->getLimit() === null && $query->getOffset() === null) {
-                return $this->db->compile($query->count());
-            }
-            $query->scalarColumn("1", "counted_row");
-        }
-        return $this->countResultRows($query);
-    }
-
-    private function countResultRows(SelectQuery $query): Command
-    {
-        $command = $this->db->compile($query);
-        return new Command("SELECT COUNT(*) FROM ({$command->sql}) AS page_rows", $command->parameters);
+        return $connection->compile(SelectAggregates::count($this->query));
     }
 
     /** @return list<TRow> */
     private function fetchAll(SelectQuery $query): array
     {
         if ($this->resultClass !== null) {
-            $rows = $this->loadRelations($this->db->allAs($this->resultClass, $query));
+            $rows = $this->db->allAs($this->resultClass, $query);
+            $this->db->loadMany($rows, ...$this->relations);
         } else {
             $rows = $this->db->all($query);
         }
@@ -583,27 +545,5 @@ final class DbSelect
         if ($this->resultClass === $this->sourceClass && $this->modelResultError !== null) {
             throw new InvalidArgumentException($this->modelResultError);
         }
-    }
-
-    /**
-     * @param object[] $entities
-     * @return object[]
-     */
-    private function loadRelations(array $entities): array
-    {
-        if ($this->relations !== []) {
-            $this->db->loadMany($entities, ...$this->relations);
-        }
-
-        return $entities;
-    }
-
-    private function loadRelation(object $entity): object
-    {
-        if ($this->relations !== []) {
-            $this->db->load($entity, ...$this->relations);
-        }
-
-        return $entity;
     }
 }

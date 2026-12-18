@@ -2,15 +2,16 @@
 
 declare(strict_types=1);
 
-namespace Atom\Database\Orm;
+namespace Atom\Orm;
 
-use Atom\Database\Orm\Attributes\Column;
-use Error;
+use Atom\Orm\Attributes\Column;
+use InvalidArgumentException;
 use ReflectionNamedType;
 use ReflectionProperty;
 
 final readonly class ColumnMetadata
 {
+    private ?ColumnConverterInterface $valueConverter;
     public function __construct(
         public string $propertyName,
         public string $columnName,
@@ -26,6 +27,20 @@ final readonly class ColumnMetadata
         public ?string $onUpdate,
         private ReflectionProperty $property
     ) {
+        if ($converter !== null && !is_a($converter, ColumnConverterInterface::class, true)) {
+            throw new InvalidArgumentException("Column converter for {$columnName} must implement " . ColumnConverterInterface::class . ".");
+        }
+        $this->valueConverter = $converter === null ? null : new $converter();
+    }
+
+    public function fromDatabase(mixed $value): mixed
+    {
+        return $this->valueConverter === null ? $value : $this->valueConverter->fromDatabase($value);
+    }
+
+    public function toDatabase(mixed $value): mixed
+    {
+        return $this->valueConverter === null ? $value : $this->valueConverter->toDatabase($value);
     }
 
     public static function fromProperty(ReflectionProperty $property, Column $column): self
@@ -67,10 +82,6 @@ final readonly class ColumnMetadata
 
     public function getValueOrNull(object $entity): mixed
     {
-        try {
-            return $this->property->getValue($entity);
-        } catch (Error) {
-            return null;
-        }
+        return $this->isInitialized($entity) ? $this->getValue($entity) : null;
     }
 }

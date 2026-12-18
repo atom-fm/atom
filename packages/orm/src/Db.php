@@ -2,15 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Atom\Database;
+namespace Atom\Orm;
 
-use Atom\Database\Orm\PdoConnection;
-use Atom\Database\Orm\RowHydrator;
-use Atom\Database\Orm\ColumnMetadata;
-use Atom\Database\Orm\ColumnValueProviderInterface;
-use Atom\Database\Sql\Command;
-use Atom\Database\Sql\Query;
-use Atom\Database\Sql\SqlQueryInterface;
+use Atom\Sql\Command;
+use Atom\Sql\Query;
+use Atom\Sql\SqlQueryInterface;
 use RuntimeException;
 
 final readonly class Db
@@ -26,6 +22,12 @@ final readonly class Db
         return $this->connection;
     }
 
+    /** @param class-string $className */
+    public function metadata(string $className): EntityMetadata
+    {
+        return $this->hydrator->metadataFactory()->for($className);
+    }
+
     public function compile(SqlQueryInterface $query): Command
     {
         return $this->connection->compile($query);
@@ -39,7 +41,7 @@ final readonly class Db
     public function select(string $tableOrClass, ?string $alias = null): DbSelect
     {
         if (class_exists($tableOrClass)) {
-            $metadata = $this->hydrator->metadataFactory()->for($tableOrClass);
+            $metadata = $this->metadata($tableOrClass);
             $table = $metadata->tableName;
             $qualifier = $alias ?? $table;
             $select = Query::select($alias === null ? $table : "$table $alias")
@@ -68,89 +70,94 @@ final readonly class Db
 
     public function insert(object $entity): int
     {
-        $metadata = $this->hydrator->metadataFactory()->for($entity::class);
-        $values = [];
-        $autoIncrementKey = null;
-
-        foreach ($metadata->insertableColumns() as $column) {
-            $values[$column->columnName] = $this->toDatabaseValue($entity, $this->valueForInsert($entity, $column));
-        }
-
-        foreach ($metadata->primaryKeys() as $key) {
-            if ($key->autoIncrement) {
-                $autoIncrementKey = $key;
-                break;
-            }
-        }
-
-        $query = Query::insert($metadata->tableName)->values($values);
-        if ($values === [] && $autoIncrementKey !== null) {
-            $query->defaultValues();
-        }
-
-        if ($autoIncrementKey === null) {
-            $affected = $this->execute($query);
-        } else {
-            [$affected, $id] = $this->connection->insertWithGeneratedKey($query, $autoIncrementKey->columnName);
-            if ($id !== false) {
-                $autoIncrementKey->setValue($entity, $this->coercePrimaryKey($id, $autoIncrementKey->propertyType));
-            }
-        }
-
-        if ($affected > 0 && $entity instanceof Model) {
-            $entity->syncOriginalValues(array_keys($values));
-        }
-        return $affected;
+        return $this->write($entity, $this->metadata($entity::class), updateKey: null);
     }
 
     public function update(object $entity): int
     {
-        $metadata = $this->hydrator->metadataFactory()->for($entity::class);
-        $primaryKey = $metadata->primaryKey() ?? throw new RuntimeException("Entity {$metadata->className} must define a single primary key.");
-        $values = $entity instanceof Model ? $entity->changedValues() : [];
-        $originals = $entity instanceof Model ? $entity->originalValues() : [];
+        $metadata = $this->metadata($entity::class);
+        return $this->write($entity, $metadata, $metadata->requirePrimaryKey());
+    }
 
-        foreach ($metadata->updatableColumns() as $column) {
-            $name = $column->columnName;
-            if ($column->onUpdate !== null) {
-                if ($entity instanceof Model && !$column->select
-                    && !array_key_exists($name, $originals) && !array_key_exists($name, $values)) {
-                    continue;
-                }
-                $values[$name] = $this->toDatabaseValue($entity, $this->provideValue($entity, $column, $column->onUpdate));
-            } elseif (!$entity instanceof Model) {
-                $values[$name] = $this->toDatabaseValue($entity, $column->getValue($entity));
+    public function save(object $entity): int
+    {
+        $metadata = $this->metadata($entity::class);
+        $key = $metadata->requirePrimaryKey();
+        $value = $key->getValueOrNull($entity);
+
+        return $this->write($entity, $metadata, $value === null || $value === "" ? null : $key);
+    }
+
+    private function write(object $entity, EntityMetadata $metadata, ?ColumnMetadata $updateKey): int
+    {
+        if ($updateKey === null) {
+            $values = [];
+            foreach ($metadata->insertableColumns() as $column) {
+                $values[$column->columnName] = $this->writeValue($entity, $column, $column->onInsert);
             }
+            $affected = $this->insertRow($entity, $metadata, $values);
+        } else {
+            $values = $this->updateValues($entity, $metadata);
+            if ($values === []) {
+                return 0;
+            }
+            $affected = $this->execute(
+                Query::update($metadata->tableName)
+                    ->set($values)
+                    ->where($updateKey->columnName, $updateKey->getValue($entity))
+            );
         }
 
-        if ($values === []) {
-            return 0;
-        }
-
-        $affected = $this->execute(
-            Query::update($metadata->tableName)
-                ->set($values)
-                ->where($primaryKey->columnName, $primaryKey->getValue($entity))
-        );
         if ($affected > 0 && $entity instanceof Model) {
             $entity->syncOriginalValues(array_keys($values));
         }
         return $affected;
     }
 
-    public function save(object $entity): int
+    /** @param array<string, mixed> $values */
+    private function insertRow(object $entity, EntityMetadata $metadata, array $values): int
     {
-        $metadata = $this->hydrator->metadataFactory()->for($entity::class);
-        $primaryKey = $metadata->primaryKey() ?? throw new RuntimeException("Entity {$metadata->className} must define a single primary key.");
-        $value = $primaryKey->getValueOrNull($entity);
+        $query = Query::insert($metadata->tableName)->values($values);
+        $key = $metadata->autoIncrementKey();
+        if ($key === null) {
+            return $this->execute($query);
+        }
 
-        return $this->isEmptyPrimaryKey($value) ? $this->insert($entity) : $this->update($entity);
+        if ($values === []) {
+            $query->defaultValues();
+        }
+        [$affected, $id] = $this->connection->insertWithGeneratedKey($query, $key->columnName);
+        if ($id !== false) {
+            $key->setValue($entity, $this->coercePrimaryKey($id, $key->propertyType));
+        }
+        return $affected;
+    }
+
+    /** @return array<string, mixed> */
+    private function updateValues(object $entity, EntityMetadata $metadata): array
+    {
+        $model = $entity instanceof Model;
+        $values = $model ? $entity->changedValues() : [];
+        $originals = $model ? $entity->originalValues() : [];
+
+        foreach ($metadata->updatableColumns() as $column) {
+            $name = $column->columnName;
+            if ($model && $column->onUpdate === null) {
+                continue;
+            }
+            // Never populate a hidden model column that was neither loaded nor edited.
+            if ($model && !$column->select && !array_key_exists($name, $originals) && !array_key_exists($name, $values)) {
+                continue;
+            }
+            $values[$name] = $this->writeValue($entity, $column, $column->onUpdate);
+        }
+        return $values;
     }
 
     public function delete(object $entity): int
     {
-        $metadata = $this->hydrator->metadataFactory()->for($entity::class);
-        $primaryKey = $metadata->primaryKey() ?? throw new RuntimeException("Entity {$metadata->className} must define a single primary key.");
+        $metadata = $this->metadata($entity::class);
+        $primaryKey = $metadata->requirePrimaryKey();
 
         return $this->execute(
             Query::delete($metadata->tableName)
@@ -211,7 +218,7 @@ final readonly class Db
      */
     public function loadMany(array $entities, string ...$relations): array
     {
-        if ($entities !== []) {
+        if ($entities !== [] && $relations !== []) {
             $this->loadRelationPaths($entities[0]::class, $entities, $relations);
         }
         return $entities;
@@ -288,11 +295,6 @@ final readonly class Db
         return array_combine(array_keys($queries), array_map("intval", array_values($row)));
     }
 
-    private function isEmptyPrimaryKey(mixed $value): bool
-    {
-        return $value === null || $value === "";
-    }
-
     private function coercePrimaryKey(string $value, string $type): mixed
     {
         return match ($type) {
@@ -302,11 +304,14 @@ final readonly class Db
         };
     }
 
-    private function valueForInsert(object $entity, ColumnMetadata $column): mixed
+    private function writeValue(object $entity, ColumnMetadata $column, ?string $provider): mixed
     {
-        return $column->onInsert === null
+        $value = $provider === null
             ? $column->getValue($entity)
-            : $this->provideValue($entity, $column, $column->onInsert);
+            : $this->provideValue($entity, $column, $provider);
+        $value = $column->toDatabase($value);
+
+        return $entity instanceof Model ? $entity::toDatabaseValue($value) : Model::toDatabaseValue($value);
     }
 
     /**
@@ -322,10 +327,5 @@ final readonly class Db
         $value = $provider->value($entity, $column);
         $column->setValue($entity, $value);
         return $value;
-    }
-
-    private function toDatabaseValue(object $entity, mixed $value): mixed
-    {
-        return $entity instanceof Model ? $entity::toDatabaseValue($value) : Model::toDatabaseValue($value);
     }
 }

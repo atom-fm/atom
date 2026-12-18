@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Atom\Database\Orm\Attributes;
+namespace Atom\Orm\Attributes;
 
 use Attribute;
 
 #[Attribute(Attribute::TARGET_PROPERTY)]
-final readonly class HasOne
+final readonly class BelongsTo
 {
     /**
      * @param class-string $relatedClass
@@ -15,7 +15,7 @@ final readonly class HasOne
     public function __construct(
         public string $relatedClass,
         public string $foreignKey,
-        public string $localKey = "id"
+        public string $ownerKey = "id"
     ) {
     }
 }

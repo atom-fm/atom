@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace Atom\Tests\Database;
 
-use Atom\Database\Db;
-use Atom\Database\Model;
-use Atom\Database\Orm\Attributes\Column;
-use Atom\Database\Orm\Attributes\PrimaryKey;
-use Atom\Database\Orm\Attributes\Table;
-use Atom\Database\Sql\Query;
+use Atom\Orm\Db;
+use Atom\Orm\Model;
+use Atom\Orm\Attributes\Column;
+use Atom\Orm\Attributes\PrimaryKey;
+use Atom\Orm\Attributes\Table;
+use Atom\Sql\Query;
 
 trait GeneratedKeyMappingAssertions
 {

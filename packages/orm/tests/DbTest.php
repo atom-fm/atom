@@ -4,27 +4,29 @@ declare(strict_types=1);
 
 namespace Atom\Tests\Database;
 
-use Atom\Database\Db;
-use Atom\Database\Exception\UniqueViolationException;
-use Atom\Database\Facades\Db as DbFacade;
-use Atom\Database\Model;
-use Atom\Database\Orm\Attributes\BelongsTo;
-use Atom\Database\Orm\Attributes\Column;
-use Atom\Database\Orm\Attributes\HasMany;
-use Atom\Database\Orm\Attributes\Projection;
-use Atom\Database\Orm\Attributes\HasOne;
-use Atom\Database\Orm\Attributes\PrimaryKey;
-use Atom\Database\Orm\Attributes\Table;
-use Atom\Database\Orm\ColumnMetadata;
-use Atom\Database\Orm\ColumnValueProviderInterface;
-use Atom\Database\Orm\EntityMetadata;
-use Atom\Database\Orm\HydrationAwareInterface;
-use Atom\Database\Orm\PdoConnection;
-use Atom\Database\Orm\Provider\NowProvider;
-use Atom\Database\Sql\Compiler\SqliteCompiler;
-use Atom\Database\Sql\Op;
-use Atom\Database\Sql\Query;
-use Atom\Database\Sql\WhereGroup;
+use Atom\Orm\Db;
+use Atom\Orm\Exception\UniqueViolationException;
+use Atom\Orm\Facades\Db as DbFacade;
+use Atom\Orm\Model;
+use Atom\Orm\Attributes\BelongsTo;
+use Atom\Orm\Attributes\Column;
+use Atom\Orm\Attributes\HasMany;
+use Atom\Orm\Attributes\Projection;
+use Atom\Orm\Attributes\HasOne;
+use Atom\Orm\Attributes\PrimaryKey;
+use Atom\Orm\Attributes\Table;
+use Atom\Orm\ColumnMetadata;
+use Atom\Orm\ColumnValueProviderInterface;
+use Atom\Orm\EntityMetadata;
+use Atom\Orm\EntityMetadataFactory;
+use Atom\Orm\HydrationAwareInterface;
+use Atom\Orm\PdoConnection;
+use Atom\Orm\Provider\NowProvider;
+use Atom\Orm\RowHydrator;
+use Atom\Sql\Compiler\SqliteCompiler;
+use Atom\Sql\Op;
+use Atom\Sql\Query;
+use Atom\Sql\WhereGroup;
 use DateTimeImmutable;
 use PDO;
 use PHPUnit\Framework\TestCase;
@@ -35,7 +37,29 @@ final class DbTest extends TestCase
 {
     use GeneratedKeyMappingAssertions;
 
-    public function testDatabaseConnectionDistinguishesUniqueViolationsFromOtherConstraints(): void
+    public function testQueriesAndHydrationShareMappingsButKeepSeparateModelState(): void
+    {
+        $factory = new EntityMetadataFactory();
+        $db = new Db(self::memory(), new RowHydrator($factory));
+        $db->execute("CREATE TABLE users (id INTEGER PRIMARY KEY, name TEXT)");
+        $db->execute("INSERT INTO users VALUES (1, 'Ada'), (2, 'Grace')");
+
+        $metadata = $db->metadata(MetadataUser::class);
+        self::assertSame($factory->for(MetadataUser::class), $metadata);
+        self::assertSame((new Db(self::memory()))->metadata(MetadataUser::class), $metadata);
+
+        $first = $db->select(MetadataUser::class)->find(1);
+        $second = $db->select(MetadataUser::class)->find(2);
+        self::assertSame($metadata, $first->mapping);
+        self::assertSame($metadata, $second->mapping);
+        self::assertSame(["name" => "Ada"], $first->originalValues());
+        self::assertSame(["name" => "Grace"], $second->originalValues());
+        $metadata->column("name")->setValue($first, "Changed");
+        self::assertSame(["name" => "Changed"], $first->changedValues());
+        self::assertSame([], $second->changedValues());
+    }
+
+    public function testConnectionDistinguishesUniqueViolationsFromOtherConstraints(): void
     {
         $connection = self::memory();
         $connection->execute("CREATE TABLE members (id INTEGER PRIMARY KEY, name TEXT NOT NULL UNIQUE)");
@@ -61,6 +85,26 @@ final class DbTest extends TestCase
             $this->assertNotInstanceOf(UniqueViolationException::class, $exception);
             $this->assertSame(1299, $exception->errorInfo[1]);
         }
+    }
+
+    public function testTransactionPreservesUniqueViolationAfterAutomaticRollback(): void
+    {
+        $connection = self::memory();
+        $connection->execute("CREATE TABLE members (id INTEGER PRIMARY KEY)");
+
+        try {
+            $connection->transaction(static function (PdoConnection $db): void {
+                $db->execute("INSERT INTO members VALUES (1)");
+                $db->execute("INSERT OR ROLLBACK INTO members VALUES (1)");
+            });
+            $this->fail("Expected a primary key violation.");
+        } catch (UniqueViolationException $exception) {
+            $this->assertSame(1555, $exception->errorInfo[1]);
+            $this->assertInstanceOf(\PDOException::class, $exception->getPrevious());
+        }
+
+        $this->assertFalse($connection->pdo()->inTransaction());
+        $this->assertSame(0, (int) $connection->scalar("SELECT COUNT(*) FROM members"));
     }
 
     public function testDbServiceExecutesQueries(): void
@@ -453,6 +497,28 @@ final class DbTest extends TestCase
 
         $this->assertSame(1, $affected);
         $this->assertSame("Atom", $db->select(DbHydratedUser::class)->where("id", 1)->first()->name);
+    }
+
+    public function testExplicitInsertDoesNotRequireASinglePrimaryKey(): void
+    {
+        $db = new Db(self::memory());
+        $db->execute("CREATE TABLE invoice_lines (invoice_ref TEXT, line_amount REAL)");
+        $line = new DbInvoiceLine();
+        $line->invoiceNumber = "A";
+        $line->amount = 12.5;
+
+        self::assertSame(1, $db->insert($line));
+        self::assertSame([], $line->changedValues());
+        self::assertNull($db->metadata(DbInvoiceLine::class)->autoIncrementKey());
+        foreach (["save", "update", "delete"] as $method) {
+            try {
+                $db->$method($line);
+                self::fail("Expected {$method} to reject a missing primary key.");
+            } catch (\RuntimeException $error) {
+                self::assertStringContainsString("must define a single primary key", $error->getMessage());
+            }
+        }
+        self::assertSame(1, $db->select("invoice_lines")->total());
     }
 
     public function testDbCanSaveNewAndExistingEntity(): void
@@ -1051,6 +1117,52 @@ final class DbTest extends TestCase
         $this->assertNull(DbModelUser::query()->where("name", "Missing")->sum("id"));
     }
 
+    public function testAggregatesRespectOrderedSlicesWithoutChangingTheQuery(): void
+    {
+        $db = new Db(self::memory());
+        $db->execute("CREATE TABLE items (id INTEGER PRIMARY KEY, score INTEGER)");
+        $db->execute("INSERT INTO items VALUES (1, 10), (2, NULL), (3, 30), (4, 40)");
+        $query = $db->select("items i")->columns("i.id")->where("i.id", Op::gt(0))
+            ->orderByExp("CASE WHEN i.id = :first THEN 0 ELSE 1 END", ["first" => 4])
+            ->orderBy("i.id")->limit(2)->offset(1);
+
+        self::assertSame(2, $query->total());
+        self::assertSame(1, $query->total("i.score"));
+        self::assertSame(10, $query->sum("i.score"));
+        self::assertSame(2, $query->max("i.id"));
+        self::assertSame([["id" => 1], ["id" => 2]], $query->all());
+        self::assertSame(4, $query->paginate(1, 2)->totalCount());
+
+        $remaining = $db->select("items")->orderByDesc("id")->offset(2);
+        self::assertSame(2, $remaining->total());
+        self::assertSame(3, $remaining->sum("id"));
+        self::assertSame(2, $remaining->max("id"));
+
+        $ranked = $db->select("items")->scalarColumn("id * 10", "aggregate_value")
+            ->orderByDesc("aggregate_value")->limit(2);
+        self::assertSame(7, $ranked->sum("id"));
+        self::assertSame(70, $ranked->sum("aggregate_value"));
+
+        $query->offset(10);
+        self::assertSame(0, $query->total());
+        self::assertNull($query->sum("i.score"));
+        self::assertNull($query->max("i.id"));
+    }
+
+    public function testAggregatesOverGroupedRowsUseTheSelectedAliases(): void
+    {
+        $db = new Db(self::memory());
+        $db->execute("CREATE TABLE items (category TEXT)");
+        $db->execute("INSERT INTO items VALUES ('a'), ('a'), ('b'), ('b'), ('b'), ('c')");
+        $groups = $db->select("items")->columns("category")->count("*", "qty")
+            ->groupBy("category")->having("qty", Op::gte(2))->orderByDesc("qty");
+
+        self::assertSame(2, $groups->total());
+        self::assertSame(5, $groups->sum("qty"));
+        self::assertSame(3, $groups->max("qty"));
+        self::assertSame(3, $groups->limit(1)->sum("qty"));
+    }
+
     public function testNextPositionUsesTheLargestPositionWithinTheQueryScope(): void
     {
         $db = new Db(self::memory());
@@ -1258,6 +1370,20 @@ final class DbTest extends TestCase
         $this->assertSame([1], $query->exceptId(0)->pluck("id"));
     }
 
+    public function testExceptIdExcludesMatchesFromEveryExistingAlternative(): void
+    {
+        $db = new Db(self::memory());
+        $db->execute("CREATE TABLE users (id INTEGER PRIMARY KEY, name TEXT)");
+        $db->execute("INSERT INTO users VALUES (0, 'Ada'), (1, 'Grace'), (2, 'Ada'), (3, 'Other')");
+
+        $query = $db->select(DbModelUser::class, "u")
+            ->where("u.name", "Ada")->orWhere("u.name", "Grace")
+            ->exceptId(0)->orderBy("u.id");
+
+        self::assertSame([1, 2], $query->pluck("u.id"));
+        self::assertNull($query->find(0));
+    }
+
     public function testExceptIdUsesTheMappedSourceKeyOnAnAliasedJoin(): void
     {
         $db = new Db(self::memory());
@@ -1345,6 +1471,49 @@ final class DbTest extends TestCase
         $this->assertCount(2, $articles);
         $this->assertSame("Tech", $articles[0]->category->name);
         $this->assertSame("Sports", $articles[1]->category->name);
+    }
+
+    public function testBelongsToSharesMatchesAndSkipsQueriesForOnlyNullKeys(): void
+    {
+        $db = new Db(self::memory());
+        $empty = new DbInvoiceLine();
+        $empty->invoiceNumber = null;
+        $empty->invoice = new DbInvoice();
+        // There is no invoices table yet. A null key must not trigger a query.
+        $db->load($empty, "invoice");
+        self::assertNull($empty->invoice);
+
+        $db->execute("CREATE TABLE invoices (invoice_no TEXT PRIMARY KEY)");
+        $db->execute("INSERT INTO invoices VALUES ('0')");
+        $first = new DbInvoiceLine();
+        $first->invoiceNumber = "0";
+        $second = clone $first;
+        $missing = new DbInvoiceLine();
+        $missing->invoiceNumber = "missing";
+
+        $db->loadMany([$first, $empty, $second, $missing], "invoice");
+        self::assertSame("0", $first->invoice?->number);
+        self::assertSame($first->invoice, $second->invoice);
+        self::assertNull($empty->invoice);
+        self::assertNull($missing->invoice);
+    }
+
+    public function testUnmatchedHasOneAndHasManyClearPreviouslyLoadedValues(): void
+    {
+        $db = new Db(self::memory());
+        $db->execute("CREATE TABLE profiles (id INTEGER PRIMARY KEY, user_id INTEGER, bio TEXT)");
+        $db->execute("CREATE TABLE comments (id INTEGER PRIMARY KEY, article_id INTEGER, body TEXT)");
+        $user = new DbUserWithProfile();
+        $user->id = 0;
+        $user->profile = new DbProfile();
+        $article = new DbArticleWithComments();
+        $article->id = 0;
+        $article->comments = [new DbComment()];
+
+        $db->load($user, "profile");
+        $db->load($article, "comments");
+        self::assertNull($user->profile);
+        self::assertSame([], $article->comments);
     }
 
     public function testDbSelectCanLoadHasOneRelation(): void
@@ -1695,6 +1864,28 @@ final class DbTest extends TestCase
         $pdo->exec("PRAGMA foreign_keys = ON");
 
         return new PdoConnection($pdo, new SqliteCompiler());
+    }
+}
+
+#[Table("users")]
+final class MetadataUser extends Model implements HydrationAwareInterface
+{
+    #[PrimaryKey]
+    private int $id;
+
+    #[Column]
+    private string $name;
+
+    public EntityMetadata $mapping;
+
+    public function __construct()
+    {
+        throw new \LogicException("Hydration must bypass the constructor.");
+    }
+
+    public function afterHydration(EntityMetadata $metadata): void
+    {
+        $this->mapping = $metadata;
     }
 }
 

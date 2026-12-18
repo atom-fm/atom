@@ -2,11 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Atom\Database\Orm;
+namespace Atom\Orm;
 
-use Atom\Database\Model;
 use DateTimeImmutable;
-use ReflectionClass;
 
 final readonly class RowHydrator
 {
@@ -29,7 +27,7 @@ final readonly class RowHydrator
             return (object) $row;
         }
         $metadata = $this->metadataFactory->for($className);
-        $entity = (new ReflectionClass($className))->newInstanceWithoutConstructor();
+        $entity = $metadata->newInstance();
 
         foreach ($metadata->columns as $column) {
             if (!array_key_exists($column->columnName, $row)) {
@@ -51,6 +49,7 @@ final readonly class RowHydrator
 
     private function coerce(mixed $value, ColumnMetadata $column): mixed
     {
+        if ($column->converter !== null) return $column->fromDatabase($value);
         if ($value === null || ($value === "" && $column->allowsNull)) {
             return null;
         }

@@ -2,16 +2,32 @@
 
 Atom ORM provides attribute-based entity mapping, models, relations, and PDO persistence. It uses `atom-fm/sql` for query building and compilation.
 
-Install with `composer require atom-fm/orm`. Supply a PDO connection in exception mode and the compiler for its dialect. This example uses SQLite with an in-memory database.
+## Installation
+
+```sh
+composer require "atom-fm/orm:^2.0"
+```
+
+Use PHP 8.4 with the PDO driver for your database. Composer installs Atom SQL automatically. Atom Database can manage schema and migrations for the same connection.
+
+## Save and query a model
+
+Save this example as `articles.php` beside your Composer `vendor` directory and run `php articles.php`. It uses an in-memory SQLite database. For MySQL or PostgreSQL, use the corresponding PDO driver and SQL compiler.
+
+The model's table and column attributes map PHP properties to database fields. A new model starts with a null primary key. After the insert, ORM assigns the generated key.
 
 ```php
-use Atom\Database\Db;
-use Atom\Database\Model;
-use Atom\Database\Orm\Attributes\Column;
-use Atom\Database\Orm\Attributes\PrimaryKey;
-use Atom\Database\Orm\Attributes\Table;
-use Atom\Database\Orm\PdoConnection;
-use Atom\Database\Sql\Compiler\SqliteCompiler;
+<?php
+
+require __DIR__ . "/vendor/autoload.php";
+
+use Atom\Orm\Db;
+use Atom\Orm\Model;
+use Atom\Orm\Attributes\Column;
+use Atom\Orm\Attributes\PrimaryKey;
+use Atom\Orm\Attributes\Table;
+use Atom\Orm\PdoConnection;
+use Atom\Sql\Compiler\SqliteCompiler;
 
 #[Table("articles")]
 final class Article extends Model
@@ -41,6 +57,83 @@ foreach ($page as $article) {
 
 Use `$db->select(Article::class)` and `$db->save($article)` to choose the database explicitly. Use `Model::useDb()` when calling the model's convenience methods through a shared default database.
 
+## Inspect a mapping
+
+Use `$db->metadata(Article::class)` to inspect the table, columns, keys, and relationships without running a query. For example, `$db->metadata(Article::class)->primaryKey()?->columnName` returns the mapped name of a single primary key.
+
+The ORM shares each class mapping across connections in the same PHP process. Column converters must be stateless. Hydrated objects keep their own original values and changes.
+
+## Choose the result shape
+
+Use the model class when you want hydrated entities and the table name when
+you want associative arrays. These examples reuse the connection and model
+from the quick start.
+
+```php
+$article = $db->select(Article::class)->where("id", 1)->first();
+$titles = $db->select("articles")->orderBy("id")->pluck("title");
+$rows = $db->select("articles")->columns("id", "title")->orderBy("id")->all();
+$page = $db->select(Article::class)->orderBy("id")->paginate(1, 10);
+```
+
+`first()` returns `null` when no row matches. `all()` returns an empty array
+when there are no matches. Use `asArrays()` to return arrays from a model
+query or `asProjection(ArticleSummary::class)` to hydrate selected columns
+into a dedicated read class. Match selected column names or aliases to the
+projection's properties.
+
+## Load and filter relationships
+
+For an article with comments, add this property to the `Article` model and
+import `Atom\Orm\Attributes\HasMany`. Map the related `Comment`
+model to the comments table, with `article_id` pointing to the article's ID.
+
+```php
+#[HasMany(Comment::class, foreignKey: "article_id", localKey: "id")]
+public array $comments = [];
+```
+
+Call `with()` to populate the relation as the articles are loaded. Use
+`whereHas()` to select only articles with related rows, and `withCount()`
+when you need a count alongside each article. Select the derived count into
+an array result or a projection with a matching property.
+
+```php
+$articles = $db->select(Article::class)
+    ->whereHas("comments")
+    ->with("comments")
+    ->orderBy("id")
+    ->all();
+
+$articleCounts = $db->select(Article::class)
+    ->withCount("comments", "comment_count")
+    ->asArrays()
+    ->orderBy("id")
+    ->all();
+```
+
+Use `BelongsTo` for the reverse relation, with `foreignKey` on the current
+model and `ownerKey` on the related model. To load a relation after querying,
+use `$db->load($article, "comments")` or `$db->loadMany($articles, "comments")`.
+
+## Write within a transaction
+
+Use the `Db` instance supplied to the callback so every write uses the
+connection that opened the transaction:
+
+```php
+$db->transaction(function (Db $db): void {
+    foreach (["Draft one", "Draft two"] as $title) {
+        $draft = new Article();
+        $draft->title = $title;
+        $db->save($draft);
+    }
+});
+```
+
+For an existing model, change its properties and call `save()` to write the
+changes. Use `$db->delete($article)` to remove it by primary key.
+
 ## Model connection routing
 
 Set `Model::useDb($mainDb)` for the shared default. To route a family of models, register a connection on their common base class. Individual subclasses can override it.
@@ -65,7 +158,9 @@ On PostgreSQL, entity inserts read generated primary keys directly from the inse
 
 When an entity has a generated primary key and no insertable columns, `save()` lets the database supply the defaults and assigns the generated key to the entity.
 
-`paginate()` returns a `PageResult` with the page items, page number, page size, and totals. It supports iteration and JSON serialization. For SQLite, enable `PDO::SQLITE_ATTR_EXTENDED_RESULT_CODES` on your connection to distinguish unique violations from other constraint errors.
+`total()`, `sum("price")`, and `max("price")` operate on the selected rows, including any limit and offset. For grouped results, `total()` counts groups and you can sum or find the maximum of a selected aggregate alias. `total("price")` counts non-null values. Empty results return zero for counts and null for sums and maxima. These methods leave the original query unchanged.
+
+`paginate()` returns a `PageResult` with the page items, page number, page size, and totals. Its total covers all matching rows before paging. It supports iteration and JSON serialization. For SQLite, enable `PDO::SQLITE_ATTR_EXTENDED_RESULT_CODES` on your connection to distinguish unique violations from other constraint errors.
 
 ## Supported API
 
@@ -80,9 +175,22 @@ ORM is in maintenance mode. Routine changes focus on fixes, compatibility, and d
 
 ## Framework integration
 
-- Framework's `DatabaseConnection` extends `PdoConnection` and passes in a lazy PDO factory and a dialect compiler. Migrations and database queues use this connection contract.
+- Framework's `Connection` extends `PdoConnection` and passes in a lazy PDO factory and a dialect compiler. Migrations and database queues use this connection contract.
 - Framework registers `Db`, `EntityMetadataFactory`, and `RowHydrator` as services. Startup calls `Model::useDb()` to configure the default database for models and the database facade.
 - The API model builder recognizes `PageResult` when generating response schemas. Framework owns database configuration, schema changes, and migration orchestration.
+
+## Column converters
+
+Map a PHP array to JSON with the column converter option:
+
+```php
+#[Column("preferences", converter: \Atom\Orm\Converter\JsonArrayConverter::class)]
+public ?array $preferences = null;
+```
+
+SQL `NULL` stays `null`, and JSON `[]` stays an empty list. Malformed or non-array JSON is rejected. Nested JSON objects remain objects to preserve their shape. Saving and dirty checking use the converted storage value; projections apply converters only when declared on their own properties. Raw rows and bulk/storage APIs remain unconverted.
+
+Custom stateless converters implement `Atom\Orm\ColumnConverterInterface` (`fromDatabase()` and `toDatabase()`) and have a parameterless constructor. Values pass through the column converter before the model's general toDatabaseValue conversion.
 
 ## MySQL and PostgreSQL integration tests
 

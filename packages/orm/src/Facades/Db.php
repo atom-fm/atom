@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Atom\Database\Facades;
+namespace Atom\Orm\Facades;
 
-use Atom\Database\Db as Database;
-use Atom\Database\DbSelect;
-use Atom\Database\DefaultDatabase;
+use Atom\Orm\Db as Database;
+use Atom\Orm\DbSelect;
+use Atom\Orm\DefaultDatabase;
 
 final class Db
 {

@@ -2,17 +2,15 @@
 
 declare(strict_types=1);
 
-namespace Atom\Database\Orm;
+namespace Atom\Orm;
 
-use Atom\Database\Db;
-use Atom\Database\Model;
-use Atom\Database\Orm\Attributes\BelongsTo;
-use Atom\Database\Orm\Attributes\HasMany;
-use Atom\Database\Orm\Attributes\HasOne;
-use Atom\Database\Orm\Relation\BelongsToRelation;
-use Atom\Database\Orm\Relation\HasManyRelation;
-use Atom\Database\Orm\Relation\HasOneRelation;
-use Atom\Database\Orm\Relation\Relation;
+use Atom\Orm\Attributes\BelongsTo;
+use Atom\Orm\Attributes\HasMany;
+use Atom\Orm\Attributes\HasOne;
+use Atom\Orm\Relation\BelongsToRelation;
+use Atom\Orm\Relation\HasManyRelation;
+use Atom\Orm\Relation\HasOneRelation;
+use Atom\Orm\Relation\Relation;
 use LogicException;
 use ReflectionProperty;
 use RuntimeException;
