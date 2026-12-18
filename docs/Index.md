@@ -1,6 +1,8 @@
 # Atom Framework Documentation
 
-Atom is currently organized as one framework package plus a sample app.
+For a new application, start with [Atom Starter](../readme.md#start-a-new-atom-application) and build your first screen with [Atom Pages](PagesAndViews.md).
+
+For an existing application, follow the [Slim migration example](../apps/slim-client/README.md) or [Laravel migration example](../apps/laravel-client/README.md) to adopt Atom one form at a time. Compare them with [Field notes after migration to Atom Pages](../apps/field-notes/README.md).
 
 The main concepts are:
 
@@ -8,6 +10,7 @@ The main concepts are:
 - [Application and Service Providers](ServiceProviders.md)
 - [Request lifecycle](ServiceProviders.md#request-lifecycle)
 - [Pages and View Engine](PagesAndViews.md)
+- [Standalone Atom client](StandaloneClient.md)
 - [Page actions](PageActions.md)
 - [Components](Components.md)
 - [Router](Router.md)

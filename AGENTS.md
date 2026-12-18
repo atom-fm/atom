@@ -15,8 +15,14 @@ Keep these principles intact:
 - Optimize only when a measured problem exists. Do not introduce speculative template or application caching.
 - Add framework primitives only when they solve recurring application needs.
 - Treat modules as cohesive features such as Accounts, API Explorer, Error Pages, or development tooling.
-- Keep browser runtime support in `Modules/Client` and reusable UI primitives in `packages/components`.
+- Keep the browser runtime in `packages/client`, its Atom integration in `Modules/Client` and reusable UI primitives in `packages/components`.
 - Current work should favor component polish, coherent examples, CSS consistency, tests, and documentation over large new subsystems.
+
+### Package development focus
+
+- Focus active feature development on Framework (`packages/framework`), Client (`packages/client`), and Components (`packages/components`).
+- Keep Client on the `0.1.x` release line while its browser behavior and public API continue to evolve.
+- Treat all other packages as being in maintenance mode. Focus changes on bug fixes, security, compatibility, tests, and documentation while preserving their supported public APIs.
 
 ## Repository Layout
 
@@ -38,7 +44,7 @@ docs/                Repository-wide framework documentation
 Important module locations:
 
 ```text
-packages/framework/src/Modules/Client/       Atom browser runtime and MorphDOM adapter
+packages/framework/src/Modules/Client/       Framework resource routes and script component
 packages/components/src/                   UI components and their CSS and JavaScript
 packages/view/src/Icons/                    Shared icon resolution contracts
 packages/lucide/                             Optional Lucide icon package and SVG catalogue
@@ -144,7 +150,7 @@ Useful targeted checks:
 ```powershell
 php packages/framework/vendor/bin/phpunit --configuration packages/framework/phpunit.xml --filter TestName
 php -l path\to\File.php
-node --check packages\framework\src\Modules\Client\Resources\atom-morphdom.js
+node --check packages\client\resources\atom-morphdom.js
 git diff --check
 ```
 

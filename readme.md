@@ -13,15 +13,9 @@ The current direction is:
 - a lightweight database/query/ORM layer with migrations and model base classes
 - console command discovery
 
-## Install Atom
+## Start a new Atom application
 
-Add the stable framework to an existing PHP project.
-
-```bash
-composer require atom-fm/framework
-```
-
-Create a new application with Atom Starter.
+Use Atom Starter and build browser screens with [Atom Pages](docs/PagesAndViews.md). A Page class handles requests and actions, and its adjacent `.atom.html` template renders the screen with reusable components.
 
 ```bash
 composer create-project atom-fm/starter my-app
@@ -29,6 +23,10 @@ cd my-app
 ```
 
 Follow the [Getting started guide](https://atom-framework.dev/docs/getting-started) to configure and run your app.
+
+## Adopt Atom in an existing application
+
+To add the framework to an existing PHP project, run `composer require atom-fm/framework`. To migrate one form at a time, the [Slim migration example](apps/slim-client/README.md) embeds Atom components in a PHP view and the [Laravel migration example](apps/laravel-client/README.md) embeds them in Blade. Each host continues to handle routing, validation, CSRF, and sessions. See [Field notes with Atom Pages](apps/field-notes/README.md) for the completed migration.
 
 ## Repository layout
 
@@ -175,10 +173,10 @@ Adjacent template:
 ```php
 namespace App\Models;
 
-use Atom\Database\Model;
-use Atom\Database\Orm\Attributes\Column;
-use Atom\Database\Orm\Attributes\PrimaryKey;
-use Atom\Database\Orm\Attributes\Table;
+use Atom\Orm\Model;
+use Atom\Orm\Attributes\Column;
+use Atom\Orm\Attributes\PrimaryKey;
+use Atom\Orm\Attributes\Table;
 
 #[Table("users")]
 final class User extends Model
