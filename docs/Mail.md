@@ -17,6 +17,7 @@ namespace App\Mail;
 
 use Atom\Mail\Mailable;
 use Atom\Mail\MailMessage;
+use Atom\View\Render\ViewRenderer;
 
 final class WelcomeMail extends Mailable
 {
@@ -28,24 +29,30 @@ final class WelcomeMail extends Mailable
 
     public function build(): MailMessage
     {
+        $html = (new ViewRenderer())->renderFile(__DIR__ . "/welcome.atom.html", [
+            "name" => $this->name,
+        ]);
+
         return MailMessage::create()
             ->to($this->email, $this->name)
             ->subject("Welcome to the book club")
             ->text("Hello {$this->name}, your membership is ready.")
-            ->htmlTemplate(__DIR__ . "/welcome.php", ["name" => $this->name]);
+            ->html($html);
     }
 }
 ```
 
-Save the HTML body in `app/Mail/welcome.php`. The key passed to `htmlTemplate()` becomes the variable `$name` in this PHP template. Escape the display name where it enters the markup.
+Save the HTML body in `app/Mail/welcome.atom.html`. The mailable renders
+the template and passes the resulting string to `html()`. Atom View escapes
+the display name when interpolating it into the markup.
 
-```php
-<p>Hello <strong><?= htmlspecialchars($name, ENT_QUOTES | ENT_SUBSTITUTE, "UTF-8") ?></strong>, your membership is ready.</p>
+```html
+<p>Hello <strong>{{ $name }}</strong>, your membership is ready.</p>
 ```
 
 ## Preview the welcome email
 
-Create `preview-welcome.php` in the project root. `ArrayMailer` builds the message and keeps it in memory. Use `MailTemplateRenderer` to inspect the HTML that the configured mailer would generate.
+Create `preview-welcome.php` in the project root. `ArrayMailer` builds the message and keeps it in memory. Read the rendered HTML with `htmlContent()`.
 
 ```php
 <?php
@@ -54,7 +61,6 @@ declare(strict_types=1);
 
 use App\Mail\WelcomeMail;
 use Atom\Mail\ArrayMailer;
-use Atom\Mail\MailTemplateRenderer;
 
 require __DIR__ . "/vendor/autoload.php";
 
@@ -65,7 +71,7 @@ $message = $mailer->messages()[0];
 echo $message->recipients()[0]->address, PHP_EOL;
 echo $message->subjectLine(), PHP_EOL;
 echo $message->textContent(), PHP_EOL;
-echo (new MailTemplateRenderer())->render($message->htmlView());
+echo $message->htmlContent();
 ```
 
 Run `php preview-welcome.php` from the project root. The ampersand in the name stays literal in plain text and appears as `&amp;` in the HTML source.

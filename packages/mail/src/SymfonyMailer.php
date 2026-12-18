@@ -13,7 +13,6 @@ final readonly class SymfonyMailer implements MailerInterface
 {
     public function __construct(
         private SymfonyMailerInterface $mailer,
-        private MailTemplateRenderer $templates,
         private ?MailAddress $defaultFrom = null
     ) {
     }
@@ -42,17 +41,11 @@ final readonly class SymfonyMailer implements MailerInterface
         $email->bcc(...$this->addresses($message->blindCarbonCopies()));
         $email->replyTo(...$this->addresses($message->replyToAddresses()));
 
-        $text = $message->textView();
-        if ($text !== null) {
-            $email->text($this->templates->render($text));
-        } elseif ($message->textContent() !== null) {
+        if ($message->textContent() !== null) {
             $email->text($message->textContent());
         }
 
-        $html = $message->htmlView();
-        if ($html !== null) {
-            $email->html($this->templates->render($html));
-        } elseif ($message->htmlContent() !== null) {
+        if ($message->htmlContent() !== null) {
             $email->html($message->htmlContent());
         }
 
