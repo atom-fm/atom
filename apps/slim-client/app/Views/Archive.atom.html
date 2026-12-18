@@ -1,0 +1,14 @@
+<NotesLayout title="Archive">
+    @if($noticeId !== '')
+        <Alert :id="$noticeId" variant="success" class="save-notice" atom:transition atom:remove-after="5000" atom:click-outside="remove">
+            <span>Note saved.</span>
+        </Alert>
+    @endif
+    @if($notes === [])
+        <p>No saved notes yet.</p>
+    @else
+        <List :items="$notes" as="note" divided="true">
+            <ListItem>{{ $note }}</ListItem>
+        </List>
+    @endif
+</NotesLayout>

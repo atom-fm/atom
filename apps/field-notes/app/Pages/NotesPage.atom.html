@@ -1,0 +1,14 @@
+<Form submit="save" csrf class="card">
+    <div class="card-body">
+        <button type="button" class="btn btn-link px-0" atom:show
+                aria-controls="note-help" aria-expanded="false">Writing tips</button>
+        <div id="note-help" class="mb-2" hidden atom:click-outside="hide">
+            <small>Include the location and what you observed.</small>
+        </div>
+        <TextAreaField name="note" label="Note" aria-label="Note" rows="3" required
+                       errorRole="alert" />
+    </div>
+    <div class="card-footer">
+        <Button type="submit" variant="primary">Save note</Button>
+    </div>
+</Form>

@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ $this->page->title }}</title>
+    <link rel="stylesheet" href="https://unpkg.com/@tabler/core@1.4.0/dist/css/tabler.min.css">
+    <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+    <div class="page" atom:update-root>
+        <nav class="navbar navbar-light" aria-label="Pages">
+            <div class="container-xl">
+                <div class="nav nav-pills">
+                    @foreach(["/" => "Field notes", "/archive" => "Archive"] as $href => $label)
+                        <a :class="$this->page->title === $label ? 'nav-link active' : 'nav-link'"
+                           :href="$href" :aria-current="$this->page->title === $label ? 'page' : null" atom:navigate>
+                            {{ $label }}
+                        </a>
+                    @endforeach
+                </div>
+                <div class="dropdown">
+                    <button type="button" class="btn dropdown-toggle" atom:toggle
+                            aria-controls="note-actions" aria-expanded="false">Note actions</button>
+                    <div id="note-actions" class="dropdown-menu dropdown-menu-end end-0 top-100"
+                         hidden atom:click-outside="hide">
+                        <a class="dropdown-item" href="/" atom:navigate>Write a note</a>
+                        <a class="dropdown-item" href="/archive" atom:navigate>View saved notes</a>
+                    </div>
+                </div>
+            </div>
+        </nav>
+        <main class="page-wrapper">
+            <div class="page-header">
+                <div class="container-xl">
+                    <h1 class="page-title">{{ $this->page->title }}</h1>
+                </div>
+            </div>
+            <div class="page-body">
+                <div class="container-xl">
+                    {{ $context->fragmentHtml($this->content) }}
+                </div>
+            </div>
+        </main>
+    </div>
+    <ClientScripts />
+</body>
+</html>

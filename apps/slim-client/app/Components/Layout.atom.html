@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ $this->title }}</title>
+    <link rel="stylesheet" href="https://unpkg.com/@tabler/core@1.4.0/dist/css/tabler.min.css">
+    <style>
+        #note-actions:not([hidden]) {
+            display: block;
+        }
+        @media (prefers-reduced-motion: no-preference) {
+            .save-notice {
+                transition: opacity 160ms ease;
+            }
+            .save-notice[data-atom-leaving] {
+                opacity: 0;
+            }
+            #note-help {
+                transition: opacity 160ms ease, display 160ms allow-discrete;
+            }
+            #note-help[hidden] {
+                opacity: 0;
+            }
+            @starting-style {
+                #note-help:not([hidden]) { opacity: 0; }
+            }
+        }
+    </style>
+    <script defer src="/assets/atom.js"></script>
+</head>
+<body>
+    <div class="page" atom:update-root>
+        <Navbar label="Pages" class="container-xl">
+            <div class="nav nav-pills">
+                <a :class="$this->title === 'Field notes' ? 'nav-link active' : 'nav-link'" href="/" atom:navigate :aria-current="$this->title === 'Field notes' ? 'page' : null">Field notes</a>
+                <a :class="$this->title === 'Archive' ? 'nav-link active' : 'nav-link'" href="/archive" atom:navigate :aria-current="$this->title === 'Archive' ? 'page' : null">Archive</a>
+            </div>
+            <Navbar.Actions>
+                <div class="dropdown">
+                    <Button class="dropdown-toggle" atom:toggle aria-controls="note-actions" aria-expanded="false">Note actions</Button>
+                    <div id="note-actions" class="dropdown-menu dropdown-menu-end end-0 top-100"
+                         hidden atom:click-outside="hide">
+                        <a class="dropdown-item" href="/" atom:navigate>Write a note</a>
+                        <a class="dropdown-item" href="/archive" atom:navigate>View saved notes</a>
+                    </div>
+                </div>
+            </Navbar.Actions>
+        </Navbar>
+        <main class="page-wrapper">
+            <div class="page-header">
+                <div class="container-xl">
+                    <h1 class="page-title">{{ $this->title }}</h1>
+                </div>
+            </div>
+            <div class="page-body">
+                <div class="container-xl">
+                    {{ $context->fragmentHtml($this->content) }}
+                </div>
+            </div>
+        </main>
+    </div>
+</body>
+</html>

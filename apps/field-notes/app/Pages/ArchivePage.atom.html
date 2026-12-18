@@ -1,0 +1,13 @@
+@if($this->hasFlash())
+    <div id="saved-note-{{ count($this->notes) }}" class="alert alert-success save-notice" role="status"
+         atom:transition atom:remove-after="5000" atom:click-outside="remove"><span>{{ $this->flashMessage() }}</span></div>
+@endif
+@if($this->notes === [])
+    <p>No saved notes yet.</p>
+@else
+    <ul class="list-group">
+        @foreach($this->notes as $note)
+            <li class="list-group-item">{{ $note }}</li>
+        @endforeach
+    </ul>
+@endif

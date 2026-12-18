@@ -1,0 +1,20 @@
+#note-actions:not([hidden]) {
+    display: block;
+}
+@media (prefers-reduced-motion: no-preference) {
+    .save-notice {
+        transition: opacity 160ms ease;
+    }
+    .save-notice[data-atom-leaving] {
+        opacity: 0;
+    }
+    #note-help {
+        transition: opacity 160ms ease, display 160ms allow-discrete;
+    }
+    #note-help[hidden] {
+        opacity: 0;
+    }
+    @starting-style {
+        #note-help:not([hidden]) { opacity: 0; }
+    }
+}

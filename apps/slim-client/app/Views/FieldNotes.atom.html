@@ -1,0 +1,17 @@
+<NotesLayout title="Field notes">
+    <Form method="post" action="/" submit="save" class="card">
+        <input type="hidden" name="_csrf" :value="$csrfToken" />
+        <div class="card-body">
+            <Button variant="link" class="px-0" atom:show
+                    aria-controls="note-help" aria-expanded="false">Writing tips</Button>
+            <div id="note-help" class="mb-2" hidden atom:click-outside="hide">
+                <small>Include the location and what you observed.</small>
+            </div>
+            <TextAreaField name="note" label="Note" aria-label="Note" rows="3" required
+                           :value="$note ?? ''" :errorMessage="$error" errorRole="alert" />
+        </div>
+        <div class="card-footer">
+            <Button type="submit" variant="primary">Save note</Button>
+        </div>
+    </Form>
+</NotesLayout>
