@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Atom\Queue;
 
-use Atom\Database\DatabaseConnection;
+use Atom\Database\Connection;
 use JsonException;
 use Throwable;
 
@@ -14,7 +14,7 @@ final readonly class DatabaseQueue implements DeferrableQueueInterface
     private const string METADATA_PREFIX = "atom-overlap:";
 
     public function __construct(
-        private DatabaseConnection $connection,
+        private Connection $connection,
         private string $table = "atom_jobs",
         private string $failedTable = "atom_failed_jobs"
     ) {

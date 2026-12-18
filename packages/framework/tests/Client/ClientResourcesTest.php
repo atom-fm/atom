@@ -28,7 +28,7 @@ final class ClientResourcesTest extends TestCase
         $this->assertStringContainsString('"X-Atom-Event": eventName', $script);
         $this->assertStringContainsString('"X-Atom-Field": name', $script);
         $this->assertStringContainsString('meta[name="csrf-token"]', $script);
-        $this->assertStringContainsString('input[name="_token"]', $script);
+        $this->assertStringContainsString('input[name="_csrf"]', $script);
         $this->assertStringContainsString('headers["X-CSRF-Token"] = token;', $script);
         $this->assertStringContainsString('document.addEventListener("change"', $script);
     }

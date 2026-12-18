@@ -16,8 +16,8 @@ use Atom\Queue\JobRegistry;
 use Atom\Queue\QueueServices;
 use Atom\Scheduler\Schedule;
 use Atom\Scheduler\ScheduleServices;
-use Atom\Support\ClockInterface;
 use Atom\Support\Paths;
+use Psr\Clock\ClockInterface;
 
 require dirname(__DIR__, 3) . "/vendor/autoload.php";
 

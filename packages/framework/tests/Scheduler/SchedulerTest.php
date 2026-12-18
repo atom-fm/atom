@@ -15,16 +15,17 @@ use Atom\Queue\JobDispatcherInterface;
 use Atom\Queue\JobInterface;
 use Atom\Queue\JobRegistry;
 use Atom\Queue\OverlapAwareJobDispatcherInterface;
+use Atom\Queue\QueueServices;
 use Atom\Scheduler\Commands\ScheduleCommands;
 use Atom\Scheduler\Schedule;
 use Atom\Scheduler\ScheduleRunner;
 use Atom\Scheduler\ScheduleServices;
-use Atom\Support\ClockInterface;
 use Atom\Support\SystemClock;
 use DateTimeImmutable;
 use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
+use Psr\Clock\ClockInterface;
 
 final class SchedulerTest extends TestCase
 {
@@ -125,7 +126,7 @@ final class SchedulerTest extends TestCase
         $this->assertSame(0, $result->failed());
     }
 
-    public function testScheduleCommandsRenderRunAndListDiagnostics(): void
+    public function testScheduleRunShowsCompletedTask(): void
     {
         $schedule = new Schedule();
         $schedule->command("test:record")->daily()->at("08:00")->name("Daily record");
@@ -133,11 +134,6 @@ final class SchedulerTest extends TestCase
         $console = (new ConsoleApplication())
             ->command("test:record", new RecordingCommand());
         $runner = new ScheduleRunner($schedule, $clock, $console, new RecordingJobDispatcher());
-
-        $listOutput = new BufferedConsoleOutput();
-        $this->assertSame(0, (new ScheduleCommands($schedule, $runner, $clock, $listOutput))->list());
-        $this->assertStringContainsString("0 8 * * *  UTC  Daily record", $listOutput->output());
-        $this->assertStringContainsString("next:", $listOutput->output());
 
         $runOutput = new BufferedConsoleOutput();
         $this->assertSame(0, (new ScheduleCommands($schedule, $runner, $clock, $runOutput))->run());
@@ -243,6 +239,27 @@ final class SchedulerTest extends TestCase
         return $child;
     }
 
+    public function testListShowsNextRunForEachTask(): void
+    {
+        $schedule = new Schedule();
+        $clock = new FrozenClock(new DateTimeImmutable("2026-07-20 06:00:00 UTC"));
+        $runner = new ScheduleRunner($schedule, $clock, new ConsoleApplication(), new RecordingJobDispatcher());
+        $empty = new BufferedConsoleOutput();
+        self::assertSame(0, (new ScheduleCommands($schedule, $runner, $clock, $empty))->list());
+        self::assertSame("No scheduled tasks configured." . PHP_EOL, $empty->output());
+
+        $schedule->command("report")->hourly();
+        $schedule->command("cleanup")->everyFiveMinutes()->timezone("Europe/Sarajevo");
+        $output = new BufferedConsoleOutput();
+        self::assertSame(0, (new ScheduleCommands($schedule, $runner, $clock, $output))->list());
+        self::assertSame(implode(PHP_EOL, [
+            "EXPRESSION   TIMEZONE         TASK     NEXT RUN",
+            "0 * * * *    UTC              report   2026-07-20 07:00:00 UTC",
+            "*/5 * * * *  Europe/Sarajevo  cleanup  2026-07-20 08:05:00 CEST",
+            "",
+        ]), $output->output());
+    }
+
     public function testApplicationHookRegistersScheduleAndConsoleCommands(): void
     {
         ScheduledFixtureJob::$handled = false;
@@ -327,6 +344,13 @@ final class ScheduledFixtureJob implements JobInterface
 
 final class SchedulerApplication extends Application
 {
+    protected function services(ServiceProviderRegistry $providers): void
+    {
+        $providers
+            ->add(QueueServices::class)
+            ->add(ScheduleServices::class);
+    }
+
     protected function jobs(JobRegistry $jobs): void
     {
         $jobs->register(ScheduledFixtureJob::class);

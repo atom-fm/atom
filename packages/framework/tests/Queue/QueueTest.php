@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Atom\Tests\Queue;
 
-use Atom\Database\DatabaseConnection;
+use Atom\Database\Connection;
 use Atom\Database\Driver\SqliteDriver;
 use Atom\Database\Driver\MySqlDriver;
 use Atom\Database\Driver\PostgresDriver;
@@ -37,7 +37,6 @@ use Atom\Queue\WorkerResult;
 use Atom\Scheduler\Schedule;
 use Atom\Scheduler\ScheduleMinuteClaims;
 use Atom\Scheduler\ScheduleRunner;
-use Atom\Support\ClockInterface;
 use Atom\Support\FileOverlapLocks;
 use DateTimeImmutable;
 use Fiber;
@@ -45,6 +44,7 @@ use PDO;
 use PDOStatement;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
+use Psr\Clock\ClockInterface;
 use RuntimeException;
 use Atom\Support\Paths;
 
@@ -185,7 +185,7 @@ final class QueueTest extends TestCase
 
     public function testDatabaseQueueClaimsCompletesAndFailsJobs(): void
     {
-        $connection = new DatabaseConnection(SqliteDriver::memory());
+        $connection = new Connection(SqliteDriver::memory());
         $this->migrateQueue($connection);
         $first = new DatabaseQueue($connection);
         $second = new DatabaseQueue($connection);
@@ -216,8 +216,8 @@ final class QueueTest extends TestCase
     public function testDatabaseQueueRechecksReleasedJobBeforeClaim(bool $alreadyReserved, int $delay): void
     {
         $path = "file:queue_" . bin2hex(random_bytes(8)) . "?mode=memory&cache=shared";
-        $firstConnection = new DatabaseConnection(new SqliteDriver($path));
-        $secondConnection = new DatabaseConnection(new SqliteDriver($path));
+        $firstConnection = new Connection(new SqliteDriver($path));
+        $secondConnection = new Connection(new SqliteDriver($path));
         $this->migrateQueue($firstConnection);
         $first = new DatabaseQueue($firstConnection);
         $second = new DatabaseQueue($secondConnection);
@@ -271,7 +271,7 @@ final class QueueTest extends TestCase
         int $abandonedAttempts,
         WorkerResult $expected
     ): void {
-        $connection = new DatabaseConnection(SqliteDriver::memory());
+        $connection = new Connection(SqliteDriver::memory());
         $this->migrateQueue($connection);
         $queue = new DatabaseQueue($connection);
         $job = JobEnvelope::for(new RecordingJob("reclaimed"));
@@ -314,8 +314,8 @@ final class QueueTest extends TestCase
     public function testDatabaseQueueWorkerContinuesAfterLosingReservation(bool $handlerFails, int $maxAttempts): void
     {
         $path = "file:queue_" . bin2hex(random_bytes(8)) . "?mode=memory&cache=shared";
-        $connection = new DatabaseConnection(new SqliteDriver($path));
-        $otherConnection = new DatabaseConnection(new SqliteDriver($path));
+        $connection = new Connection(new SqliteDriver($path));
+        $otherConnection = new Connection(new SqliteDriver($path));
         $this->migrateQueue($connection);
         $queue = new DatabaseQueue($connection);
         $other = new DatabaseQueue($otherConnection);
@@ -352,8 +352,8 @@ final class QueueTest extends TestCase
     {
         $root = $this->tempDirectory();
         $uri = "file:queue_" . bin2hex(random_bytes(8)) . "?mode=memory&cache=shared";
-        $connection = new DatabaseConnection(new SqliteDriver($uri));
-        $otherConnection = new DatabaseConnection(new SqliteDriver($uri));
+        $connection = new Connection(new SqliteDriver($uri));
+        $otherConnection = new Connection(new SqliteDriver($uri));
         $this->migrateQueue($connection);
         $queue = new DatabaseQueue($connection);
         $other = new DatabaseQueue($otherConnection);
@@ -524,7 +524,7 @@ final class QueueTest extends TestCase
         ];
     }
 
-    private function migrateQueue(DatabaseConnection $connection): void
+    private function migrateQueue(Connection $connection): void
     {
         $migration = require __DIR__ . "/../../src/Queue/Resources/M0001_create_atom_queue_tables.php";
         $this->assertInstanceOf(Migration::class, $migration);

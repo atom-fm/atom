@@ -8,8 +8,8 @@ use Atom\Console\BufferedConsoleOutput;
 use Atom\Console\ConsoleApplication;
 use Atom\Queue\JobDispatcherInterface;
 use Atom\Queue\OverlapAwareJobDispatcherInterface;
-use Atom\Support\ClockInterface;
 use Atom\Support\FileOverlapLocks;
+use Psr\Clock\ClockInterface;
 use RuntimeException;
 use Throwable;
 

@@ -6,7 +6,7 @@ namespace Atom\Queue;
 
 use Atom\Console\ConsoleCommandProviderInterface;
 use Atom\Console\ConsoleCommandSources;
-use Atom\Database\DatabaseConnection;
+use Atom\Database\Connection;
 use Atom\Di\Bindings;
 use Atom\Di\Injector;
 use Atom\Di\ServiceProviderInterface;
@@ -35,7 +35,7 @@ final readonly class QueueServices implements ServiceProviderInterface, ConsoleC
                     "file" => new FileQueue(
                         $injector->get(Paths::class)->resolve($options->directory)
                     ),
-                    "database" => new DatabaseQueue($injector->get(DatabaseConnection::class)),
+                    "database" => new DatabaseQueue($injector->get(Connection::class)),
                     default => throw new QueueException("Unsupported queue driver '{$options->driver}'."),
                 };
             })

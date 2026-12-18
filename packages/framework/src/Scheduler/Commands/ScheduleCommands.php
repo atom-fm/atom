@@ -8,7 +8,7 @@ use Atom\Console\Attributes\ConsoleCommand;
 use Atom\Console\ConsoleOutput;
 use Atom\Scheduler\Schedule;
 use Atom\Scheduler\ScheduleRunner;
-use Atom\Support\ClockInterface;
+use Psr\Clock\ClockInterface;
 
 final readonly class ScheduleCommands
 {
@@ -50,14 +50,17 @@ final readonly class ScheduleCommands
         }
 
         $now = $this->clock->now();
+        $rows = [];
         foreach ($tasks as $task) {
-            $this->output->line(
-                $task->expression() . "  " .
-                $task->timezoneName() . "  " .
-                $task->label() . "  next: " .
-                $task->nextRun($now)->format("Y-m-d H:i:s T")
-            );
+            $rows[] = [
+                $task->expression(),
+                $task->timezoneName(),
+                $task->label(),
+                $task->nextRun($now)->format("Y-m-d H:i:s T"),
+            ];
         }
+
+        $this->output->table(["EXPRESSION", "TIMEZONE", "TASK", "NEXT RUN"], $rows);
 
         return 0;
     }

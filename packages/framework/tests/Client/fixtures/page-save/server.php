@@ -5,14 +5,16 @@ declare(strict_types=1);
 use Atom\Application;
 use Atom\Config\Config;
 use Atom\Di\Injector;
+use Atom\Di\ServiceProviderRegistry;
 use Atom\Modules\ErrorPages\ErrorPagesOptions;
+use Atom\Page\ActionResult;
 use Atom\Page\Form;
 use Atom\Page\FormModel;
-use Atom\Page\ActionResult;
 use Atom\Page\Page;
 use Atom\Page\PageAction;
 use Atom\Page\PageDescriptor;
 use Atom\Page\PageRouteRegistrar;
+use Atom\Page\PageServices;
 use Atom\Session\SessionInterface;
 
 $framework = dirname(__DIR__, 4);
@@ -72,6 +74,11 @@ final class DetailPage extends Page
 $_SERVER["SCRIPT_NAME"] = "/server.php";
 
 (new class extends Application {
+    protected function services(ServiceProviderRegistry $providers): void
+    {
+        $providers->add(PageServices::class);
+    }
+
     protected function configure(Config $config): void
     {
         $config->set(new ErrorPagesOptions(debug: true));

@@ -12,7 +12,7 @@ use Atom\View\Component\ComponentSet;
 final readonly class Client
 {
     public const DEFAULT_RESOURCE_PATH = "/atom/client/resources";
-    public const ATOM_VERSION = "23";
+    public const ATOM_VERSION = "24";
     public const MORPHDOM_VERSION = "2.7.8";
     public const MORPHDOM_ADAPTER_VERSION = "7";
 
