@@ -1,0 +1,129 @@
+.atom-badge {
+    --atom-badge-bg: var(--color-canvas);
+    --atom-badge-solid-fg: var(--color-ink);
+
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    vertical-align: middle;
+    gap: var(--space-4);
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    min-block-size: var(--space-24);
+    overflow-wrap: anywhere;
+    padding-inline: var(--space-12);
+    border: 1px solid transparent;
+    border-radius: var(--radius-pill);
+    background: var(--atom-badge-bg);
+    color: var(--atom-badge-solid-fg);
+    font-size: var(--text-small);
+    font-weight: var(--font-weight-semibold);
+    line-height: 1.25;
+}
+
+.atom-badge > .atom-icon {
+    flex: none;
+    inline-size: 1em;
+    block-size: 1em;
+}
+
+.atom-badge-group {
+    display: inline-flex;
+    max-inline-size: 100%;
+    vertical-align: middle;
+}
+
+.atom-badge-group > .atom-badge {
+    text-align: center;
+}
+
+.atom-badge-group > .atom-badge:has(+ .atom-badge) {
+    border-start-end-radius: 0;
+    border-end-end-radius: 0;
+}
+
+.atom-badge-group > .atom-badge + .atom-badge {
+    margin-inline-start: -1px;
+    border-start-start-radius: 0;
+    border-end-start-radius: 0;
+}
+
+.atom-badge[data-variant="primary"] {
+    --atom-badge-bg: var(--color-primary);
+    --atom-badge-accent-fg: var(--color-primary);
+    --atom-badge-solid-fg: var(--color-on-primary);
+}
+
+.atom-badge[data-variant="secondary"] {
+    --atom-badge-bg: var(--color-secondary);
+    --atom-badge-accent-fg: var(--color-secondary);
+    --atom-badge-solid-fg: var(--color-surface);
+}
+
+.atom-badge[data-variant="success"] {
+    --atom-badge-bg: var(--color-success);
+    --atom-badge-accent-fg: var(--color-success-text);
+    --atom-badge-solid-fg: var(--color-success-content);
+}
+
+.atom-badge[data-variant="warning"] {
+    --atom-badge-bg: var(--color-warning);
+    --atom-badge-accent-fg: var(--color-warning-text);
+    --atom-badge-solid-fg: var(--color-warning-content);
+}
+
+.atom-badge[data-variant="danger"] {
+    --atom-badge-bg: var(--color-danger);
+    --atom-badge-accent-fg: var(--color-danger-text);
+    --atom-badge-solid-fg: var(--color-danger-content);
+}
+
+.atom-badge[data-variant="info"] {
+    --atom-badge-bg: var(--color-info);
+    --atom-badge-accent-fg: var(--color-info-text);
+    --atom-badge-solid-fg: #fff;
+}
+
+.atom-badge[data-appearance="plain"] {
+    background: transparent;
+    color: var(--atom-badge-accent-fg, var(--atom-badge-solid-fg));
+}
+
+.atom-badge[data-appearance="solid"] {
+    border-color: color-mix(in oklab, var(--atom-badge-bg), #000 6%);
+}
+
+.atom-badge[data-appearance="outline"] {
+    color: var(--atom-badge-accent-fg, var(--atom-badge-solid-fg));
+    border-color: currentColor;
+    background: transparent;
+}
+
+.atom-badge[data-appearance="soft"] {
+    color: var(--atom-badge-accent-fg, var(--atom-badge-solid-fg));
+    border-color: color-mix(in oklab, currentColor 18%, var(--color-surface));
+    background: color-mix(in oklab, var(--atom-badge-bg) 20%, var(--color-surface));
+}
+
+.atom-badge[data-size="xs"] {
+    min-block-size: var(--space-16);
+    padding-inline: var(--space-4);
+    font-size: 0.625rem;
+}
+
+.atom-badge[data-size="sm"] {
+    min-block-size: 1.25rem;
+    padding-inline: var(--space-8);
+    font-size: 0.75rem;
+}
+
+.atom-badge[data-size="lg"] {
+    min-block-size: 1.75rem;
+    font-size: var(--text-body);
+}
+
+.atom-badge[data-size="xl"] {
+    min-block-size: var(--space-32);
+    padding-inline: var(--space-16);
+    font-size: 1.125rem;
+}

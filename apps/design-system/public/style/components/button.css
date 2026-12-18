@@ -1,0 +1,183 @@
+.atom-button {
+    --atom-button-color: var(--color-ink);
+    --atom-button-bg: var(--color-surface);
+    --atom-button-fg: var(--atom-button-color);
+    --atom-button-border: var(--color-control-border);
+    --atom-button-hover-bg: color-mix(in oklab, var(--atom-button-bg), var(--atom-button-color) 8%);
+    --atom-button-active-bg: color-mix(in oklab, var(--atom-button-bg), var(--atom-button-color) 16%);
+
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-8);
+    vertical-align: middle;
+    max-inline-size: 100%;
+    overflow-wrap: anywhere;
+    --atom-button-block-padding: var(--space-8);
+    padding: var(--atom-button-block-padding) var(--space-16);
+    border: 1px solid var(--atom-button-border);
+    border-radius: var(--radius-4);
+    background: var(--atom-button-bg);
+    color: var(--atom-button-fg);
+    font: inherit;
+    font-size: var(--text-body);
+    font-weight: var(--font-weight-semibold);
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.atom-button[data-size="sm"] {
+    --atom-button-block-padding: var(--space-4);
+    padding-inline: var(--space-12);
+    font-size: var(--text-caption);
+}
+
+.atom-button[data-size="lg"] {
+    --atom-button-block-padding: var(--space-12);
+    padding-inline: var(--space-24);
+    font-size: var(--text-lead);
+}
+
+.atom-button[data-variant="primary"] {
+    --atom-button-color: var(--color-accent);
+    --atom-button-bg: var(--color-accent);
+    --atom-button-fg: var(--color-on-primary);
+    --atom-button-border: var(--color-accent);
+    --atom-button-hover-bg: var(--color-primary-hover);
+    --atom-button-active-bg: var(--color-primary-pressed);
+}
+
+.atom-button[data-variant="secondary"] {
+    --atom-button-color: var(--color-secondary);
+    --atom-button-bg: var(--color-secondary);
+    --atom-button-fg: var(--color-canvas);
+    --atom-button-hover-bg: color-mix(in oklab, var(--atom-button-bg), var(--atom-button-fg) 5%);
+    --atom-button-active-bg: color-mix(in oklab, var(--atom-button-bg), var(--atom-button-fg) 7%);
+}
+
+.atom-button[data-variant="success"] {
+    --atom-button-bg: var(--color-success);
+    --atom-button-color: var(--color-success-text);
+    --atom-button-fg: var(--color-success-content);
+}
+
+.atom-button[data-variant="warning"] {
+    --atom-button-bg: var(--color-warning);
+    --atom-button-color: var(--color-warning-text);
+    --atom-button-fg: var(--color-warning-content);
+}
+
+.atom-button[data-variant="danger"] {
+    --atom-button-bg: var(--color-danger);
+    --atom-button-color: var(--color-danger-text);
+    --atom-button-fg: var(--color-danger-content);
+}
+
+.atom-button[data-variant="info"] {
+    --atom-button-bg: var(--color-info);
+    --atom-button-color: var(--color-info-text);
+    --atom-button-fg: var(--color-info-content);
+}
+
+.atom-button:is([data-variant="success"], [data-variant="warning"], [data-variant="danger"], [data-variant="info"]) {
+    --atom-button-border: var(--color-control-border);
+    --atom-button-hover-bg: color-mix(in oklab, var(--atom-button-bg), var(--atom-button-fg) 5%);
+    --atom-button-active-bg: color-mix(in oklab, var(--atom-button-bg), var(--atom-button-fg) 7%);
+}
+
+.atom-button[data-variant="ghost"],
+.atom-button[data-appearance="outline"] {
+    --atom-button-bg: transparent;
+    --atom-button-fg: var(--atom-button-color);
+    --atom-button-border: transparent;
+    --atom-button-hover-bg: color-mix(in oklab, var(--atom-button-color) 8%, transparent);
+    --atom-button-active-bg: color-mix(in oklab, var(--atom-button-color) 16%, transparent);
+}
+
+.atom-button[data-appearance="outline"] {
+    --atom-button-border: var(--atom-button-color);
+}
+
+.atom-button[data-appearance="soft"] {
+    --atom-button-fg: var(--atom-button-color);
+    --atom-button-bg: color-mix(in oklab, var(--atom-button-color) 8%, var(--color-surface));
+    --atom-button-border: color-mix(in oklab, var(--atom-button-color) 10%, var(--color-surface));
+    --atom-button-hover-bg: color-mix(in oklab, var(--atom-button-color) 14%, var(--color-surface));
+    --atom-button-active-bg: color-mix(in oklab, var(--atom-button-color) 18%, var(--color-surface));
+}
+
+.atom-button[data-variant="link"],
+.atom-button[data-variant="link-danger"] {
+    --atom-button-color: var(--color-accent);
+    --atom-button-bg: transparent;
+    --atom-button-hover-bg: transparent;
+    --atom-button-active-bg: transparent;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+}
+
+.atom-button[data-variant="link-danger"] {
+    --atom-button-color: var(--color-danger-text);
+}
+
+.atom-button:is([data-variant="link"], [data-variant="link-danger"]):where(:hover, :active):not(:disabled, [aria-disabled="true"]) {
+    color: color-mix(in oklab, var(--atom-button-color), var(--color-ink) 30%);
+}
+
+.atom-button:hover { background: var(--atom-button-hover-bg); }
+.atom-button:active,
+.atom-button[aria-pressed="true"] { background: var(--atom-button-active-bg); }
+
+.atom-button[aria-pressed="true"] {
+    box-shadow: inset 0 0 0 1px currentColor;
+}
+
+@media (forced-colors: active) {
+    .atom-button[aria-pressed="true"] {
+        text-decoration: underline;
+        text-underline-offset: 0.2em;
+    }
+}
+
+.atom-button:disabled,
+.atom-button[aria-disabled="true"] {
+    border-color: var(--color-line);
+    background: var(--color-line);
+    color: var(--color-muted);
+    cursor: not-allowed;
+}
+
+@media (forced-colors: active) {
+    .atom-button:is(:disabled, [aria-disabled="true"]) {
+        border-color: GrayText;
+        color: GrayText;
+    }
+}
+
+.atom-button[data-loading="true"] {
+    cursor: progress;
+}
+
+.atom-button .atom-icon {
+    display: block;
+    flex: none;
+    width: 1em;
+    height: 1em;
+}
+
+.atom-button[data-shape="square"],
+.atom-button[data-shape="rounded"],
+.atom-button[data-shape="circle"] {
+    aspect-ratio: 1;
+    block-size: calc(1lh + var(--atom-button-block-padding) * 2 + 2px);
+    padding: 0;
+}
+
+.atom-button[data-shape="rounded"] {
+    border-radius: var(--radius-12);
+}
+
+.atom-button[data-shape="circle"] {
+    border-radius: var(--radius-circle);
+}

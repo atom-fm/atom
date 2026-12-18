@@ -1,0 +1,30 @@
+<h1>Loading and Status</h1>
+
+<SampleSection id="loading" title="Spinner and skeleton">
+    <div class="atom-stack" data-gap="sm">
+        <span class="atom-inline" role="status"><span class="atom-spinner" data-size="lg" aria-hidden="true"></span> Loading activity</span>
+        <span class="atom-inline"><span class="atom-spinner" data-size="sm" data-variant="warning" aria-hidden="true"></span> Retrying sync</span>
+        <div class="atom-inline" data-gap="sm" aria-hidden="true">
+            <div class="atom-skeleton" data-shape="circle"></div>
+            <div class="atom-stack" data-gap="xs">
+                <div class="atom-skeleton" style="--atom-skeleton-width: var(--space-48);"></div>
+                <div class="atom-skeleton" data-shape="text"></div>
+            </div>
+        </div>
+    </div>
+</SampleSection>
+
+<SampleSection id="progress" title="Indeterminate progress">
+    <div class="atom-progress-field">
+        <label class="atom-progress__label" for="diagnostics-progress">Collecting diagnostics</label>
+        <progress class="atom-progress" data-size="lg" id="diagnostics-progress"></progress>
+    </div>
+</SampleSection>
+
+<SampleSection id="status-dot" title="Status dots">
+    <span class="atom-status-dot" data-variant="primary">In progress</span>
+    <span class="atom-status-dot" data-variant="success">Passing</span>
+    <span class="atom-status-dot" data-variant="warning">Delayed</span>
+    <span class="atom-status-dot" data-variant="danger">Failed</span>
+    <span class="atom-status-dot" data-variant="info" data-size="lg">Pending</span>
+</SampleSection>

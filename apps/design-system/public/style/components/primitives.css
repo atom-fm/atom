@@ -1,0 +1,31 @@
+.atom-stack,
+.atom-inline {
+    display: flex;
+}
+
+.atom-stack { flex-direction: column; }
+
+.atom-inline {
+    flex-wrap: wrap;
+    align-items: center;
+}
+
+.atom-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--grid-min, 12rem)), 1fr));
+}
+
+:is(.atom-stack, .atom-inline, .atom-grid) { gap: var(--space-16); }
+:is(.atom-stack, .atom-inline, .atom-grid)[data-gap="xs"] { gap: var(--space-4); }
+:is(.atom-stack, .atom-inline, .atom-grid)[data-gap="sm"] { gap: var(--space-8); }
+:is(.atom-stack, .atom-inline, .atom-grid)[data-gap="lg"] { gap: var(--space-24); }
+
+:is(.atom-stack, .atom-inline, .atom-grid)[data-align="start"] { align-items: start; }
+:is(.atom-stack, .atom-inline, .atom-grid)[data-align="center"] { align-items: center; }
+:is(.atom-stack, .atom-inline, .atom-grid)[data-align="end"] { align-items: end; }
+:is(.atom-stack, .atom-inline, .atom-grid)[data-align="stretch"] { align-items: stretch; }
+
+.atom-inline[data-justify="start"] { justify-content: start; }
+.atom-inline[data-justify="center"] { justify-content: center; }
+.atom-inline[data-justify="end"] { justify-content: end; }
+.atom-inline[data-justify="between"] { justify-content: space-between; }

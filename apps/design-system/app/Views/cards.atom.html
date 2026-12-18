@@ -1,0 +1,75 @@
+<h1>Cards</h1>
+
+<SampleSection id="card" title="Card structure">
+    <article class="atom-panel atom-card">
+        <header class="atom-card__header">
+            <h3 class="atom-card__title"><a class="atom-card__link" href="/primitives">Project documentation</a></h3>
+            <p class="atom-card__description">Usage examples and setup instructions.</p>
+        </header>
+        <div class="atom-card__body">
+            <p>Browse layout primitives and see how they fit together.</p>
+        </div>
+        <footer class="atom-card__actions">
+            <a class="atom-button" data-size="sm" data-variant="primary" href="/primitives#panel">View panel examples</a>
+        </footer>
+    </article>
+</SampleSection>
+
+<SampleSection id="card-variants" title="Card variants">
+    <div class="atom-grid" data-gap="sm" style="inline-size: 100%;">
+        <article class="atom-panel atom-card" data-elevation="flat">
+            <h3 class="atom-card__title">Flat</h3>
+            <p class="atom-card__description">A bordered surface for dense groups of cards.</p>
+        </article>
+        <article class="atom-panel atom-card">
+            <h3 class="atom-card__title">Default</h3>
+            <p class="atom-card__description">A subtle shadow for general content.</p>
+        </article>
+        <article class="atom-panel atom-card" data-elevation="raised">
+            <h3 class="atom-card__title">Raised</h3>
+            <p class="atom-card__description">A stronger shadow for a featured item.</p>
+        </article>
+    </div>
+</SampleSection>
+
+<SampleSection id="data" title="Stat cards">
+    <div class="atom-grid" data-gap="sm" style="inline-size: 100%;">
+        <a class="atom-panel atom-stats" href="/table">
+            <div class="atom-stats__main">
+                <h3 class="atom-card__title atom-stats__label">Requests today</h3>
+                <strong class="atom-stats__value">1,248</strong>
+                <div class="atom-stats__meta">
+                    <span class="atom-stats__trend" data-variant="success">Up 12%</span>
+                    <span>from yesterday</span>
+                </div>
+            </div>
+            <svg class="atom-icon atom-stats__icon" data-size="lg" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 3v18h18M8 16v-3m5 3V8m5 8v-5"/>
+            </svg>
+        </a>
+        <article class="atom-panel atom-stats">
+            <div class="atom-stats__main">
+                <h3 class="atom-card__title atom-stats__label">Successful deliveries</h3>
+                <strong class="atom-stats__value">92%</strong>
+                <div class="atom-stats__meta">
+                    <span class="atom-stats__trend" data-variant="danger">Down 5 percentage points</span>
+                    <span>from yesterday</span>
+                </div>
+            </div>
+        </article>
+        <article class="atom-panel">
+            <header class="atom-panel-header atom-progress__header">
+                <h3 class="atom-progress__label" id="checks-passing-title">Checks passing</h3>
+                <span>3 of 4</span>
+            </header>
+            <div class="atom-panel-body atom-stack" data-gap="sm">
+                <progress class="atom-progress" data-size="sm" data-variant="success" aria-labelledby="checks-passing-title" value="3" max="4">75%</progress>
+            </div>
+            <hr class="atom-divider">
+            <ul class="atom-list">
+                <li class="atom-list-item">Database <span class="atom-badge" data-variant="success">Passing</span></li>
+                <li class="atom-list-item">Queue <span class="atom-badge" data-variant="warning">Delayed</span></li>
+            </ul>
+        </article>
+    </div>
+</SampleSection>

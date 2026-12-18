@@ -1,0 +1,16 @@
+:root {
+    --color-canvas: #F7F8F4;
+    --color-surface: #FFFFFF;
+    --color-ink: #192820;
+    --color-muted: #526359;
+    --color-line: #CCD5CC;
+    --color-accent: #176345;
+    --color-success: oklch(76% 0.177 163.223);
+    --color-success-content: oklch(37% 0.077 168.94);
+    --color-warning: oklch(82% 0.189 84.429);
+    --color-warning-content: oklch(41% 0.112 45.904);
+    --color-danger: oklch(71% 0.194 13.428);
+    --color-danger-content: oklch(27% 0.105 12.094);
+    --color-info: oklch(74% 0.16 232.661);
+    --color-info-content: oklch(29% 0.066 243.157);
+}

@@ -1,0 +1,32 @@
+figure.atom-code-block {
+    inline-size: 100%;
+    min-inline-size: 0;
+    margin: 0;
+}
+
+.atom-code-block pre {
+    margin: 0;
+    overflow: auto;
+    background: var(--color-canvas);
+}
+
+.atom-panel.atom-code-block > pre:is(:last-child, :has(+ .atom-code-block-status:empty)) {
+    border-end-start-radius: inherit;
+    border-end-end-radius: inherit;
+}
+
+.atom-code-block-status:not(:empty) {
+    display: block;
+    color: var(--color-muted);
+    font-size: var(--text-caption);
+}
+
+.atom-code-block-status:empty {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    padding: 0;
+    border: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+}

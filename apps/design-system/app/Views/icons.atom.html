@@ -1,0 +1,92 @@
+<h1>Icons</h1>
+
+<SampleSection id="icon-sizes" title="Icon sizes">
+    <ul class="atom-list atom-inline">
+        <li class="atom-inline" data-gap="xs">
+            <svg class="atom-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="9" />
+                <path d="M12 11v5m0-8h.01" />
+            </svg>
+            <span>Small <code>--icon-sm</code></span>
+        </li>
+        <li class="atom-inline" data-gap="xs">
+            <svg class="atom-icon" data-size="md" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="9" />
+                <path d="M12 11v5m0-8h.01" />
+            </svg>
+            <span>Medium <code>--icon-md</code></span>
+        </li>
+        <li class="atom-inline" data-gap="xs">
+            <svg class="atom-icon" data-size="lg" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="9" />
+                <path d="M12 11v5m0-8h.01" />
+            </svg>
+            <span>Large <code>--icon-lg</code></span>
+        </li>
+    </ul>
+</SampleSection>
+
+<SampleSection title="Semantic icons">
+    <span>
+        <svg class="atom-icon" data-variant="success" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="m20 6-11 11-5-5"/>
+        </svg>
+        Check passed
+    </span>
+    <span>
+        <svg class="atom-icon" data-variant="danger" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <circle cx="12" cy="12" r="9"/><path d="m9 9 6 6m0-6-6 6"/>
+        </svg>
+        Check failed
+    </span>
+</SampleSection>
+
+<SampleSection id="icon-appearances" title="Appearances">
+    <span class="atom-inline" data-gap="sm">
+        <span class="atom-icon" data-variant="info" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                <circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/>
+            </svg>
+        </span>
+        Plain
+    </span>
+    <span class="atom-inline" data-gap="sm">
+        <span class="atom-icon" data-appearance="soft" data-variant="info" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                <circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/>
+            </svg>
+        </span>
+        Soft
+    </span>
+</SampleSection>
+
+<SampleSection id="identity" title="Avatars and icon buttons">
+    <span class="atom-avatar" role="img" aria-label="Alex Morgan">AM</span>
+    <button class="atom-button" data-shape="square" type="button" popovertarget="identity-help" aria-label="About this example">
+        <svg class="atom-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9" /><path d="M12 11v5m0-8h.01" /></svg>
+    </button>
+    <div class="atom-panel atom-panel-body" id="identity-help" popover tabindex="-1" autofocus>Initials can stand in for a profile image.</div>
+</SampleSection>
+
+<SampleSection title="Avatar sizes">
+    <span class="atom-avatar" role="img" aria-label="Alex Morgan, default size">AM</span>
+    <span class="atom-avatar" data-size="lg" role="img" aria-label="Alex Morgan, large">AM</span>
+    <span class="atom-avatar" data-size="xl" role="img" aria-label="Alex Morgan, extra large">AM</span>
+</SampleSection>
+
+<SampleSection title="Photo avatar">
+    <span class="atom-avatar" data-size="lg">
+        <img class="atom-avatar__image" src="/images/avatar-example.jpg" alt="Jamie Chen">
+    </span>
+</SampleSection>
+
+<SampleSection title="Avatar shapes">
+    <span class="atom-inline" data-gap="sm">
+        <span class="atom-avatar" aria-hidden="true">AM</span>
+        Circle
+    </span>
+    <span class="atom-inline" data-gap="sm">
+        <span class="atom-avatar" data-shape="square" aria-hidden="true">AM</span>
+        Square
+    </span>
+</SampleSection>

@@ -1,0 +1,75 @@
+.atom-tabs-frame {
+    display: grid;
+    inline-size: 100%;
+    min-inline-size: 0;
+}
+
+.atom-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-4);
+    border-block-end: 1px solid var(--color-line);
+}
+
+.atom-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-8);
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    overflow-wrap: anywhere;
+    min-block-size: calc(var(--space-32) + var(--space-4));
+    padding: var(--space-4) var(--space-12);
+    border: 0;
+    border-block-end: 2px solid transparent;
+    background: transparent;
+    color: var(--color-muted);
+    font: inherit;
+    font-weight: var(--font-weight-semibold);
+    text-decoration: none;
+    cursor: pointer;
+}
+
+a.atom-tab:hover,
+button.atom-tab:enabled:hover,
+.atom-tab:is(.is-active, [aria-selected="true"], [aria-current="page"], [aria-current="true"]) {
+    color: var(--color-accent);
+}
+
+.atom-tab:is(.is-active, [aria-selected="true"], [aria-current="page"], [aria-current="true"]) {
+    border-block-end-color: var(--color-accent);
+}
+
+.atom-tab:disabled,
+.atom-tab[aria-disabled="true"] {
+    color: var(--color-muted);
+    opacity: 0.65;
+    cursor: not-allowed;
+}
+
+span.atom-tab { cursor: default; }
+
+@media (forced-colors: active) {
+    .atom-tab:is(:disabled, [aria-disabled="true"]) {
+        color: GrayText;
+        opacity: 1;
+    }
+}
+
+.atom-tab__icon,
+.atom-tab__badge { flex: none; }
+
+.atom-tab__badge {
+    justify-content: center;
+    min-inline-size: var(--space-16);
+    font-variant-numeric: tabular-nums;
+}
+
+.atom-tab__label { min-inline-size: 0; }
+
+.atom-tabs__panel {
+    min-inline-size: 0;
+    padding: var(--space-12);
+    background: var(--color-canvas);
+}
+

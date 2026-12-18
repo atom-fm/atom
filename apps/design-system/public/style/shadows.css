@@ -1,0 +1,7 @@
+:root {
+    --shadow-none: none;
+    --shadow-1: 0 1px 2px rgb(25 40 32 / 12%);
+    --shadow-2: 0 3px 6px rgb(25 40 32 / 15%);
+    --shadow-3: 0 6px 12px rgb(25 40 32 / 18%);
+    --shadow-4: 0 10px 20px rgb(25 40 32 / 22%);
+}

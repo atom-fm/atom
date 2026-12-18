@@ -1,0 +1,12 @@
+.atom-container {
+    width: min(var(--container-width), calc(100% - 2rem));
+    margin-inline: auto;
+}
+
+.page-layout {
+    display: grid;
+    grid-template-columns: 12rem minmax(0, 1fr);
+    gap: var(--space-48);
+    padding-block: var(--space-32);
+}
+

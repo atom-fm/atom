@@ -1,0 +1,62 @@
+.atom-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: var(--space-12);
+    inline-size: 100%;
+}
+
+.atom-toolbar[data-gap="xs"] { gap: var(--space-4); }
+.atom-toolbar[data-gap="sm"] { gap: var(--space-8); }
+.atom-toolbar[data-gap="lg"] { gap: var(--space-24); }
+
+.atom-toolbar[data-align="start"] { align-items: start; }
+.atom-toolbar[data-align="center"] { align-items: center; }
+.atom-toolbar[data-align="end"] { align-items: end; }
+.atom-toolbar[data-justify="between"] { justify-content: space-between; }
+.atom-toolbar[data-justify="end"] { justify-content: end; }
+
+:is(.atom-toolbar, .atom-toolbar__section) > .atom-field {
+    flex: 1 1 10rem;
+}
+
+.atom-toolbar:is([data-appearance="flat"], [data-appearance="framed"]) {
+    padding: var(--space-12);
+    background: var(--color-canvas);
+}
+
+.atom-toolbar[data-appearance="framed"] {
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-8);
+}
+
+.atom-toolbar[data-appearance="plain"] {
+    padding: 0;
+    border: 0;
+    background: transparent;
+}
+
+:is(.atom-toolbar, .atom-toolbar__section) > .atom-field:has(input[type="search"]) {
+    flex-basis: 15rem;
+}
+
+.atom-toolbar__section {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: inherit;
+    gap: inherit;
+    min-inline-size: 0;
+}
+
+.atom-toolbar__section--start { flex: 1 1 22.5rem; }
+
+.atom-toolbar__section--end {
+    justify-content: end;
+    margin-inline-start: auto;
+}
+
+.atom-toolbar-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-8);
+}

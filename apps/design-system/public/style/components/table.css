@@ -1,0 +1,173 @@
+.atom-table-stack {
+    display: grid;
+    inline-size: 100%;
+    min-inline-size: 0;
+}
+
+.atom-table-wrap {
+    inline-size: 100%;
+    min-inline-size: 0;
+    overflow: auto;
+    scroll-padding-inline: var(--space-8);
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-4);
+    background: var(--color-surface);
+}
+
+.atom-table {
+    inline-size: 100%;
+    border-collapse: collapse;
+}
+
+.atom-table > :is(thead, tbody, tfoot) > tr > :is(th, td) {
+    padding: var(--space-8);
+    border-block-end: 1px solid var(--color-line);
+    text-align: start;
+    overflow-wrap: anywhere;
+}
+
+.atom-table > thead,
+.atom-table > tfoot,
+.atom-table tbody tr:focus-within {
+    background: var(--color-canvas);
+}
+
+.atom-table__heading,
+.atom-table > thead > tr > th {
+    color: var(--color-muted);
+    font-weight: var(--font-weight-semibold);
+}
+
+.atom-table__cell,
+.atom-table > tbody > tr > :is(th, td) {
+    vertical-align: middle;
+}
+
+.atom-table[data-density="compact"] > :is(thead, tbody, tfoot) > tr > :is(th, td) {
+    padding-block: var(--space-4);
+}
+
+.atom-table > :is(thead, tbody, tfoot) > tr > :is(th, td)[data-align="center"] { text-align: center; }
+.atom-table > :is(thead, tbody, tfoot) > tr > :is(th, td)[data-align="end"] { text-align: end; }
+
+.atom-table > :is(tbody, tfoot) > tr > td[data-align="end"] {
+    font-variant-numeric: tabular-nums;
+}
+
+.atom-table__sort {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-4);
+    border: 0;
+    padding: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: inherit;
+    text-decoration: none;
+}
+
+:is(a[href], button:enabled).atom-table__sort { cursor: pointer; }
+:is(a[href], button:enabled).atom-table__sort:hover { color: var(--color-accent); }
+
+.atom-table__sort-indicator {
+    display: inline-block;
+    flex: none;
+    border-inline: 4px solid transparent;
+}
+
+@media (forced-colors: active) {
+    .atom-table__sort-indicator {
+        forced-color-adjust: none;
+        color: CanvasText;
+    }
+}
+
+.atom-table__sort-indicator[data-direction="asc"],
+.atom-table > thead > tr > th[aria-sort="ascending"] .atom-table__sort-indicator:not([data-direction]) {
+    border-block-end: 6px solid currentColor;
+}
+
+.atom-table__sort-indicator[data-direction="desc"],
+.atom-table > thead > tr > th[aria-sort="descending"] .atom-table__sort-indicator:not([data-direction]) {
+    border-block-start: 6px solid currentColor;
+}
+
+.atom-table__cell a:not(.atom-button) {
+    color: var(--color-ink);
+    font-weight: var(--font-weight-semibold);
+}
+
+.atom-table__cell a:not(.atom-button):hover { color: var(--color-accent); }
+
+.atom-table__cell a:not(.atom-button):focus-visible {
+    border-radius: var(--radius-4);
+}
+
+.atom-table__heading--actions,
+.atom-table__cell--actions {
+    inline-size: 1%;
+    white-space: nowrap;
+}
+
+.atom-table__actions {
+    display: inline-flex;
+    align-items: center;
+    justify-content: end;
+    gap: var(--space-8);
+    vertical-align: middle;
+}
+
+.atom-table > caption {
+    caption-side: top;
+    padding-block-end: var(--space-8);
+    color: var(--color-muted);
+    font-size: var(--text-caption);
+    text-align: start;
+}
+
+.atom-table-wrap .atom-table > caption { padding: var(--space-8); }
+
+.atom-table__toolbar,
+.atom-table__footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-8);
+    padding: var(--space-12);
+}
+
+.atom-table__toolbar { align-items: end; }
+
+.atom-table__toolbar > :is(form, .atom-form, .atom-toolbar) { inline-size: 100%; }
+
+.atom-table__toolbar > .atom-form,
+.atom-table__toolbar .atom-toolbar:where(:not([data-appearance]), [data-appearance=""]) {
+    padding: 0;
+    border: 0;
+    background: transparent;
+}
+
+.atom-table__footer { justify-content: space-between; }
+
+.atom-table-wrap + .atom-table__footer {
+    margin-block-start: var(--space-12);
+    padding: 0;
+}
+
+.atom-table__footer > .atom-pagination { margin-inline-start: auto; }
+
+.atom-table__summary {
+    color: var(--color-muted);
+    font-size: var(--text-caption);
+}
+
+.atom-table > :is(tbody, tfoot):last-child > tr:last-child > :is(th, td) {
+    border-block-end: 0;
+}
+
+.atom-table tbody tr > .atom-table__empty {
+    padding: var(--space-16);
+    color: var(--color-muted);
+    text-align: center;
+}

@@ -1,0 +1,42 @@
+:root {
+    color-scheme: light;
+    --color-primary: var(--color-accent);
+    --color-secondary: var(--color-muted);
+    --color-neutral: var(--color-ink);
+    --color-on-primary: #fff;
+    --color-primary-hover: color-mix(in oklab, var(--color-primary), #000 15%);
+    --color-primary-pressed: color-mix(in oklab, var(--color-primary), #000 30%);
+    --color-control-border: #758578;
+    --color-success-text: var(--color-success-content);
+    --color-warning-text: var(--color-warning-content);
+    --color-danger-text: var(--color-danger-content);
+    --color-info-text: var(--color-info-content);
+    --icon-sm: 1rem;
+    --icon-md: 1.25rem;
+    --icon-lg: 1.5rem;
+    --duration-fast: 120ms;
+    --duration-normal: 200ms;
+    --duration-spin: 700ms;
+    --container-width: 68rem;
+}
+
+:root[data-theme="dark"] {
+    color-scheme: dark;
+    --color-canvas: #151c18;
+    --color-surface: #202b24;
+    --color-ink: #ecf4ee;
+    --color-muted: #b0c2b6;
+    --color-line: #46594c;
+    --color-accent: #8fdbb3;
+    --color-on-primary: #15251b;
+    --color-primary-pressed: color-mix(in oklab, var(--color-primary), #000 20%);
+    --color-control-border: #82978a;
+    --color-success-text: var(--color-success);
+    --color-warning-text: var(--color-warning);
+    --color-danger-text: color-mix(in oklab, var(--color-danger), var(--color-ink) 30%);
+    --color-info-text: var(--color-info);
+    --shadow-1: 0 1px 2px rgb(0 0 0 / 35%);
+    --shadow-2: 0 3px 6px rgb(0 0 0 / 40%);
+    --shadow-3: 0 6px 12px rgb(0 0 0 / 45%);
+    --shadow-4: 0 10px 20px rgb(0 0 0 / 50%);
+}

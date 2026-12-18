@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ $this->page->title }} · Atom design system</title>
+    <link rel="stylesheet" href="/style/style.css">
+    <script src="/scripts/theme.js"></script>
+    <script src="/scripts/code-block.js" defer></script>
+</head>
+<body>
+    <Navbar id="design-system-navbar">
+        <a class="atom-navbar-brand" href="/" :aria-current='$this->page->currentNavPage("component-index")'>Atom design system</a>
+        <button class="atom-button" data-size="sm" data-theme-toggle type="button" aria-pressed="false">Dark theme</button>
+    </Navbar>
+    <div class="atom-container page-layout">
+        <nav id="design-system-menu" class="atom-side-menu" tabindex="-1" aria-label="Design system">
+            <div class="atom-side-menu-group">
+                <strong class="atom-side-menu-heading" id="side-menu-foundations">Foundations</strong>
+                <ul class="atom-side-menu-list" role="list" aria-labelledby="side-menu-foundations">
+                    <li class="atom-side-menu-item"><a class="atom-side-menu-link" href="/colors" :aria-current='$this->page->currentNavPage("colors")'>Colors</a></li>
+                    <li class="atom-side-menu-item"><a class="atom-side-menu-link" href="/radius" :aria-current='$this->page->currentNavPage("radius")'>Radius</a></li>
+                    <li class="atom-side-menu-item"><a class="atom-side-menu-link" href="/shadows" :aria-current='$this->page->currentNavPage("shadows")'>Shadows</a></li>
+                    <li class="atom-side-menu-item"><a class="atom-side-menu-link" href="/spacing" :aria-current='$this->page->currentNavPage("spacing")'>Spacing</a></li>
+                    <li class="atom-side-menu-item"><a class="atom-side-menu-link" href="/typography" :aria-current='$this->page->currentNavPage("typography")'>Typography</a></li>
+                </ul>
+            </div>
+            <hr class="atom-side-menu-divider" aria-hidden="true">
+            <div class="atom-side-menu-group">
+                <strong class="atom-side-menu-heading" id="side-menu-primitives">Primitives</strong>
+                <ul class="atom-side-menu-list" role="list" aria-labelledby="side-menu-primitives">
+                    <li class="atom-side-menu-item"><a class="atom-side-menu-link" href="/primitives" :aria-current='$this->page->currentNavPage("primitives")'>Layout</a></li>
+                </ul>
+            </div>
+            <hr class="atom-side-menu-divider" aria-hidden="true">
+            <div class="atom-side-menu-group">
+                <strong class="atom-side-menu-heading" id="side-menu-components">Components</strong>
+                <ul class="atom-side-menu-list" role="list" aria-labelledby="side-menu-components">
+                    <li class="atom-side-menu-item"><a class="atom-side-menu-link" href="/alerts" :aria-current='$this->page->currentNavPage("alerts")'>Alerts</a></li>
+                    <li class="atom-side-menu-item"><a class="atom-side-menu-link" href="/badges" :aria-current='$this->page->currentNavPage("badges")'>Badges</a></li>
+                    <li class="atom-side-menu-item"><a class="atom-side-menu-link" href="/buttons" :aria-current='$this->page->currentNavPage("buttons")'>Buttons</a></li>
+                    <li class="atom-side-menu-item"><a class="atom-side-menu-link" href="/cards" :aria-current='$this->page->currentNavPage("cards")'>Cards</a></li>
+                    <li class="atom-side-menu-item"><a class="atom-side-menu-link" href="/form-fields" :aria-current='$this->page->currentNavPage("form-fields")'>Form Fields</a></li>
+                    <li class="atom-side-menu-item"><a class="atom-side-menu-link" href="/icons" :aria-current='$this->page->currentNavPage("icons")'>Icons</a></li>
+                    <li class="atom-side-menu-item"><a class="atom-side-menu-link" href="/lists" :aria-current='$this->page->currentNavPage("lists")'>Lists</a></li>
+                    <li class="atom-side-menu-item"><a class="atom-side-menu-link" href="/loading-and-status" :aria-current='$this->page->currentNavPage("loading-and-status")'>Loading and Status</a></li>
+                    <li class="atom-side-menu-item"><a class="atom-side-menu-link" href="/navigation" :aria-current='$this->page->currentNavPage("navigation")'>Navigation</a></li>
+                    <li class="atom-side-menu-item"><a class="atom-side-menu-link" href="/overlays" :aria-current='$this->page->currentNavPage("overlays")'>Overlays</a></li>
+                    <li class="atom-side-menu-item"><a class="atom-side-menu-link" href="/pagination" :aria-current='$this->page->currentNavPage("pagination")'>Pagination</a></li>
+                    <li class="atom-side-menu-item"><a class="atom-side-menu-link" href="/table" :aria-current='$this->page->currentNavPage("table")'>Table</a></li>
+                    <li class="atom-side-menu-item"><a class="atom-side-menu-link" href="/tabs" :aria-current='$this->page->currentNavPage("tabs")'>Tabs</a></li>
+                </ul>
+            </div>
+        </nav>
+        <main>
+            {{ $context->fragmentHtml($this->content) }}
+        </main>
+    </div>
+    <script src="/atom/dev/resources/reload.js"></script>
+</body>
+</html>

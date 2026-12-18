@@ -1,0 +1,77 @@
+<h1>Table</h1>
+<SampleSection id="table" title="Endpoint and service tables">
+    <SampleRow title="Compact rows">
+        <table class="atom-table" data-density="compact">    
+            <caption>Project endpoints in a compact table</caption>
+            <thead><tr><th class="atom-table__heading" scope="col">Method</th><th class="atom-table__heading" scope="col">Path</th><th scope="col" aria-sort="ascending"><span class="atom-table__sort">Description <span class="atom-table__sort-indicator" aria-hidden="true"></span></span></th></tr></thead>
+            <tbody>
+                <tr><td class="atom-table__cell"><span class="atom-badge" data-variant="success">POST</span></td><td class="atom-table__cell"><code>/api/projects</code></td><td class="atom-table__cell">Create a project</td></tr>
+                <tr><td class="atom-table__cell"><span class="atom-badge" data-variant="danger">DELETE</span></td><td class="atom-table__cell"><code>/api/projects/{id}</code></td><td class="atom-table__cell">Delete a project</td></tr>
+                <tr><td class="atom-table__cell"><span class="atom-badge" data-variant="info">GET</span></td><td class="atom-table__cell"><code>/api/projects</code></td><td class="atom-table__cell">List projects</td></tr>
+                <tr><td class="atom-table__cell"><span class="atom-badge" data-variant="warning">PATCH</span></td><td class="atom-table__cell"><code>/api/projects/{id}</code></td><td class="atom-table__cell">Update a project</td></tr>
+            </tbody>
+        </table>
+    </SampleRow>
+    <SampleRow id="scrollable-table" title="Scrollable table">
+        <div class="atom-table-wrap" role="region" aria-label="Scrollable service checks" tabindex="0">
+            <table class="atom-table" style="min-inline-size: 32rem;">
+                <caption>Latest service checks</caption>
+                <thead>
+                    <tr><th class="atom-table__heading" scope="col">Service</th><th class="atom-table__heading" scope="col">Region</th><th class="atom-table__heading" scope="col" data-align="end" aria-sort="descending"><span class="atom-table__sort">Latency <span class="atom-table__sort-indicator" aria-hidden="true"></span></span></th><th class="atom-table__heading" scope="col" data-align="center">Status</th></tr>
+                </thead>
+                <tbody>
+                    <tr><th class="atom-table__cell" scope="row">Queue worker</th><td class="atom-table__cell">Europe</td><td class="atom-table__cell" data-align="end">840 ms</td><td class="atom-table__cell" data-align="center"><span class="atom-badge" data-variant="warning">Delayed</span></td></tr>
+                    <tr><th class="atom-table__cell" scope="row">Database</th><td class="atom-table__cell">Europe</td><td class="atom-table__cell" data-align="end">12 ms</td><td class="atom-table__cell" data-align="center"><span class="atom-badge" data-variant="success">Passing</span></td></tr>
+                </tbody>
+                <tfoot>
+                    <tr><th scope="row" colspan="2">Average latency</th><td data-align="end">426 ms</td><td></td></tr>
+                </tfoot>
+            </table>
+        </div>
+    </SampleRow>
+    <SampleRow title="Linked row heading and actions">
+        <div class="atom-table-wrap">
+            <table class="atom-table">
+                <caption>Gallery components</caption>
+                <thead>
+                    <tr>
+                        <th class="atom-table__heading" scope="col">Component</th>
+                        <th class="atom-table__heading atom-table__heading--actions" scope="col" data-align="end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <th class="atom-table__cell" scope="row"><a href="/badges">Badges</a></th>
+                        <td class="atom-table__cell atom-table__cell--actions" data-align="end">
+                            <div class="atom-table__actions">
+                                <a class="atom-button" data-size="sm" href="/badges" aria-label="View badge examples">View</a>
+                            </div>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </SampleRow>
+    <SampleRow title="Empty table">
+        <div class="atom-table-stack">
+            <div class="atom-table-wrap">
+                <table class="atom-table">
+                    <caption>Filtered service checks</caption>
+                    <thead>
+                        <tr><th class="atom-table__heading" scope="col">Service</th><th class="atom-table__heading" scope="col">Status</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><td class="atom-table__empty" colspan="2">No matching service checks.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="atom-table__footer">
+                <span class="atom-table__summary">0 results</span>
+                <div class="atom-pagination" role="group" aria-label="Empty results pagination">
+                    <span class="atom-pagination__item" aria-disabled="true">Previous</span>
+                    <span class="atom-pagination__item" aria-disabled="true">Next</span>
+                </div>
+            </div>
+        </div>
+    </SampleRow>
+</SampleSection>

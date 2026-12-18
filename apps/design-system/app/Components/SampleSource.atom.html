@@ -1,0 +1,12 @@
+<details class="atom-disclosure atom-code-block sample-source">
+    <summary>HTML source</summary>
+    @if($this->id !== null)
+        <div class="sample-source-actions">
+            <button class="atom-button" data-size="sm" type="button" :data-copy-code='$this->id . "-markup"'>Copy HTML</button>
+        </div>
+    @endif
+    <pre class="atom-disclosure-body" tabindex="0" role="region" aria-label="HTML source"><code :id='$this->id === null ? null : $this->id . "-markup"'>{{ $this->sourceMarkup() }}</code></pre>
+    @if($this->id !== null)
+        <div class="atom-disclosure-body atom-code-block-status" role="status"></div>
+    @endif
+</details>

@@ -1,0 +1,35 @@
+.atom-icon {
+    inline-size: var(--icon-sm);
+    block-size: var(--icon-sm);
+    vertical-align: middle;
+}
+.atom-icon[data-size="md"] { inline-size: var(--icon-md); block-size: var(--icon-md); }
+.atom-icon[data-size="lg"] { inline-size: var(--icon-lg); block-size: var(--icon-lg); }
+
+.atom-icon[data-variant="primary"] { color: var(--color-primary); }
+.atom-icon[data-variant="secondary"] { color: var(--color-secondary); }
+.atom-icon[data-variant="success"] { color: var(--color-success-text); }
+.atom-icon[data-variant="warning"] { color: var(--color-warning-text); }
+.atom-icon[data-variant="danger"] { color: var(--color-danger-text); }
+.atom-icon[data-variant="info"] { color: var(--color-info-text); }
+
+.atom-icon:has(> svg) { display: inline-flex; }
+
+.atom-icon[data-appearance="soft"] {
+    box-sizing: content-box;
+    padding: var(--space-8);
+    border-radius: var(--radius-8);
+    background: color-mix(in oklab, currentColor 10%, var(--color-surface));
+}
+
+.atom-icon > svg {
+    inline-size: 100%;
+    block-size: 100%;
+}
+
+@media (forced-colors: active) {
+    .atom-icon[data-appearance="soft"] {
+        outline: 1px solid CanvasText;
+        outline-offset: -1px;
+    }
+}

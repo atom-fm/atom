@@ -1,0 +1,195 @@
+<h1>Form Fields</h1>
+<SampleSection id="validation-summary" title="Validation summary">
+    <div class="atom-alert atom-validation-summary" data-variant="danger">
+        <strong>Review these three fields</strong>
+        <ul>
+            <li><a href="#field-0-error">Project name needs at least 3 characters</a></li>
+            <li><a href="#field-1-error">Choose an environment</a></li>
+            <li><a href="#field-2-error">Enter a description</a></li>
+        </ul>
+    </div>
+</SampleSection>
+<SampleSection title="Text input">
+    <SampleRow title="Help text">
+        <div class="atom-field">
+            <label for="field-0-example">Project name</label>
+            <input id="field-0-example" type="text" value="API documentation" aria-describedby="field-0-example-help">
+            <p class="atom-field-help" id="field-0-example-help">Use at least 3 characters.</p>
+        </div>
+    </SampleRow>
+    <SampleRow title="Error">
+        <div class="atom-field">
+            <label for="field-0-error">Project name</label>
+            <input id="field-0-error" type="text" value="AP" aria-describedby="field-0-error-help field-0-error-message" aria-invalid="true">
+            <p class="atom-field-help" id="field-0-error-help">Use at least 3 characters.</p>
+            <p class="atom-field-error" id="field-0-error-message">Enter at least 3 characters.</p>
+        </div>
+    </SampleRow>
+</SampleSection>
+<SampleSection title="Select">
+    <SampleRow title="Help text">
+        <div class="atom-field">
+            <label for="field-1-example">Environment</label>
+            <select id="field-1-example" aria-describedby="field-1-example-help">
+                <option value="">Choose an environment</option>
+                <option selected>Development</option>
+                <option>Staging</option>
+            </select>
+            <p class="atom-field-help" id="field-1-example-help">Choose where requests will run.</p>
+        </div>
+    </SampleRow>
+    <SampleRow title="Error">
+        <div class="atom-field">
+            <label for="field-1-error">Environment</label>
+            <select id="field-1-error" aria-describedby="field-1-error-help field-1-error-message" aria-invalid="true">
+                <option value="" selected>Choose an environment</option>
+                <option>Development</option>
+                <option>Staging</option>
+            </select>
+            <p class="atom-field-help" id="field-1-error-help">Choose where requests will run.</p>
+            <p class="atom-field-error" id="field-1-error-message">Choose an environment.</p>
+        </div>
+    </SampleRow>
+</SampleSection>
+<SampleSection title="Textarea">
+    <SampleRow title="Help text">
+        <div class="atom-field">
+            <label for="field-2-example">Description</label>
+            <textarea id="field-2-example" rows="3" aria-describedby="field-2-example-help">Reference material for the Projects API.</textarea>
+            <p class="atom-field-help" id="field-2-example-help">Summarize the project in one or two sentences.</p>
+        </div>
+    </SampleRow>
+    <SampleRow title="Error">
+        <div class="atom-field">
+            <label for="field-2-error">Description</label>
+            <textarea id="field-2-error" rows="3" aria-describedby="field-2-error-help field-2-error-message" aria-invalid="true"></textarea>
+            <p class="atom-field-help" id="field-2-error-help">Summarize the project in one or two sentences.</p>
+            <p class="atom-field-error" id="field-2-error-message">Enter a description.</p>
+        </div>
+    </SampleRow>
+</SampleSection>
+
+<SampleSection title="Checkboxes">
+    <fieldset class="atom-choice-group">
+        <legend>Notification preferences</legend>
+        <label class="atom-choice">
+            <input type="checkbox" checked>
+            Email notifications
+        </label>
+        <label class="atom-choice">
+            <input type="checkbox" disabled>
+            Weekly summary
+        </label>
+    </fieldset>
+</SampleSection>
+<SampleSection title="Radio buttons">
+    <fieldset class="atom-choice-group">
+        <legend>Default environment</legend>
+        <label class="atom-choice">
+            <input type="radio" name="example-environment" checked>
+            Development
+        </label>
+        <label class="atom-choice">
+            <input type="radio" name="example-environment" disabled>
+            Production
+        </label>
+        <label class="atom-choice">
+            <input type="radio" name="example-environment">
+            Staging
+        </label>
+    </fieldset>
+</SampleSection>
+<SampleSection title="Switches">
+    <fieldset class="atom-choice-group">
+        <legend>Display and logging settings</legend>
+        <label class="atom-choice">
+            <input type="checkbox" role="switch" checked>
+            Show timestamps
+        </label>
+        <label class="atom-choice">
+            <input type="checkbox" role="switch" disabled>
+            Enable audit logging
+        </label>
+    </fieldset>
+</SampleSection>
+
+<SampleSection title="Field availability">
+    <SampleRow title="Read-only">
+        <div class="atom-field">
+            <label for="example-project-id">Project ID</label>
+            <input id="example-project-id" type="text" value="project-42" readonly aria-describedby="project-id-help">
+            <p id="project-id-help" class="atom-field-help">You can select and copy this ID.</p>
+        </div>
+    </SampleRow>
+    <SampleRow title="Disabled">
+        <div class="atom-field">
+            <label for="example-production-region">Production region</label>
+            <select id="example-production-region" disabled aria-describedby="production-region-help">
+                <option>Europe</option>
+            </select>
+            <p id="production-region-help" class="atom-field-help">Enable production access to change the region.</p>
+        </div>
+    </SampleRow>
+</SampleSection>
+
+<SampleSection title="Native inputs">
+    <SampleRow title="Number and range">
+        <div class="atom-field">
+            <label for="retry-count">Retry count</label>
+            <input id="retry-count" type="number" min="0" max="5" value="2">
+        </div>
+        <div class="atom-field">
+            <label for="sampling-rate">Sampling rate</label>
+            <input id="sampling-rate" type="range" min="0" max="100" step="10" value="50">
+        </div>
+    </SampleRow>
+    <SampleRow title="Date and search">
+        <div class="atom-field">
+            <label for="start-date">Start date</label>
+            <input id="start-date" type="date">
+        </div>
+        <div class="atom-field">
+            <label for="search-events">Search events</label>
+            <input id="search-events" type="search" placeholder="Search by name">
+        </div>
+    </SampleRow>
+</SampleSection>
+
+<SampleSection id="required-field" title="Required field">
+    <form class="atom-stack" data-gap="sm" action="/form-fields#required-field" method="get">
+        <div class="atom-field">
+            <label for="required-project">Project name <span class="atom-field-help" aria-hidden="true">(required)</span></label>
+            <input id="required-project" name="project" type="text" required minlength="3" aria-describedby="required-project-help">
+            <p class="atom-field-help" id="required-project-help">Use at least 3 characters.</p>
+        </div>
+        <div>
+            <button class="atom-button" data-variant="primary" type="submit">Check project name</button>
+        </div>
+    </form>
+</SampleSection>
+
+<SampleSection id="file-input" title="File input">
+    <div class="atom-field">
+        <label for="example-attachment">Attachment</label>
+        <input id="example-attachment" type="file" accept=".txt,.log" aria-describedby="example-attachment-help">
+        <p class="atom-field-help" id="example-attachment-help">Choose a .txt or .log file. This example keeps the file on your device.</p>
+    </div>
+    <div class="atom-field">
+        <label for="disabled-upload">Upload unavailable</label>
+        <input id="disabled-upload" type="file" disabled>
+    </div>
+</SampleSection>
+
+<SampleSection id="field-with-action" title="Field with an icon and action">
+    <form class="atom-field" action="/form-fields#field-with-action" method="get">
+        <label for="example-log-filter">Filter logs</label>
+        <div class="atom-field-control">
+            <svg class="atom-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                <circle cx="11" cy="11" r="7" />
+                <path d="m16 16 4 4" />
+            </svg>
+            <input id="example-log-filter" type="text" placeholder="Filter by text">
+            <button class="atom-button" data-variant="ghost" data-size="sm" type="reset">Clear</button>
+        </div>
+    </form>
+</SampleSection>

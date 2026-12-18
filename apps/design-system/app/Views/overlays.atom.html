@@ -1,0 +1,27 @@
+<h1>Overlays</h1>
+
+<SampleSection id="overlays" title="Dialog, tooltip, and toast">
+    <button class="atom-button" type="button" data-open-dialog="example-confirmation" aria-haspopup="dialog">Review archive action</button>
+    <dialog class="atom-panel atom-dialog" id="example-confirmation" aria-labelledby="archive-title" aria-describedby="archive-description">
+        <header class="atom-panel-header"><h3 id="archive-title">Archive this draft?</h3></header>
+        <div class="atom-panel-body"><p id="archive-description">Archived drafts can be restored later.</p></div>
+        <form method="dialog" class="atom-panel-footer atom-inline" data-gap="sm">
+            <button class="atom-button" value="cancel" autofocus>Cancel</button>
+            <button class="atom-button" data-variant="danger" value="confirm">Archive</button>
+        </form>
+    </dialog>
+    <p class="atom-toast atom-alert" data-variant="success" role="status"></p>
+    <span class="atom-tooltip">
+        <span class="atom-tooltip-trigger" tabindex="0" aria-describedby="archive-hint">Archive help</span>
+        <span id="archive-hint" role="tooltip">Archived items remain recoverable.</span>
+    </span>
+</SampleSection>
+
+<SampleSection id="keyboard-hints" title="Keyboard hints">
+    <div class="atom-stack" data-gap="xs">
+        <span>Press <kbd class="atom-kbd" data-size="lg">Escape</kbd> to dismiss an open tooltip.</span>
+        <span>Press <kbd class="atom-kbd" data-size="sm">Shift</kbd> + <kbd class="atom-kbd" data-size="sm">Tab</kbd> to move focus backward.</span>
+    </div>
+</SampleSection>
+
+<script src="/scripts/common-ui.js" defer></script>

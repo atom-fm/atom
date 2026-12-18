@@ -1,0 +1,13 @@
+<section class="atom-panel sample-row" data-appearance="bare" :id="$this->id">
+    @if(trim($this->title) !== "")
+        <header class="atom-panel-header">
+            <h3>{{ $this->title }}</h3>
+        </header>
+    @endif
+    <div class="atom-panel-body specimen-row">
+        {{ $context->fragmentHtml($this->content) }}
+    </div>
+    @if($this->showSource)
+        <SampleSource :id="$this->id" :sample="$this->content" />
+    @endif
+</section>

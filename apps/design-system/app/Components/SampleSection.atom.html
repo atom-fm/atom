@@ -1,0 +1,11 @@
+<section class="atom-panel sample-section" data-header="tinted" :id="$this->id">
+    <header class="atom-panel-header">
+        <h2>{{ $this->title }}</h2>
+    </header>
+    <div class="atom-panel-body specimen-row">
+        {{ $context->fragmentHtml($this->content) }}
+    </div>
+    @if($this->showSource)
+        <SampleSource :id="$this->id" :sample="$this->content" />
+    @endif
+</section>

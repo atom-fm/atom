@@ -1,0 +1,246 @@
+.atom-field {
+    display: grid;
+    gap: var(--space-4);
+    inline-size: min(100%, 24rem);
+    min-inline-size: 0;
+}
+
+.atom-field > label { font-weight: var(--font-weight-semibold); }
+
+.atom-field > :is(input, select, textarea) {
+    min-inline-size: 0;
+    inline-size: 100%;
+    padding: var(--space-8) var(--space-12);
+    border: 1px solid var(--color-control-border);
+    border-radius: var(--radius-4);
+    background: var(--color-surface);
+    color: var(--color-ink);
+    font: inherit;
+}
+
+.atom-field > textarea { resize: vertical; }
+
+.atom-field > :where(input, select, textarea):focus {
+    border-color: var(--color-accent);
+}
+
+.atom-field > [aria-invalid="true"] {
+    border-color: var(--color-danger-text);
+}
+
+.atom-field-help,
+.atom-field-error {
+    margin: 0;
+    font-size: var(--text-caption);
+}
+
+.atom-field > label,
+.atom-field-help,
+.atom-field-error {
+    overflow-wrap: anywhere;
+}
+
+.atom-field-help { color: var(--color-muted); }
+.atom-field-error { color: var(--color-danger-text); }
+
+@media (forced-colors: active) {
+    .atom-field-error { font-weight: var(--font-weight-semibold); }
+
+    .atom-field > :is(input, select, textarea):is([aria-invalid="true"], :user-invalid),
+    .atom-field-control:has(> input:is([aria-invalid="true"], :user-invalid)) {
+        border-style: dashed;
+    }
+}
+
+.atom-choice-group {
+    display: grid;
+    gap: var(--space-8);
+    min-inline-size: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.atom-choice-group > legend {
+    margin-block-end: var(--space-8);
+    font-weight: var(--font-weight-semibold);
+}
+
+.atom-choice {
+    display: flex;
+    align-items: center;
+    gap: var(--space-8);
+    overflow-wrap: anywhere;
+}
+
+.atom-choice > input {
+    flex: none;
+    margin: 0;
+    accent-color: var(--color-accent);
+}
+
+.atom-choice:has(> input:disabled) {
+    color: var(--color-muted);
+}
+
+.atom-choice > input[role="switch"] {
+    appearance: none;
+    display: grid;
+    align-items: center;
+    inline-size: 2.5rem;
+    block-size: 1.5rem;
+    padding-inline: 0.125rem;
+    border: 1px solid var(--color-muted);
+    border-radius: var(--radius-pill);
+    background: var(--color-muted);
+}
+
+.atom-choice > input[role="switch"]::before {
+    content: "";
+    inline-size: 1rem;
+    block-size: 1rem;
+    border-radius: var(--radius-circle);
+    background: var(--color-surface);
+}
+
+.atom-choice > input[role="switch"]:checked {
+    border-color: var(--color-accent);
+    background: var(--color-accent);
+}
+
+.atom-choice > input[role="switch"]:checked::before {
+    justify-self: end;
+}
+
+.atom-choice > input[role="switch"]:disabled {
+    opacity: 0.55;
+}
+
+@media (forced-colors: active) {
+    .atom-choice > input[role="switch"] {
+        appearance: auto;
+        display: inline-block;
+        inline-size: auto;
+        block-size: auto;
+        padding: 0;
+        accent-color: auto;
+    }
+
+    .atom-choice > input[role="switch"]:disabled { opacity: 1; }
+    .atom-choice > input[role="switch"]::before { content: none; }
+}
+
+.atom-field > :is(input, textarea)[readonly],
+.atom-field > :is(input, select, textarea):disabled {
+    background: var(--color-canvas);
+}
+
+.atom-field > :is(input, select, textarea):disabled {
+    border-color: var(--color-line);
+    color: var(--color-muted);
+    opacity: 1;
+}
+
+.atom-field > input[type="range"] {
+    padding: 0;
+    accent-color: var(--color-primary);
+}
+
+.atom-validation-summary > ul {
+    margin-block: var(--space-4) 0;
+}
+
+.atom-validation-summary a {
+    color: inherit;
+}
+
+.atom-field > :is(input, select, textarea):user-invalid {
+    border-color: var(--color-danger-text);
+}
+
+.atom-field-control {
+    min-inline-size: 0;
+    display: flex;
+    align-items: center;
+    gap: var(--space-8);
+    padding: var(--space-4) var(--space-8);
+    border: 1px solid var(--color-control-border);
+    border-radius: var(--radius-4);
+    background: var(--color-surface);
+    color: var(--color-muted);
+}
+
+.atom-field-control:focus-within {
+    border-color: var(--color-accent);
+}
+
+.atom-field-control > :is(.atom-icon, .atom-button) {
+    flex: none;
+}
+
+.atom-field-control > input {
+    flex: 1 1 0;
+    min-inline-size: 0;
+    padding: var(--space-4);
+    border: 0;
+    background: transparent;
+    color: var(--color-ink);
+    font: inherit;
+}
+
+.atom-field > :is(input, textarea)::placeholder,
+.atom-field-control > input::placeholder {
+    color: var(--color-muted);
+    opacity: 1;
+}
+
+.atom-field > input[type="file"] {
+    padding: var(--space-4);
+}
+
+.atom-field > input[type="file"]::file-selector-button {
+    margin-inline-end: var(--space-8);
+    padding: var(--space-4) var(--space-8);
+    border: 1px solid var(--color-control-border);
+    border-radius: var(--radius-4);
+    background: var(--color-canvas);
+    color: var(--color-ink);
+    font: inherit;
+}
+
+.atom-field > input[type="file"]:enabled::file-selector-button {
+    cursor: pointer;
+}
+
+.atom-field > input[type="file"]:enabled::file-selector-button:hover {
+    background: color-mix(in oklab, var(--color-canvas), var(--color-ink) 8%);
+}
+
+.atom-field > input[type="file"]:disabled::file-selector-button {
+    border-color: var(--color-line);
+    color: var(--color-muted);
+}
+
+@media (forced-colors: active) {
+    .atom-field > input[type="file"]:disabled::file-selector-button {
+        border-color: GrayText;
+        color: GrayText;
+    }
+}
+
+.atom-field-control:has(> input:is([aria-invalid="true"], :user-invalid)) {
+    border-color: var(--color-danger-text);
+}
+
+.atom-field-control:has(> input:is([readonly], :disabled)) {
+    background: var(--color-canvas);
+}
+
+.atom-field-control:has(> input:disabled) {
+    border-color: var(--color-line);
+}
+
+.atom-field-control > input:disabled {
+    color: var(--color-muted);
+    opacity: 1;
+}

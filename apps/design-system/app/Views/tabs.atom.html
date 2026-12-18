@@ -1,0 +1,32 @@
+<h1>Tabs</h1>
+<SampleSection id="tabs" title="API response">
+    <div class="atom-tabs-frame">
+        <div class="atom-tabs" role="group" aria-label="API response tabs preview">
+            <span class="atom-tab" aria-current="true">
+                <svg class="atom-icon atom-tab__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="m8 6-6 6 6 6m8-12 6 6-6 6"/>
+                </svg>
+                <span class="atom-tab__label">Body</span>
+            </span>
+            <span class="atom-tab">
+                <span class="atom-tab__label">Headers</span>
+                <span class="atom-badge atom-tab__badge" data-size="xs" >1</span>
+            </span>
+            <span class="atom-tab" aria-disabled="true"><span class="atom-tab__label">Timing</span></span>
+        </div>
+        <div class="atom-tabs__panel atom-code-block">
+            <pre tabindex="0" role="region" aria-label="JSON response body"><code>{
+  "id": 42,
+  "name": "Documentation",
+  "self": "/api/projects/42/documentation/revisions/latest"
+}</code></pre>
+        </div>
+    </div>
+</SampleSection>
+<SampleSection title="Navigation links">
+    <nav class="atom-tabs" aria-label="Related components">
+        <a class="atom-tab" href="/tabs" aria-current="page">Tabs</a>
+        <a class="atom-tab" href="/pagination">Pagination</a>
+        <a class="atom-tab" href="/table">Table</a>
+    </nav>
+</SampleSection>

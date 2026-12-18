@@ -1,0 +1,41 @@
+.atom-spinner, .atom-button__spinner {
+    width: 1em;
+    height: 1em;
+    flex-shrink: 0;
+    border: 2px solid var(--atom-spinner-color, currentColor);
+    border-right-color: transparent;
+    border-radius: var(--radius-circle);
+    animation: atom-spinner-rotate var(--duration-spin) linear infinite;
+}
+
+.atom-spinner[data-variant="success"] { --atom-spinner-color: var(--color-success-text); }
+.atom-spinner[data-variant="warning"] { --atom-spinner-color: var(--color-warning-text); }
+.atom-spinner[data-variant="danger"] { --atom-spinner-color: var(--color-danger-text); }
+.atom-spinner[data-variant="neutral"] { --atom-spinner-color: var(--color-neutral); }
+
+.atom-spinner[data-size="sm"] {
+    inline-size: var(--icon-sm);
+    block-size: var(--icon-sm);
+}
+
+.atom-spinner[data-size="lg"] {
+    inline-size: calc(var(--space-24) + var(--space-4));
+    block-size: calc(var(--space-24) + var(--space-4));
+    border-width: 3px;
+}
+
+@keyframes atom-spinner-rotate {
+    to { rotate: 360deg; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .atom-spinner, .atom-button__spinner { animation: none; }
+}
+
+@media (forced-colors: active) {
+    .atom-spinner, .atom-button__spinner {
+        forced-color-adjust: none;
+        border-color: CanvasText;
+        border-right-color: transparent;
+    }
+}

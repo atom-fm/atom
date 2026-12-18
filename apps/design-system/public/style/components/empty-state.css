@@ -1,0 +1,37 @@
+.atom-empty-state {
+    display: grid;
+    justify-items: center;
+    gap: var(--space-8);
+    inline-size: 100%;
+    padding: var(--space-24) var(--space-16);
+    border: 1px dashed var(--color-line);
+    border-radius: var(--radius-8);
+    background: var(--color-canvas);
+    text-align: center;
+}
+
+:is(.atom-empty-state-title, .atom-empty-state__title),
+:is(.atom-empty-state-message, .atom-empty-state__description) {
+    margin: 0;
+}
+
+:is(.atom-empty-state-title, .atom-empty-state__title) {
+    font-size: var(--text-body);
+}
+
+:is(.atom-empty-state-message, .atom-empty-state__description) {
+    color: var(--color-muted);
+}
+
+:is(.atom-empty-state-action, .atom-empty-state__actions) {
+    margin-block-start: var(--space-8);
+}
+
+.atom-empty-state__actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--space-8);
+    min-inline-size: 0;
+    max-inline-size: 100%;
+}

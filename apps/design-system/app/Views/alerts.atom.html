@@ -1,0 +1,68 @@
+<h1>Alerts</h1>
+<SampleSection id="alert" title="Variants">
+    <div class="atom-stack" data-gap="sm" style="inline-size: 100%;">
+        <div class="atom-alert" data-variant="neutral" data-appearance="soft">
+            <strong>Workspace defaults</strong>
+            <p>Requests inherit the workspace configuration.</p>
+        </div>
+        <div class="atom-alert" data-variant="primary" data-appearance="soft">
+            <strong>Project setup</strong>
+            <p>Choose an environment to get started.</p>
+        </div>
+        <div class="atom-alert" data-variant="secondary" data-appearance="soft">
+            <strong>Shared settings</strong>
+            <p>Team members use these defaults.</p>
+        </div>
+        <div class="atom-alert" data-variant="success">
+            <strong>Project saved</strong>
+            <p>Your changes are ready to review.</p>
+        </div>
+        <div class="atom-alert" data-variant="warning">
+            <strong>Token expires soon</strong>
+            <p>Rotate the token before it expires.</p>
+        </div>
+        <div class="atom-alert" data-variant="danger">
+            <strong>Request failed</strong>
+            <p>Check the request body and try again.</p>
+        </div>
+        <div class="atom-alert" data-variant="info">
+            <strong>Sandbox mode</strong>
+            <p>Requests use sample data.</p>
+        </div>
+    </div>
+</SampleSection>
+<SampleSection id="alert-appearances" title="Appearances">
+    <div class="atom-stack" data-gap="sm" style="inline-size: 100%;">
+        <div class="atom-alert" data-variant="info" data-appearance="soft"><strong>Soft</strong></div>
+        <div class="atom-alert" data-variant="info" data-appearance="solid"><strong>Solid</strong></div>
+        <div class="atom-alert" data-variant="info" data-appearance="outline"><strong>Outline</strong></div>
+        <div class="atom-alert" data-variant="info" data-appearance="ghost"><strong>Ghost</strong></div>
+    </div>
+</SampleSection>
+
+<SampleSection id="alert-sizes" title="Sizes">
+    <div class="atom-stack" data-gap="sm" style="inline-size: 100%;">
+        <div class="atom-alert" data-variant="info" data-size="sm"><strong>Small</strong></div>
+        <div class="atom-alert" data-variant="info"><strong>Default</strong></div>
+        <div class="atom-alert" data-variant="info" data-size="lg"><strong>Large</strong></div>
+    </div>
+</SampleSection>
+
+<SampleSection id="alert-composition" title="Icon, description, and action">
+    <div class="atom-stack" data-gap="sm" style="inline-size: 100%;">
+        <div class="atom-alert" data-variant="warning">
+            <span class="atom-alert__icon" aria-hidden="true">
+                <svg class="atom-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                    <circle cx="12" cy="12" r="9" /><path d="M12 8v4m0 4h.01" />
+                </svg>
+            </span>
+            <div class="atom-alert__content">
+                <strong class="atom-alert__title">Validation needed</strong>
+                <p class="atom-alert__description">Review the required fields before submitting.</p>
+            </div>
+            <div class="atom-alert__actions">
+                <a class="atom-button" data-size="sm" href="/form-fields#validation-summary">View validation example</a>
+            </div>
+        </div>
+    </div>
+</SampleSection>

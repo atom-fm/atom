@@ -1,0 +1,205 @@
+<h1>Layout primitives</h1>
+<SampleSection id="stack" title="Stack">
+    <div class="atom-stack" data-gap="sm" data-align="start">
+        <span class="atom-badge" data-variant="info">Draft</span>
+        <strong>Project documentation</strong>
+        <a class="atom-button" href="/badges">View badge examples</a>
+    </div>
+</SampleSection>
+<SampleSection id="inline" title="Inline">
+    <div class="atom-inline" data-gap="sm" data-justify="between" style="inline-size: 100%;">
+        <div class="atom-inline" data-gap="sm">
+            <a class="atom-button" href="/buttons">View button examples</a>
+            <a class="atom-button" href="/badges">View badge examples</a>
+        </div>
+        <span class="atom-badge" data-variant="success">Ready</span>
+    </div>
+</SampleSection>
+<SampleSection id="grid" title="Grid">
+    <ul class="atom-grid atom-list" role="list" data-gap="sm" style="inline-size: 100%;">
+        <li style="padding: var(--space-12); background: var(--color-canvas);">Overview</li>
+        <li style="padding: var(--space-12); background: var(--color-canvas);">Activity</li>
+        <li style="padding: var(--space-12); background: var(--color-canvas);">Settings</li>
+    </ul>
+</SampleSection>
+<SampleSection id="navbar-example" title="Navbar">
+    <SampleRow id="navbar-contained" title="Contained">
+        <header class="atom-navbar" style="inline-size: 100%;">
+            <div class="atom-navbar-content">
+                <a class="atom-navbar-brand" href="/">Atom design system</a>
+                <nav class="atom-inline" data-gap="sm" aria-label="Example navbar links">
+                    <a class="atom-button" data-size="sm" href="/buttons">Buttons</a>
+                    <a class="atom-button" data-size="sm" href="/badges">Badges</a>
+                </nav>
+            </div>
+        </header>
+    </SampleRow>
+    <SampleRow id="navbar-sticky" title="Full width and sticky">
+        <div class="navbar-scroll-example" tabindex="0" role="region" aria-label="Scrollable navbar example">
+            <header class="atom-navbar" data-width="full" data-position="sticky">
+                <div class="atom-navbar-content">
+                    <a class="atom-navbar-brand" href="/">Components</a>
+                    <a class="atom-button" data-size="sm" href="/buttons">Buttons</a>
+                </div>
+            </header>
+            <ul class="atom-link-list" role="list">
+                <li><a href="/primitives#panel">Panel</a></li>
+                <li><a href="/table">Table</a></li>
+                <li><a href="/primitives#toolbar">Toolbar</a></li>
+                <li><a href="/tabs">Tabs</a></li>
+                <li><a href="/pagination">Pagination</a></li>
+            </ul>
+        </div>
+    </SampleRow>
+</SampleSection>
+<SampleSection id="side-menu-example" title="Side menu">
+    <nav class="atom-side-menu" aria-label="Example side menu">
+        <div class="atom-side-menu-group">
+            <strong class="atom-side-menu-heading" id="example-menu-foundations">Foundations</strong>
+            <ul class="atom-side-menu-list" role="list" aria-labelledby="example-menu-foundations">
+                <li class="atom-side-menu-item"><a class="atom-side-menu-link" href="/colors">Colors</a></li>
+                <li class="atom-side-menu-item"><a class="atom-side-menu-link" href="/typography">Typography</a></li>
+            </ul>
+        </div>
+        <hr class="atom-side-menu-divider" aria-hidden="true">
+        <div class="atom-side-menu-group">
+            <strong class="atom-side-menu-heading" id="example-menu-components">Components</strong>
+            <ul class="atom-side-menu-list" role="list" aria-labelledby="example-menu-components">
+                <li class="atom-side-menu-item"><a class="atom-side-menu-link" href="/primitives" aria-current="page">Layout</a></li>
+                <li class="atom-side-menu-item"><a class="atom-side-menu-link" href="/buttons">Buttons</a></li>
+            </ul>
+        </div>
+    </nav>
+</SampleSection>
+<SampleSection id="panel" title="Panel">
+    <SampleRow title="Raised panel with footer">
+        <article class="atom-panel" data-elevation="raised" data-header="tinted">
+            <header class="atom-panel-header"><h4>Project documentation</h4></header>
+            <div class="atom-panel-body"><p>Usage examples and setup instructions.</p></div>
+            <footer class="atom-panel-footer">
+                <a class="atom-button" href="/table">View table example</a>
+            </footer>
+        </article>
+    </SampleRow>
+    <SampleRow title="Compact panel without footer">
+        <article class="atom-panel" data-elevation="flat" data-padding="sm">
+            <header class="atom-panel-header"><h4>Build status</h4></header>
+            <div class="atom-panel-body">
+                <span class="atom-badge" data-variant="success">Passing</span>
+            </div>
+        </article>
+    </SampleRow>
+    <SampleRow title="Panel with flush table">
+        <article class="atom-panel" data-padding="none" style="inline-size: 100%;">
+            <header class="atom-panel__header">
+                <div class="atom-panel__main">
+                    <h4 class="atom-panel__title">Project checks</h4>
+                    <p class="atom-panel__description">Latest results</p>
+                </div>
+                <div class="atom-panel__actions"><a class="atom-button" data-size="sm" href="/table">View tables</a></div>
+            </header>
+            <div class="atom-panel__body">
+                <div class="atom-table-wrap">
+                    <table class="atom-table">
+                        <thead><tr><th scope="col">Check</th><th scope="col">Status</th></tr></thead>
+                        <tbody><tr><th class="atom-table__cell" scope="row">Build</th><td class="atom-table__cell">Passing</td></tr></tbody>
+                    </table>
+                </div>
+            </div>
+        </article>
+    </SampleRow>
+</SampleSection>
+
+<SampleSection id="toolbar" title="Toolbar">
+    <form class="atom-toolbar" data-appearance="flat" data-gap="sm" data-align="end" data-justify="end" action="/primitives" method="get" role="search" aria-label="Endpoint search example">
+        <div class="atom-toolbar__section atom-toolbar__section--start">
+            <div class="atom-field">
+                <label for="toolbar-search">Search endpoints</label>
+                <input id="toolbar-search" name="q" type="search" placeholder="Search by path">
+            </div>
+            <div class="atom-field">
+                <label for="toolbar-method">Method</label>
+                <select id="toolbar-method" name="method">
+                    <option value="">All methods</option>
+                    <option>GET</option>
+                    <option>POST</option>
+                    <option>PATCH</option>
+                    <option>DELETE</option>
+                </select>
+            </div>
+        </div>
+        <div class="atom-toolbar__section atom-toolbar__section--end">
+            <button class="atom-button" data-variant="primary" type="submit">Search</button>
+            <button class="atom-button" type="reset">Reset</button>
+        </div>
+    </form>
+</SampleSection>
+<SampleSection title="Plain toolbar">
+    <nav class="atom-toolbar" data-appearance="plain" data-gap="sm" aria-label="Table and pagination examples">
+        <a class="atom-button" href="/table">Table</a>
+        <a class="atom-button" href="/pagination">Pagination</a>
+    </nav>
+</SampleSection>
+<SampleSection title="Framed toolbar">
+    <nav class="atom-toolbar" data-appearance="framed" data-gap="sm" aria-label="Foundation examples">
+        <a class="atom-button" href="/colors">Colors</a>
+        <a class="atom-button" href="/spacing">Spacing</a>
+    </nav>
+</SampleSection>
+<SampleSection id="code-block" title="Code Block">
+    <figure class="atom-panel atom-code-block">
+        <figcaption class="atom-panel__header">
+            <strong class="atom-panel__main">JSON</strong>
+            <button class="atom-button" data-size="sm" type="button" data-copy-code="code-example">Copy</button>
+        </figcaption>
+        <pre class="atom-panel__body" tabindex="0" role="region" aria-label="JSON source"><code id="code-example">{
+  "id": 42,
+  "name": "Documentation",
+  "status": "active",
+  "self": "/api/projects/42/documentation/revisions/latest"
+}</code></pre>
+        <div class="atom-panel__footer atom-code-block-status" role="status"></div>
+    </figure>
+</SampleSection>
+
+<SampleSection id="empty-state" title="Empty State">
+    <div class="atom-empty-state">
+        <h3 class="atom-empty-state__title">No matching endpoints</h3>
+        <p class="atom-empty-state__description">Browse all endpoints or return to the search controls.</p>
+        <div class="atom-empty-state__actions">
+            <a class="atom-button" data-variant="primary" href="/table">Browse endpoints</a>
+            <a class="atom-button" href="#toolbar-search">Return to search</a>
+        </div>
+    </div>
+</SampleSection>
+
+<SampleSection id="disclosure" title="Disclosure">
+    <SampleRow title="Single disclosure">
+        <details class="atom-disclosure">
+            <summary>Database connection details</summary>
+            <div class="atom-disclosure-body">
+                <p>The primary connection responded in 12 ms.</p>
+            </div>
+        </details>
+    </SampleRow>
+    <SampleRow title="Exclusive group">
+        <div class="atom-stack" data-gap="sm" style="inline-size: 100%;">
+            <details class="atom-details" name="diagnostic-details" open>
+                <summary class="atom-details__summary">Database diagnostics</summary>
+                <div class="atom-details__content"><p>The primary connection responded in 12 ms.</p></div>
+            </details>
+            <details class="atom-details" name="diagnostic-details">
+                <summary class="atom-details__summary">Queue diagnostics</summary>
+                <div class="atom-details__content"><p>The worker has processed every queued job.</p></div>
+            </details>
+        </div>
+    </SampleRow>
+</SampleSection>
+
+<SampleSection id="vertical-divider" title="Vertical divider">
+    <div class="atom-inline" data-gap="sm">
+        <span>Staging</span>
+        <hr class="atom-divider" aria-orientation="vertical">
+        <span>Europe</span>
+    </div>
+</SampleSection>

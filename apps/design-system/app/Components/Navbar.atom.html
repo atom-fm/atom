@@ -1,0 +1,5 @@
+<header class="atom-container atom-navbar" :data-width="$this->width" :data-position="$this->position" :id="$this->id" :tabindex="$this->id === null ? null : -1">
+    <div class="atom-navbar-content">
+        {{ $context->fragmentHtml($this->content) }}
+    </div>
+</header>

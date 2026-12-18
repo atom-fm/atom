@@ -1,0 +1,52 @@
+.atom-button-group {
+    display: inline-flex;
+    align-items: stretch;
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    vertical-align: middle;
+}
+
+.atom-button-group > .atom-button {
+    position: relative;
+    border-radius: 0;
+}
+
+.atom-button-group > .atom-button:is(:hover, [aria-pressed="true"]) {
+    z-index: 1;
+}
+
+.atom-button-group > .atom-button:focus-visible {
+    z-index: 2;
+}
+
+.atom-button-group:not([data-orientation="vertical"]) > .atom-button + .atom-button {
+    margin-inline-start: -1px;
+}
+
+.atom-button-group:not([data-orientation="vertical"]) > .atom-button:first-child {
+    border-start-start-radius: var(--radius-4);
+    border-end-start-radius: var(--radius-4);
+}
+
+.atom-button-group:not([data-orientation="vertical"]) > .atom-button:last-child {
+    border-start-end-radius: var(--radius-4);
+    border-end-end-radius: var(--radius-4);
+}
+
+.atom-button-group[data-orientation="vertical"] {
+    flex-direction: column;
+}
+
+.atom-button-group[data-orientation="vertical"] > .atom-button + .atom-button {
+    margin-block-start: -1px;
+}
+
+.atom-button-group[data-orientation="vertical"] > .atom-button:first-child {
+    border-start-start-radius: var(--radius-4);
+    border-start-end-radius: var(--radius-4);
+}
+
+.atom-button-group[data-orientation="vertical"] > .atom-button:last-child {
+    border-end-end-radius: var(--radius-4);
+    border-end-start-radius: var(--radius-4);
+}

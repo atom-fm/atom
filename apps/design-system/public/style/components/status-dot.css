@@ -1,0 +1,30 @@
+.atom-status-dot {
+    --atom-status-dot-color: var(--color-muted);
+    --atom-status-dot-size: var(--space-8);
+    display: inline-flex;
+    align-items: baseline;
+    gap: var(--space-4);
+    font-size: var(--text-caption);
+}
+
+.atom-status-dot::before {
+    content: "";
+    flex: none;
+    inline-size: var(--atom-status-dot-size);
+    block-size: var(--atom-status-dot-size);
+    border: 1px solid var(--atom-status-dot-color);
+    border-radius: var(--radius-circle);
+    background: var(--atom-status-dot-color);
+}
+
+.atom-status-dot[data-size="lg"] { --atom-status-dot-size: var(--space-12); }
+
+.atom-status-dot[data-variant="primary"] { --atom-status-dot-color: var(--color-primary); }
+.atom-status-dot[data-variant="success"] { --atom-status-dot-color: var(--color-success-text); }
+.atom-status-dot[data-variant="warning"] { --atom-status-dot-color: var(--color-warning-text); }
+.atom-status-dot[data-variant="danger"] { --atom-status-dot-color: var(--color-danger-text); }
+.atom-status-dot[data-variant="info"] { --atom-status-dot-color: var(--color-info-text); }
+
+@media (forced-colors: active) {
+    .atom-status-dot::before { border-color: CanvasText; }
+}

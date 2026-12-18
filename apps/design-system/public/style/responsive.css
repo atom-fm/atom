@@ -1,0 +1,25 @@
+/* Shared compact layout breakpoint. */
+@media (max-width: 44rem) {
+    .page-layout {
+        grid-template-columns: minmax(0, 1fr);
+        gap: var(--space-24);
+    }
+
+    .atom-side-menu-list { flex-flow: row wrap; }
+
+    .atom-toolbar__section--end {
+        flex-basis: 100%;
+        justify-content: start;
+        margin-inline-start: 0;
+    }
+}
+
+@media (forced-colors: active) {
+    .atom-side-menu-link[aria-current="page"],
+    .atom-pagination [aria-current="page"],
+    .atom-tabs .atom-tab:is([aria-selected="true"], [aria-current="page"], [aria-current="true"]) {
+        text-decoration: underline;
+        text-decoration-thickness: 2px;
+        text-underline-offset: 0.2em;
+    }
+}

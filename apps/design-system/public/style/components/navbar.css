@@ -1,0 +1,47 @@
+.atom-navbar {
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-12);
+    background: var(--color-surface);
+    box-shadow: var(--shadow-1);
+}
+
+.atom-navbar.atom-container {
+    margin-block-start: var(--space-16);
+}
+
+.atom-navbar[data-width="full"] {
+    inline-size: 100%;
+    margin-block-start: 0;
+    border-inline: 0;
+    border-radius: 0;
+}
+
+.atom-navbar[data-position="sticky"] {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 2;
+}
+
+.atom-navbar-content {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: var(--space-8) var(--space-16);
+    max-inline-size: var(--container-width);
+    margin-inline: auto;
+    padding: var(--space-16);
+}
+
+.atom-navbar-brand {
+    display: inline-block;
+    padding-block: var(--space-4);
+    border-radius: var(--radius-4);
+    color: var(--color-ink);
+    font-weight: var(--font-weight-semibold);
+    text-decoration: none;
+}
+
+.atom-navbar-brand:hover {
+    color: var(--color-accent);
+}

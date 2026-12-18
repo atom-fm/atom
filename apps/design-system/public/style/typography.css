@@ -1,0 +1,13 @@
+:root {
+    --font-sans: "Inter", "Segoe UI", sans-serif;
+    --font-weight-regular: 400;
+    --font-weight-medium: 500;
+    --font-weight-semibold: 600;
+    --font-weight-bold: 700;
+    --text-small: 0.8125rem;
+    --text-caption: 0.875rem;
+    --text-body: 1rem;
+    --text-lead: 1.25rem;
+    --text-heading: 2rem;
+    --text-display: 3rem;
+}
