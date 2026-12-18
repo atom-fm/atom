@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Atom\Tests\Database\Sql;
 
-use Atom\Database\Sql\Compiler\PostgresCompiler;
-use Atom\Database\Sql\Op;
-use Atom\Database\Sql\Query;
+use Atom\Sql\Compiler\PostgresCompiler;
+use Atom\Sql\Op;
+use Atom\Sql\Query;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 

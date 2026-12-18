@@ -2,12 +2,15 @@
 
 declare(strict_types=1);
 
-namespace Atom\Database\Sql\Compiler;
+namespace Atom\Sql\Compiler;
 
-use Atom\Database\Sql\UpsertQuery;
+use Atom\Sql\UpsertQuery;
 
 class MySqlCompiler extends AbstractSqlCompiler
 {
+    // MySQL uses the maximum unsigned BIGINT for an offset without a limit.
+    protected const ?string UNBOUNDED_LIMIT = "18446744073709551615";
+
     protected function defaultValuesClause(): string
     {
         return " () VALUES ()";
@@ -21,25 +24,5 @@ class MySqlCompiler extends AbstractSqlCompiler
             $assignments[] = "{$name} = VALUES({$name})";
         }
         return " ON DUPLICATE KEY UPDATE " . implode(", ", $assignments);
-    }
-
-    protected function quoteIdentifier(string $name): string
-    {
-        return "`" . str_replace("`", "``", $name) . "`";
-    }
-
-    protected function compileLimit(?int $limit, ?int $offset): string
-    {
-        if ($limit === null && $offset !== null) {
-            // MySQL uses the maximum unsigned BIGINT as its unbounded row count.
-            return " LIMIT 18446744073709551615 OFFSET {$offset}";
-        }
-
-        return parent::compileLimit($limit, $offset);
-    }
-
-    protected function compileDeleteLimit(?int $limit): string
-    {
-        return $limit === null ? "" : " LIMIT {$limit}";
     }
 }

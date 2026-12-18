@@ -2,10 +2,14 @@
 
 declare(strict_types=1);
 
-namespace Atom\Database\Sql;
+namespace Atom\Sql;
 
 final class SelectQuery implements SqlQueryInterface
 {
+    use HasWhere {
+        __clone as private cloneWhere;
+    }
+
     private ?Table $from = null;
     /** @var array<int, Column|SelectExpression|ScalarSubquery> */
     private array $columns = [];
@@ -13,7 +17,6 @@ final class SelectQuery implements SqlQueryInterface
     private array $modelColumns = [];
     /** @var Join[] */
     private array $joins = [];
-    private WhereGroup $where;
     /** @var Sort[] */
     private array $orderBy = [];
     /** @var Column[] */
@@ -36,7 +39,7 @@ final class SelectQuery implements SqlQueryInterface
 
     public function __clone()
     {
-        $this->where = clone $this->where;
+        $this->cloneWhere();
         $this->having = clone $this->having;
         $this->joins = array_map(static fn (Join $join) => clone $join, $this->joins);
         foreach ($this->columns as $index => $column) {
@@ -96,27 +99,6 @@ final class SelectQuery implements SqlQueryInterface
     public function subqueryColumn(SelectQuery $query, string $alias): self
     {
         $this->columns[] = new ScalarSubquery($query, $alias);
-        return $this;
-    }
-
-    public function where(string $column, mixed $value): self
-    {
-        $this->where->where($column, $value);
-        return $this;
-    }
-
-    public function orWhere(string $column, mixed $value): self
-    {
-        $this->where->orWhere($column, $value);
-        return $this;
-    }
-
-    /**
-     * @param array<string, mixed> $parameters
-     */
-    public function whereExp(string $expression, array $parameters = []): self
-    {
-        $this->where->whereExp($expression, $parameters);
         return $this;
     }
 
@@ -285,14 +267,6 @@ final class SelectQuery implements SqlQueryInterface
     public function getJoins(): array
     {
         return $this->joins;
-    }
-
-    /**
-     * @return WhereGroup
-     */
-    public function getWhere(): WhereGroup
-    {
-        return $this->where;
     }
 
     /**

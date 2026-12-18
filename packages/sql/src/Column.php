@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Atom\Database\Sql;
+namespace Atom\Sql;
 
 final readonly class Column
 {
@@ -15,9 +15,7 @@ final readonly class Column
 
     public static function from(string $value): self
     {
-        $parts = preg_split('/\s+/', trim($value), 2);
-        $name = $parts[0] ?? "";
-        $alias = $parts[1] ?? null;
+        [$name, $alias] = SqlText::splitAlias($value);
 
         $nameParts = explode(".", $name, 2);
         if (count($nameParts) === 2) {

@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Atom\Database\Sql\Compiler;
+namespace Atom\Sql\Compiler;
 
-use Atom\Database\Sql\Command;
-use Atom\Database\Sql\SqlQueryInterface;
+use Atom\Sql\Command;
+use Atom\Sql\SqlQueryInterface;
 
 interface QueryCompilerInterface
 {

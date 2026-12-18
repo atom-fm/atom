@@ -2,63 +2,68 @@
 
 declare(strict_types=1);
 
-namespace Atom\Database\Sql\Compiler;
+namespace Atom\Sql\Compiler;
 
-use Atom\Database\Sql\Column;
-use Atom\Database\Sql\Command;
-use Atom\Database\Sql\Condition;
-use Atom\Database\Sql\CriteriaExpression;
-use Atom\Database\Sql\DeleteQuery;
-use Atom\Database\Sql\ExistsCondition;
-use Atom\Database\Sql\InSubqueryCondition;
-use Atom\Database\Sql\InsertQuery;
-use Atom\Database\Sql\Join;
-use Atom\Database\Sql\Op;
-use Atom\Database\Sql\ScalarSubquery;
-use Atom\Database\Sql\SelectExpression;
-use Atom\Database\Sql\SelectQuery;
-use Atom\Database\Sql\Sort;
-use Atom\Database\Sql\SqlQueryInterface;
-use Atom\Database\Sql\Table;
-use Atom\Database\Sql\UpdateQuery;
-use Atom\Database\Sql\UpsertQuery;
-use Atom\Database\Sql\WhereGroup;
+use Atom\Sql\AggregateQuery;
+use Atom\Sql\Column;
+use Atom\Sql\Command;
+use Atom\Sql\Condition;
+use Atom\Sql\CriteriaExpression;
+use Atom\Sql\DeleteQuery;
+use Atom\Sql\ExistsCondition;
+use Atom\Sql\InSubqueryCondition;
+use Atom\Sql\InsertQuery;
+use Atom\Sql\Join;
+use Atom\Sql\ScalarSubquery;
+use Atom\Sql\SelectExpression;
+use Atom\Sql\SelectQuery;
+use Atom\Sql\Sort;
+use Atom\Sql\SqlQueryInterface;
+use Atom\Sql\SqlText;
+use Atom\Sql\Table;
+use Atom\Sql\UpdateQuery;
+use Atom\Sql\UpsertQuery;
+use Atom\Sql\WhereGroup;
 use RuntimeException;
 
 abstract class AbstractSqlCompiler implements QueryCompilerInterface
 {
-    /** @var array<string, mixed> */
-    private array $parameters = [];
-    /** @var array<string, true> */
-    private array $callerParameterNames = [];
-    private bool $hasBindingCollision = false;
-    private int $parameterIndex = 0;
+    protected const string IDENTIFIER_QUOTE = "`";
+    protected const ?string UNBOUNDED_LIMIT = null;
+    protected const ?string DELETE_LIMIT_ERROR = null;
+
+    private ParameterBindings $bindings;
 
     public function compile(SqlQueryInterface $query): Command
     {
-        $this->callerParameterNames = [];
-        $this->hasBindingCollision = false;
-        $command = $this->compileQuery($query);
-
-        // A later clause can claim a name already generated in an earlier one.
-        // At this point every caller binding, including those in subqueries, is known.
-        return $this->hasBindingCollision ? $this->compileQuery($query) : $command;
+        $this->bindings = new ParameterBindings();
+        try {
+            $command = $this->compileQuery($query);
+            return $this->bindings->restartIfNeeded() ? $this->compileQuery($query) : $command;
+        } finally {
+            unset($this->bindings);
+        }
     }
 
-    /** @phpstan-impure Collects caller binding names and detects collisions during compilation. */
     private function compileQuery(SqlQueryInterface $query): Command
     {
-        $this->parameters = [];
-        $this->parameterIndex = 0;
-
         return match (true) {
             $query instanceof SelectQuery => $this->compileSelect($query),
+            $query instanceof AggregateQuery => $this->compileAggregateQuery($query),
             $query instanceof InsertQuery => $this->compileInsert($query),
             $query instanceof UpsertQuery => $this->compileUpsert($query),
             $query instanceof UpdateQuery => $this->compileUpdate($query),
             $query instanceof DeleteQuery => $this->compileDelete($query),
             default => throw new RuntimeException("Unsupported SQL query type."),
         };
+    }
+
+    private function compileAggregateQuery(AggregateQuery $query): Command
+    {
+        $aggregate = $this->compileSelectExpression($query->aggregate);
+        $source = $this->compileSelect($query->source);
+
+        return new Command("SELECT {$aggregate} FROM ({$source->sql}) AS page_rows", $source->parameters);
     }
 
     protected function compileSelect(SelectQuery $query): Command
@@ -71,34 +76,14 @@ abstract class AbstractSqlCompiler implements QueryCompilerInterface
 
         $sql .= " FROM " . $this->compileTable($from);
 
-        $joins = $this->compileJoins($query->getJoins());
-        if ($joins !== "") {
-            $sql .= " " . $joins;
-        }
-
-        $where = $this->compileWhere($query->getWhere());
-        if ($where !== "") {
-            $sql .= " WHERE " . $where;
-        }
-
-        $groupBy = $this->compileGroupBy($query->getGroupBy());
-        if ($groupBy !== "") {
-            $sql .= " GROUP BY " . $groupBy;
-        }
-
-        $having = $this->compileWhere($query->getHaving());
-        if ($having !== "") {
-            $sql .= " HAVING " . $having;
-        }
-
-        $orderBy = $this->compileOrderBy($query->getOrderBy());
-        if ($orderBy !== "") {
-            $sql .= " ORDER BY " . $orderBy;
-        }
-
+        $sql .= $this->clause("", $this->compileJoins($query->getJoins()));
+        $sql .= $this->clause("WHERE ", $this->compileWhere($query->getWhere()));
+        $sql .= $this->clause("GROUP BY ", $this->compileGroupBy($query->getGroupBy()));
+        $sql .= $this->clause("HAVING ", $this->compileWhere($query->getHaving()));
+        $sql .= $this->clause("ORDER BY ", $this->compileOrderBy($query->getOrderBy()));
         $sql .= $this->compileLimit($query->getLimit(), $query->getOffset());
 
-        return new Command($sql, $this->parameters);
+        return $this->bindings->command($sql);
     }
 
     protected function compileInsert(InsertQuery $query): Command
@@ -120,9 +105,9 @@ abstract class AbstractSqlCompiler implements QueryCompilerInterface
         $columns = array_keys($values);
         $sql = "INSERT INTO " . $this->compileTable($table);
         $sql .= " (" . implode(", ", array_map(fn(string $column) => $this->compileColumn(Column::from($column)), $columns)) . ")";
-        $sql .= " VALUES (" . implode(", ", array_map(fn(mixed $value) => $this->bind($value), $values)) . ")";
+        $sql .= " VALUES " . $this->compileValueList(array_values($values));
 
-        return new Command($sql, $this->parameters);
+        return $this->bindings->command($sql);
     }
 
     protected function defaultValuesClause(): string
@@ -135,18 +120,15 @@ abstract class AbstractSqlCompiler implements QueryCompilerInterface
         $columns = array_map($this->quoteIdentifier(...), $query->columns);
         $tuples = [];
         foreach ($query->rows as $row) {
-            $bindings = [];
-            foreach ($query->columns as $column) {
-                $bindings[] = $this->bind($row[$column]);
-            }
-            $tuples[] = "(" . implode(", ", $bindings) . ")";
+            $values = array_map(static fn(string $column) => $row[$column], $query->columns);
+            $tuples[] = $this->compileValueList($values);
         }
 
         $sql = "INSERT INTO " . $this->quoteIdentifier($query->table) . " (" . implode(", ", $columns) . ") VALUES " . implode(", ", $tuples);
         if ($query->update !== []) {
             $sql .= $this->compileUpsertConflict($query);
         }
-        return new Command($sql, $this->parameters);
+        return $this->bindings->command($sql);
     }
 
     protected function compileUpsertConflict(UpsertQuery $query): string
@@ -178,12 +160,9 @@ abstract class AbstractSqlCompiler implements QueryCompilerInterface
         }
 
         $sql = "UPDATE " . $this->compileTable($table) . " SET " . implode(", ", $assignments);
-        $where = $this->compileWhere($query->getWhere());
-        if ($where !== "") {
-            $sql .= " WHERE " . $where;
-        }
+        $sql .= $this->clause("WHERE ", $this->compileWhere($query->getWhere()));
 
-        return new Command($sql, $this->parameters);
+        return $this->bindings->command($sql);
     }
 
     protected function compileDelete(DeleteQuery $query): Command
@@ -194,14 +173,11 @@ abstract class AbstractSqlCompiler implements QueryCompilerInterface
         }
 
         $sql = "DELETE FROM " . $this->compileTable($table);
-        $where = $this->compileWhere($query->getWhere());
-        if ($where !== "") {
-            $sql .= " WHERE " . $where;
-        }
+        $sql .= $this->clause("WHERE ", $this->compileWhere($query->getWhere()));
 
         $sql .= $this->compileDeleteLimit($query->getLimit());
 
-        return new Command($sql, $this->parameters);
+        return $this->bindings->command($sql);
     }
 
     /**
@@ -229,7 +205,7 @@ abstract class AbstractSqlCompiler implements QueryCompilerInterface
     protected function compileSelectExpression(SelectExpression $expression): string
     {
         $sql = $expression->aggregate ? $this->compileAggregateExpression($expression->expression) : $expression->expression;
-        $sql = $this->bindFragment($sql, $expression->parameters);
+        $sql = $this->bindings->fragment($sql, $expression->parameters);
         return $expression->alias === null ? $sql : $sql . " " . $this->quoteIdentifier($expression->alias);
     }
 
@@ -321,8 +297,7 @@ abstract class AbstractSqlCompiler implements QueryCompilerInterface
             "LIKE" => "{$column} LIKE {$this->bind($op->value)}" .
                 ($op->escape === null ? "" : " ESCAPE {$this->bind($op->escape)}"),
             "ILIKE" => $this->compileIlike($column, $op->value),
-            "=" => "{$column} = " . ($op->value instanceof Column ? $this->compileColumn($op->value) : $this->bind($op->value)),
-            "<>", ">=", "<=", ">", "<" => "{$column} {$op->operator} " .
+            "=", "<>", ">=", "<=", ">", "<" => "{$column} {$op->operator} " .
                 ($op->value instanceof Column ? $this->compileColumn($op->value) : $this->bind($op->value)),
             default => "{$column} {$op->operator} " . $this->bind($op->value),
         };
@@ -335,31 +310,12 @@ abstract class AbstractSqlCompiler implements QueryCompilerInterface
 
     protected function compileCriteriaExpression(CriteriaExpression $expression): string
     {
-        return $this->quoteExpression($this->bindFragment($expression->expression, $expression->parameters));
+        return $this->quoteExpression($this->bindings->fragment($expression->expression, $expression->parameters));
     }
 
-    /** @param array<string, mixed> $parameters */
-    private function bindFragment(string $sql, array $parameters): string
+    private function clause(string $prefix, string $body): string
     {
-        $bindings = [];
-        foreach ($parameters as $name => $value) {
-            $bindings[":" . ltrim((string) $name, ":")] = $value;
-        }
-
-        $renamed = [];
-        foreach ($bindings as $name => $value) {
-            if (array_key_exists($name, $this->parameters)) {
-                if (isset($this->callerParameterNames[$name])) {
-                    $renamed[$name] = $this->bind($value);
-                    continue;
-                }
-                $this->hasBindingCollision = true;
-            }
-            $this->callerParameterNames[$name] = true;
-            $this->parameters[$name] = $value;
-        }
-
-        return $renamed === [] ? $sql : Command::renamePlaceholders($sql, $renamed);
+        return $body === "" ? "" : " " . $prefix . $body;
     }
 
     /**
@@ -367,7 +323,7 @@ abstract class AbstractSqlCompiler implements QueryCompilerInterface
      */
     protected function compileValueList(array $values): string
     {
-        return "(" . implode(", ", array_map(fn(mixed $value) => $this->bind($value), $values)) . ")";
+        return "(" . implode(", ", array_map($this->bind(...), $values)) . ")";
     }
 
     /**
@@ -378,7 +334,7 @@ abstract class AbstractSqlCompiler implements QueryCompilerInterface
         $parts = [];
         foreach ($sorts as $sort) {
             $column = $sort->column instanceof Column ? $this->compileColumn($sort->column) : $sort->column;
-            $column = $this->bindFragment($column, $sort->parameters);
+            $column = $this->bindings->fragment($column, $sort->parameters);
             $parts[] = $column . " " . $sort->direction;
         }
         return implode(", ", $parts);
@@ -394,11 +350,7 @@ abstract class AbstractSqlCompiler implements QueryCompilerInterface
 
     protected function bind(mixed $value): string
     {
-        do {
-            $name = ":p" . ++$this->parameterIndex;
-        } while (isset($this->callerParameterNames[$name]));
-        $this->parameters[$name] = $value;
-        return $name;
+        return $this->bindings->bind($value);
     }
 
     protected function compileLimit(?int $limit, ?int $offset): string
@@ -411,17 +363,26 @@ abstract class AbstractSqlCompiler implements QueryCompilerInterface
             return " LIMIT {$limit}";
         }
 
+        if ($offset !== null && static::UNBOUNDED_LIMIT !== null) {
+            return " LIMIT " . static::UNBOUNDED_LIMIT . " OFFSET {$offset}";
+        }
+
         return "";
     }
 
     protected function compileDeleteLimit(?int $limit): string
     {
+        if ($limit !== null && static::DELETE_LIMIT_ERROR !== null) {
+            throw new RuntimeException(static::DELETE_LIMIT_ERROR);
+        }
+
         return $limit === null ? "" : " LIMIT {$limit}";
     }
 
     protected function quoteIdentifier(string $name): string
     {
-        return "`" . str_replace("`", "``", $name) . "`";
+        $quote = static::IDENTIFIER_QUOTE;
+        return $quote . str_replace($quote, $quote . $quote, $name) . $quote;
     }
 
     protected function quoteExpression(string $expression): string
@@ -446,13 +407,9 @@ abstract class AbstractSqlCompiler implements QueryCompilerInterface
         ];
 
         return preg_replace_callback(
-            "/'[^']*(?:''[^']*)*'|:[A-Za-z_][A-Za-z0-9_]*|\\b[A-Za-z_][A-Za-z0-9_]*(?:\\.[A-Za-z_][A-Za-z0-9_]*)?\\b/",
+            SqlText::IDENTIFIER,
             function (array $matches) use ($keywords): string {
                 $token = $matches[0];
-
-                if ($token[0] === "'" || $token[0] === ":") {
-                    return $token;
-                }
 
                 $upper = strtoupper($token);
                 if (isset($keywords[$upper])) {

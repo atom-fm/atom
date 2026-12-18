@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Atom\Database\Sql;
+namespace Atom\Sql;
 
 final readonly class Command
 {
@@ -39,15 +39,7 @@ final readonly class Command
      */
     public static function renamePlaceholders(string $sql, array $names): string
     {
-        // Skip SQL literals, quoted identifiers, comments and PostgreSQL casts.
-        $tokens = <<<'REGEX'
-            ~(?:
-                '(?:[^']|'')*' | "(?:[^"]|"")*" | `(?:[^`]|``)*` | \[[^\]]*\]
-                | (?<delimiter>\$(?:[a-z_][a-z_0-9]*)?\$).*?\k<delimiter>
-                | --[^\r\n]* | /\*.*?\*/ | ::
-            )(*SKIP)(*F) | :[a-z_][a-z_0-9]*~isx
-            REGEX;
-        return preg_replace_callback($tokens, static fn (array $match): string => $names[$match[0]] ?? $match[0], $sql)
+        return preg_replace_callback(SqlText::PLACEHOLDER, static fn (array $match): string => $names[$match[0]] ?? $match[0], $sql)
             ?? throw new \RuntimeException("Could not scope query parameters.");
     }
 }

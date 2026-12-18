@@ -4,17 +4,112 @@ declare(strict_types=1);
 
 namespace Atom\Tests\Database\Sql;
 
-use Atom\Database\Sql\Compiler\MySqlCompiler;
-use Atom\Database\Sql\Compiler\PostgresCompiler;
-use Atom\Database\Sql\Compiler\SqliteCompiler;
-use Atom\Database\Sql\Op;
-use Atom\Database\Sql\Query;
+use Atom\Sql\AggregateQuery;
+use Atom\Sql\Compiler\MySqlCompiler;
+use Atom\Sql\Compiler\PostgresCompiler;
+use Atom\Sql\Compiler\SqliteCompiler;
+use Atom\Sql\Op;
+use Atom\Sql\Query;
+use Atom\Sql\SelectExpression;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 
 final class QueryCompilerTest extends TestCase
 {
+    public function testCompilerReleasesBindingsEvenWhenCompilationFails(): void
+    {
+        $compiler = new SqliteCompiler();
+        $value = new \DateTimeImmutable();
+        $reference = \WeakReference::create($value);
+        $command = $compiler->compile(Query::select("logs")->where("created_at", $value));
+        unset($command, $value);
+        self::assertNull($reference->get());
+
+        $value = new \DateTimeImmutable();
+        $reference = \WeakReference::create($value);
+        try {
+            $compiler->compile(Query::delete("logs")->where("created_at", $value)->limit(1));
+            self::fail("SQLite should reject DELETE LIMIT.");
+        } catch (RuntimeException $error) {
+            self::assertStringContainsString("DELETE LIMIT", $error->getMessage());
+        }
+        unset($error, $value);
+        self::assertNull($reference->get());
+        self::assertSame([":p1" => 2], $compiler->compile(Query::select("logs")->where("id", 2))->parameters);
+    }
+
+    public function testNestedBindingsRespectNamesReservedByLaterClauses(): void
+    {
+        $child = Query::select("children")->columns("id")->where("active", 1)
+            ->whereExp("name = :name", ["name" => "Ada"]);
+        $query = Query::select("parents")->subqueryColumn($child, "child_id")
+            ->whereExp("name = :name", [":name" => "Grace"])
+            ->whereExp("deleted_at IS :p1", ["p1" => null])
+            ->orderByExp("score + :p2", ["p2" => 5]);
+
+        $command = (new SqliteCompiler())->compile($query);
+        self::assertSame([":p3" => 1, ":name" => "Ada", ":p4" => "Grace", ":p1" => null, ":p2" => 5], $command->parameters);
+        self::assertStringContainsString('"active" = :p3 AND "name" = :name', $command->sql);
+        self::assertStringContainsString('"name" = :p4 AND "deleted_at" IS :p1', $command->sql);
+    }
+
+    #[TestWith([SqliteCompiler::class, '"'], "SQLite")]
+    #[TestWith([MySqlCompiler::class, "`"], "MySQL")]
+    #[TestWith([PostgresCompiler::class, '"'], "PostgreSQL")]
+    public function testEscapesEmbeddedIdentifierQuotes(string $compilerClass, string $quote): void
+    {
+        $query = Query::select("a{$quote}b")->columns("c{$quote}d");
+        $command = (new $compilerClass())->compile($query);
+
+        self::assertSame("SELECT {$quote}c{$quote}{$quote}d{$quote} FROM {$quote}a{$quote}{$quote}b{$quote}", $command->sql);
+    }
+
+    public function testExplicitAliasesCompileLikeImplicitAliases(): void
+    {
+        $explicit = Query::select("users AS u")->columns("u.id as user_id")
+            ->join("teams As t ON t.id = u.team_id");
+        $implicit = Query::select("users u")->columns("u.id user_id")
+            ->join("teams t ON t.id = u.team_id");
+        foreach ([new SqliteCompiler(), new MySqlCompiler(), new PostgresCompiler()] as $compiler) {
+            self::assertEquals($compiler->compile($implicit), $compiler->compile($explicit));
+        }
+    }
+
+    public function testExpressionKeepsQuotedIdentifiersAndCommentsIntact(): void
+    {
+        $query = Query::select("users AS u")->whereExp('"u"."full name" = :name /* keep words */ and active = 1', ["name" => "Ada"]);
+        $command = (new SqliteCompiler())->compile($query);
+        self::assertStringContainsString('"u"."full name" = :name /* keep words */ AND "active" = 1', $command->sql);
+        self::assertSame([":name" => "Ada"], $command->parameters);
+    }
+
+    public function testQuotedTextIsPreservedWhileRepeatedBindingsAreRenamed(): void
+    {
+        $query = Query::select("users")->where("id", 1)
+            ->whereExp('name = :label', ["label" => "Ada"])
+            ->whereExp('note::text = :label AND "alias:label" <> $$:label$$ /* :label */', ["label" => "Grace"]);
+        $command = (new PostgresCompiler())->compile($query);
+
+        self::assertStringContainsString('"note"::text = :p2 AND "alias:label" <> $$:label$$ /* :label */', $command->sql);
+        self::assertSame([":p1" => 1, ":label" => "Ada", ":p2" => "Grace"], $command->parameters);
+    }
+
+    #[TestWith([SqliteCompiler::class, '"'], "SQLite")]
+    #[TestWith([MySqlCompiler::class, "`"], "MySQL")]
+    #[TestWith([PostgresCompiler::class, '"'], "PostgreSQL")]
+    public function testAggregatesWrapTheOrderedSliceWithItsBindings(string $compilerClass, string $quote): void
+    {
+        $compiler = new $compilerClass();
+        $rows = Query::select("items")->columns("price amount")->where("active", 1)
+            ->orderBy("price")->limit(2)->offset(1);
+        $inner = $compiler->compile($rows);
+        $command = $compiler->compile(new AggregateQuery($rows, SelectExpression::sum("amount")));
+
+        self::assertSame("SELECT SUM({$quote}amount{$quote}) FROM ({$inner->sql}) AS page_rows", $command->sql);
+        self::assertSame([":p1" => 1], $command->parameters);
+    }
+
     public function testCompilesSelectQuery(): void
     {
         $query = Query::select("users")

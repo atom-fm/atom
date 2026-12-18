@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Atom\Database\Sql;
+namespace Atom\Sql;
 
 final readonly class Op
 {
