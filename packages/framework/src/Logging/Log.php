@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace Atom\Logging;
 
 use Closure;
+use Psr\Log\LoggerInterface;
+use Psr\Log\NullLogger;
+use Stringable;
 
 final class Log
 {
@@ -23,7 +26,7 @@ final class Log
     /**
      * @param array<string, mixed> $context
      */
-    public static function info(string $message, array $context = []): void
+    public static function info(string|Stringable $message, array $context = []): void
     {
         self::logger()->info($message, $context);
     }
@@ -31,9 +34,17 @@ final class Log
     /**
      * @param array<string, mixed> $context
      */
-    public static function error(string $message, array $context = []): void
+    public static function error(string|Stringable $message, array $context = []): void
     {
         self::logger()->error($message, $context);
+    }
+
+    /**
+     * @param array<string, mixed> $context
+     */
+    public static function log(string $level, string|Stringable $message, array $context = []): void
+    {
+        self::logger()->log($level, $message, $context);
     }
 
     private static function logger(): LoggerInterface

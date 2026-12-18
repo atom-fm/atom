@@ -8,13 +8,15 @@ use Atom\Application;
 use Atom\Di\Injector;
 use Atom\Logging\FileLogger;
 use Atom\Logging\Log;
-use Atom\Logging\LoggerInterface;
 use Atom\Modules\Logging\Logging;
 use Atom\Modules\Logging\LoggingOptions;
 use Atom\Module\ModuleRegistry;
 use Atom\Http\Request;
 use Atom\Router\Route;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\InvalidArgumentException;
+use Psr\Log\LoggerInterface;
+use Psr\Log\LogLevel;
 use RuntimeException;
 
 final class LoggingTest extends TestCase
@@ -42,6 +44,39 @@ final class LoggingTest extends TestCase
         $this->assertStringContainsString('"message":"Boom"', $contents);
     }
 
+    public function testFileLoggerSupportsAllPsrLevelsAndStringableMessages(): void
+    {
+        $path = $this->tempPath();
+        $logger = new FileLogger($path);
+        $message = new class implements \Stringable {
+            public function __toString(): string
+            {
+                return "Ready";
+            }
+        };
+
+        foreach (["emergency", "alert", "critical", "error", "warning", "notice", "info", "debug"] as $level) {
+            $logger->log($level, $message);
+            self::assertStringContainsString(strtoupper($level) . ": Ready", (string) file_get_contents($path));
+        }
+    }
+
+    public function testFileLoggerRejectsUnknownLevels(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        (new FileLogger($this->tempPath()))->log("unknown", "Test");
+    }
+
+    public function testFileLoggerHandlesRecursiveContext(): void
+    {
+        $path = $this->tempPath();
+        $context = [];
+        $context["self"] = &$context;
+        (new FileLogger($path))->notice("Recursive", $context);
+
+        self::assertStringContainsString('NOTICE: Recursive {"context":"unserializable"}', (string) file_get_contents($path));
+    }
+
     public function testLogFacadeFallsBackToNullLogger(): void
     {
         Log::info("No app yet");
@@ -62,12 +97,15 @@ final class LoggingTest extends TestCase
 
         $logger->info("Injected");
         Log::error("Facade");
+        Log::log(LogLevel::WARNING, "Check");
 
         $contents = file_get_contents($path);
 
         $this->assertIsString($contents);
         $this->assertStringContainsString("INFO: Injected", $contents);
         $this->assertStringContainsString("ERROR: Facade", $contents);
+
+        self::assertStringContainsString("WARNING: Check", $contents);
 
         Application::$app = null;
         Log::info("Standalone");

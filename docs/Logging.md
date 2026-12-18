@@ -62,7 +62,7 @@ Look for `ERROR: Unhandled exception` followed by JSON. The `route_name` field i
 
 A stack trace identifies where a report failed. To see what the application was doing just beforehand, log the report step with the same request ID. Start with `trace-report.php` from [Trace a failed request](#trace-a-failed-request) and the file logger writing to `storage/logs/app.log`.
 
-Add `use Atom\Logging\LoggerInterface;` to the script's imports. Replace its `Route::get(...)` registration with this version. Atom supplies the current request and the configured logger to the route.
+Add `use Psr\Log\LoggerInterface;` to the script's imports. Replace its `Route::get(...)` registration with this version. Atom supplies the current request and the configured logger to the route.
 
 ```php
 Route::get("/reports/daily", static function (Request $request, LoggerInterface $logger): never {
@@ -112,15 +112,17 @@ The script prints `HTTP 500`. The search finds one matching entry in the tempora
 
 ## Facade
 
-For events your application records itself, inject `Atom\Logging\LoggerInterface` into a service. Call `$logger->info()` or `$logger->error()` with a message and an optional array of context fields. A CLI script that has initialized the application can also use the `Log` facade.
+For events your application records itself, inject `Psr\Log\LoggerInterface` into a service. The file logger supports all eight PSR-3 levels and accepts string or Stringable messages. Call `$logger->info()` or `$logger->error()` with a message and an optional array of context fields. A CLI script that has initialized the application can also use the `Log` facade.
 
 ```php
 use Atom\Logging\Log;
+use Psr\Log\LogLevel;
 
 Log::info("Report generated", ["report" => "daily", "rows" => 12]);
+Log::log(LogLevel::WARNING, "Report delivery delayed", ["report" => "daily"]);
 ```
 
-The current application supplies the configured logger. Standalone calls and initialized applications with no logger binding use `NullLogger`.
+The current application supplies the configured logger. Standalone calls and initialized applications with no logger binding use `Psr\Log\NullLogger`.
 
 ## Container Bridge
 
@@ -128,7 +130,7 @@ The current application supplies the configured logger. Standalone calls and ini
 
 ```php
 use Atom\Container;
-use Atom\Logging\LoggerInterface;
+use Psr\Log\LoggerInterface;
 
 $logger = Container::get(LoggerInterface::class);
 ```

@@ -9,22 +9,30 @@
     "license": "MIT",
     "require": {
         "php": "^8.4",
-        "atom-fm/mail": "^0.1",
-        "atom-fm/console": "^0.1",
+        "psr/clock": "^1.0",
+        "psr/log": "^3.0",
+        "atom-fm/mail": "^1.0",
+        "atom-fm/console": "^1.1",
         "dragonmantank/cron-expression": "^3.6",
-        "atom-fm/validation": "^0.1",
-        "atom-fm/view": "^0.1",
-        "atom-fm/di": "^0.1",
-        "atom-fm/profiler": "^0.1",
-        "atom-fm/client": "^0.1"
+        "atom-fm/validation": "^1.0",
+        "atom-fm/view": "^1.0",
+        "atom-fm/di": "^1.0",
+        "atom-fm/profiler": "^1.0",
+        "atom-fm/client": "^0.1",
+        "atom-fm/page": "^1.0"
+    },
+    "conflict": {
+        "atom-fm/database": "<2.0 || >=3.0",
+        "atom-fm/orm": "<2.0 || >=3.0",
+        "atom-fm/sql": "<2.0 || >=3.0"
     },
     "require-dev": {
         "phpunit/phpunit": "^11.0",
         "phpstan/phpstan": "^2.2",
         "phpbench/phpbench": "~1.4.0",
-        "atom-fm/database": "^0.1",
-        "atom-fm/sql": "^0.1",
-        "atom-fm/orm": "^0.1"
+        "atom-fm/database": "^2.0",
+        "atom-fm/sql": "^2.0",
+        "atom-fm/orm": "^2.0"
     },
     "autoload": {
         "psr-4": {
@@ -46,7 +54,7 @@
     },
     "extra": {
         "branch-alias": {
-            "dev-master": "0.3.x-dev"
+            "dev-master": "0.5.x-dev"
         }
     },
     "minimum-stability": "dev",
@@ -69,7 +77,7 @@
             "options": {
                 "symlink": true,
                 "versions": {
-                    "atom-fm/sql": "dev-master"
+                    "atom-fm/sql": "2.0.x-dev"
                 },
                 "reference": "none"
             }
@@ -80,7 +88,7 @@
             "options": {
                 "symlink": true,
                 "versions": {
-                    "atom-fm/orm": "dev-master"
+                    "atom-fm/orm": "2.0.x-dev"
                 },
                 "reference": "none"
             }
@@ -91,7 +99,7 @@
             "options": {
                 "symlink": true,
                 "versions": {
-                    "atom-fm/database": "0.1.x-dev"
+                    "atom-fm/database": "2.0.x-dev"
                 },
                 "reference": "none"
             }
@@ -102,7 +110,7 @@
             "options": {
                 "symlink": true,
                 "versions": {
-                    "atom-fm/validation": "0.1.x-dev"
+                    "atom-fm/validation": "1.0.x-dev"
                 },
                 "reference": "none"
             }
@@ -113,7 +121,7 @@
             "options": {
                 "symlink": true,
                 "versions": {
-                    "atom-fm/view": "0.1.x-dev"
+                    "atom-fm/view": "1.0.x-dev"
                 },
                 "reference": "none"
             }
@@ -124,7 +132,7 @@
             "options": {
                 "symlink": true,
                 "versions": {
-                    "atom-fm/di": "0.1.x-dev"
+                    "atom-fm/di": "1.0.x-dev"
                 },
                 "reference": "none"
             }
@@ -135,7 +143,7 @@
             "options": {
                 "symlink": true,
                 "versions": {
-                    "atom-fm/profiler": "0.1.x-dev"
+                    "atom-fm/profiler": "1.0.x-dev"
                 },
                 "reference": "none"
             }
@@ -146,7 +154,7 @@
             "options": {
                 "symlink": true,
                 "versions": {
-                    "atom-fm/mail": "0.1.x-dev"
+                    "atom-fm/mail": "1.0.x-dev"
                 },
                 "reference": "none"
             }
@@ -157,13 +165,13 @@
             "options": {
                 "symlink": true,
                 "versions": {
-                    "atom-fm/console": "0.1.x-dev"
+                    "atom-fm/console": "1.1.x-dev"
                 },
                 "reference": "none"
             }
         }
     ],
     "suggest": {
-        "atom-fm/database": "Enables Atom database services and migrations. Installs ORM and SQL."
+        "atom-fm/database": "Version ^2.0 enables Atom database services and migrations. Installs ORM and SQL."
     }
 }

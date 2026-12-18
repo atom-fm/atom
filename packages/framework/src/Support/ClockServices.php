@@ -6,6 +6,7 @@ namespace Atom\Support;
 
 use Atom\Di\Bindings;
 use Atom\Di\ServiceProviderInterface;
+use Psr\Clock\ClockInterface;
 
 final readonly class ClockServices implements ServiceProviderInterface
 {

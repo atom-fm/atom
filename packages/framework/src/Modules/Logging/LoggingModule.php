@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace Atom\Modules\Logging;
 
 use Atom\Logging\FileLogger;
-use Atom\Logging\LoggerInterface;
 use Atom\Module\ModuleContext;
 use Atom\Module\ModuleInterface;
+use Psr\Log\LoggerInterface;
 
 final readonly class LoggingModule implements ModuleInterface
 {

@@ -6,30 +6,31 @@ namespace Atom\Logging;
 
 use DateTimeImmutable;
 use JsonException;
+use Psr\Log\InvalidArgumentException;
+use Psr\Log\LoggerInterface;
+use Psr\Log\LoggerTrait;
+use Psr\Log\LogLevel;
 use RuntimeException;
+use Stringable;
 use Throwable;
 
 final readonly class FileLogger implements LoggerInterface
 {
+    use LoggerTrait;
+
     public function __construct(private string $path)
     {
     }
 
-    public function info(string $message, array $context = []): void
+    public function log(mixed $level, string|Stringable $message, array $context = []): void
     {
-        $this->write("info", $message, $context);
-    }
+        if (!in_array($level, [
+            LogLevel::EMERGENCY, LogLevel::ALERT, LogLevel::CRITICAL, LogLevel::ERROR,
+            LogLevel::WARNING, LogLevel::NOTICE, LogLevel::INFO, LogLevel::DEBUG,
+        ], true)) {
+            throw new InvalidArgumentException("Unknown log level.");
+        }
 
-    public function error(string $message, array $context = []): void
-    {
-        $this->write("error", $message, $context);
-    }
-
-    /**
-     * @param array<string, mixed> $context
-     */
-    private function write(string $level, string $message, array $context): void
-    {
         $directory = dirname($this->path);
         if (!is_dir($directory) && !mkdir($directory, 0777, true) && !is_dir($directory)) {
             throw new RuntimeException("Cannot create log directory '{$directory}'.");
@@ -61,8 +62,12 @@ final readonly class FileLogger implements LoggerInterface
         }
     }
 
-    private function normalize(mixed $value): mixed
+    private function normalize(mixed $value, int $depth = 0): mixed
     {
+        if ($depth > 32) {
+            throw new JsonException("Log context exceeds the maximum depth.");
+        }
+
         if ($value instanceof Throwable) {
             return [
                 "type" => $value::class,
@@ -73,7 +78,7 @@ final readonly class FileLogger implements LoggerInterface
         }
 
         if (is_array($value)) {
-            return array_map(fn(mixed $item): mixed => $this->normalize($item), $value);
+            return array_map(fn(mixed $item): mixed => $this->normalize($item, $depth + 1), $value);
         }
 
         if (is_object($value)) {
