@@ -14,13 +14,32 @@ Add the stable framework to a PHP 8.4 or later project.
 composer require atom-fm/framework
 ```
 
-Composer also installs `atom-fm/sql` and `atom-fm/orm`. For a complete application, create a project with Atom Starter.
+For database services and migrations, install `atom-fm/database`. It brings in `atom-fm/sql` and `atom-fm/orm`. For a complete application, create a project with Atom Starter.
 
 ```bash
 composer create-project atom-fm/starter my-app
 ```
 
 Follow the [Getting started guide](https://atom-framework.dev/docs/getting-started) to configure and run your app.
+
+## Minimal application
+
+Create an application before registering routes. The application and the dispatcher share the same router.
+
+```php
+<?php
+
+use Atom\Application;
+use Atom\Router\Route;
+
+require __DIR__ . "/vendor/autoload.php";
+
+$app = new Application();
+Route::get("/", static fn(): string => "Hello world");
+$app->run();
+```
+
+For direct construction, Atom uses the directory of the file that calls `new Application()` as the application root. Subclasses still default to the directory of their class file. Use a subclass to customize the root or register services and modules.
 
 ## Develop in the monorepo
 

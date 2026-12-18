@@ -6,8 +6,10 @@ namespace Atom\Benchmarks;
 
 use Atom\Application;
 use Atom\Benchmarks\Fixtures\Pages\CataloguePage;
+use Atom\Di\ServiceProviderRegistry;
 use Atom\Http\Request;
 use Atom\Page\PageRegistry;
+use Atom\Page\PageServices;
 use Atom\View\Ast\TemplateNode;
 use Atom\View\Parser\ViewParser;
 use Atom\View\Render\ViewRenderer;
@@ -40,6 +42,11 @@ final class CatalogueBench
         $this->renderer = new ViewRenderer();
 
         $this->app = new class extends Application {
+            protected function services(ServiceProviderRegistry $providers): void
+            {
+                $providers->add(PageServices::class);
+            }
+
             protected function pages(PageRegistry $pages): void
             {
                 $pages->directory(__DIR__ . "/Fixtures/Pages");
