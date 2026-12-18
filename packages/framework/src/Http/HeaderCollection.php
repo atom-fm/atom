@@ -42,28 +42,105 @@ final class HeaderCollection implements Countable, IteratorAggregate, JsonSerial
         return new self($headers);
     }
 
+    /** @param array<string, mixed> $server */
     public static function fromServer(array $server): self
     {
-        $headers = [];
-
+        $headers = new self();
         foreach ($server as $key => $value) {
-            if (!is_scalar($value)) {
+            if (!is_string($key) || !is_scalar($value) || !self::isServerHeader($key)) {
                 continue;
             }
 
-            if (str_starts_with($key, "HTTP_")) {
-                $name = str_replace(" ", "-", ucwords(strtolower(str_replace("_", " ", substr($key, 5)))));
-                $headers[$name] = (string) $value;
+            $field = str_starts_with($key, "HTTP_") ? substr($key, 5) : $key;
+            if ($field !== $key && self::isContentKey($field) && isset($server[$field])) {
                 continue;
             }
 
-            if ($key === "CONTENT_TYPE" || $key === "CONTENT_LENGTH") {
-                $name = str_replace(" ", "-", ucwords(strtolower(str_replace("_", " ", $key))));
-                $headers[$name] = (string) $value;
+            $name = ucwords(str_replace("_", "-", strtolower($field)), "-");
+            $headers->set($name, (string) $value);
+        }
+
+        return $headers;
+    }
+
+    private static function isContentKey(string $key): bool
+    {
+        return $key === "CONTENT_TYPE" || $key === "CONTENT_LENGTH";
+    }
+
+    private static function isServerHeader(string $key): bool
+    {
+        return str_starts_with($key, "HTTP_") || self::isContentKey($key);
+    }
+
+    public static function serverKey(string $name): string
+    {
+        $key = strtoupper(str_replace("-", "_", $name));
+        return self::isContentKey($key) ? $key : "HTTP_" . $key;
+    }
+
+    /**
+     * @param array<string, mixed> $server
+     * @return array<string, mixed>
+     */
+    public function replaceServerHeaders(array $server): array
+    {
+        foreach ($server as $key => $_) {
+            if (is_string($key) && self::isServerHeader($key)) {
+                unset($server[$key]);
+            }
+        }
+        foreach ($this->headers as $header) {
+            $server[self::serverKey($header["name"])] = implode(", ", $header["values"]);
+        }
+
+        return $server;
+    }
+
+    /**
+     * @param array<string, mixed> $server
+     * @return array<string, mixed>
+     */
+    public function updateServerHeader(array $server, string $name): array
+    {
+        $key = self::serverKey($name);
+        if (self::isContentKey($key)) {
+            unset($server["HTTP_" . $key]);
+        }
+        $value = $this->get($name);
+        if ($value === null) {
+            unset($server[$key]);
+        } else {
+            $server[$key] = $value;
+        }
+
+        return $server;
+    }
+
+    /**
+     * @param array<string, mixed> $previous
+     * @param array<string, mixed> $server
+     */
+    public function withServerHeaders(array $previous, array $server): self
+    {
+        $updated = clone $this;
+        $incoming = self::fromServer($server);
+        foreach ($this->headers as $name => $header) {
+            $key = self::serverKey($header["name"]);
+            $wasServerHeader = isset($previous[$key])
+                || (self::isContentKey($key) && isset($previous["HTTP_" . $key]));
+            if ($wasServerHeader && !isset($incoming->headers[$name])) {
+                unset($updated->headers[$name]);
+            }
+        }
+        foreach ($incoming->headers as $name => $header) {
+            // Keep the original casing and separate values when the joined value is unchanged.
+            if ($this->get($header["name"]) !== $header["values"][0]) {
+                $updated->headers[$name] = $header;
             }
         }
 
-        return new self($headers);
+        return $updated;
     }
 
     public function has(string $name): bool
@@ -92,8 +169,7 @@ final class HeaderCollection implements Countable, IteratorAggregate, JsonSerial
     public function set(string $name, string|int|float|bool|null $value): self
     {
         if ($value === null || $value === "") {
-            $this->remove($name);
-            return $this;
+            return $this->remove($name);
         }
 
         $this->headers[$this->normalize($name)] = [
@@ -107,13 +183,7 @@ final class HeaderCollection implements Countable, IteratorAggregate, JsonSerial
     public function add(string $name, string|int|float|bool $value): self
     {
         $key = $this->normalize($name);
-        if (!isset($this->headers[$key])) {
-            $this->headers[$key] = [
-                "name" => $name,
-                "values" => [],
-            ];
-        }
-
+        $this->headers[$key] ??= ["name" => $name, "values" => []];
         $this->headers[$key]["values"][] = (string) $value;
         return $this;
     }

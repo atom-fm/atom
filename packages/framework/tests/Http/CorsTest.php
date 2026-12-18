@@ -18,7 +18,7 @@ final class CorsTest extends TestCase
     public function testAllowedActualRequestReceivesCorsHeaders(): void
     {
         $middleware = new CorsMiddleware(new CorsOptions(
-            allowedOrigins: "https://app.example.com",
+            allowedOrigins: "https://APP.example.com",
             exposedHeaders: "X-Request-Id",
             allowCredentials: true
         ));
@@ -45,13 +45,47 @@ final class CorsTest extends TestCase
         $this->assertFalse($response->headers()->has("Access-Control-Allow-Origin"));
     }
 
+    public function testOriginDependentResponsesVaryEvenWhenOriginIsMissingOrDenied(): void
+    {
+        $cors = new CorsMiddleware(new CorsOptions(allowedOrigins: "https://app.example.com", allowCredentials: true));
+        foreach ([[], ["Origin" => "https://other.example.com"]] as $headers) {
+            $response = $cors->process(new Request("GET", "/", headers: $headers), new CorsTestHandler("Accept"));
+
+            self::assertSame("Accept, Origin", $response->headers()->get("Vary"));
+            self::assertFalse($response->headers()->has("Access-Control-Allow-Origin"));
+            self::assertFalse($response->headers()->has("Access-Control-Allow-Credentials"));
+        }
+    }
+
+    public function testExistingVaryOriginOrWildcardIsPreserved(): void
+    {
+        $cors = new CorsMiddleware(new CorsOptions(allowedOrigins: "https://app.example.com"));
+        foreach (["Accept, origin", "*"] as $vary) {
+            $response = $cors->process(new Request("GET", "/"), new CorsTestHandler($vary));
+            self::assertSame($vary, $response->headers()->get("Vary"));
+        }
+    }
+
+    public function testOptionsWithoutOriginStillReachesTheHandler(): void
+    {
+        $cors = new CorsMiddleware(new CorsOptions(allowedOrigins: "https://app.example.com"));
+        $handler = new CorsTestHandler();
+        $response = $cors->process(new Request("OPTIONS", "/", headers: [
+            "Access-Control-Request-Method" => "POST",
+        ]), $handler);
+
+        self::assertTrue($handler->called);
+        self::assertSame("Origin", $response->headers()->get("Vary"));
+        self::assertFalse($response->headers()->has("Access-Control-Allow-Origin"));
+    }
+
     public function testAllowedPreflightReturnsNoContentWithoutCallingHandler(): void
     {
         $handler = new CorsTestHandler();
         $middleware = new CorsMiddleware(new CorsOptions(
             allowedOrigins: "https://app.example.com",
             allowedMethods: "GET,POST",
-            allowedHeaders: "Content-Type,X-CSRF-Token",
+            allowedHeaders: "content-type,x-csrf-token",
             maxAge: 600
         ));
         $response = $middleware->process(new Request("OPTIONS", "/api", headers: [
@@ -86,6 +120,19 @@ final class CorsTest extends TestCase
         $this->assertSame(403, $response->getStatus());
         $this->assertFalse($handler->called);
         $this->assertFalse($response->headers()->has("Access-Control-Allow-Origin"));
+    }
+
+    public function testPreflightMethodOnlyAllowsSpacesAndTabsAroundTheToken(): void
+    {
+        $middleware = new CorsMiddleware(new CorsOptions(allowedOrigins: "*", allowedMethods: "GET"));
+        foreach ([" \tGET " => 204, "GET\r\n" => 403, "\0GET" => 403] as $method => $expected) {
+            $response = $middleware->process(new Request("OPTIONS", "/api", headers: [
+                "Origin" => "https://app.example.com",
+                "Access-Control-Request-Method" => $method,
+            ]), new CorsTestHandler());
+
+            self::assertSame($expected, $response->getStatus());
+        }
     }
 
     public function testWildcardOriginWorksWithoutCredentials(): void
@@ -138,9 +185,11 @@ final class CorsTestHandler implements RequestHandlerInterface
 {
     public bool $called = false;
 
+    public function __construct(private ?string $vary = null) {}
+
     public function handle(Request $request): Response
     {
         $this->called = true;
-        return (new Response())->content("ok");
+        return (new Response())->header("Vary", $this->vary)->content("ok");
     }
 }

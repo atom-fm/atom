@@ -7,7 +7,7 @@ namespace Atom\Http;
 final readonly class StreamedContent implements ResponseBodyInterface
 {
     /**
-     * @param callable(callable(string): void): void $stream
+     * @param callable(StreamWriter): void $stream
      */
     public function __construct(private mixed $stream)
     {
@@ -18,9 +18,7 @@ final readonly class StreamedContent implements ResponseBodyInterface
 
     public function emit(): void
     {
-        ($this->stream)(static function (string $content): void {
-            echo $content;
-        });
+        ($this->stream)(new StreamWriter());
     }
 
     public function getContents(): string

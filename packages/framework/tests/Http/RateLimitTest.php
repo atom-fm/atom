@@ -68,7 +68,10 @@ final class RateLimitTest extends TestCase
         $request = $this->request("198.51.100.7", "/api");
 
         $this->assertSame(200, $middleware->process($request, $handler)->getStatus());
-        $this->assertSame(429, $middleware->process($request, $handler)->getStatus());
+        $denied = $middleware->process($request, $handler);
+        $this->assertSame(429, $denied->getStatus());
+        $this->assertSame("1", $denied->headers()->get("Retry-After"));
+        $this->assertSame("60", $denied->headers()->get("X-RateLimit-Reset"));
         $now = 60;
         $this->assertSame(200, $middleware->process($request, $handler)->getStatus());
     }

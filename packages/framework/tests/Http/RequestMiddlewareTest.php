@@ -95,12 +95,23 @@ final class RequestMiddlewareTest extends TestCase
         $this->assertFalse($handler->called);
     }
 
+    public function testBodyLimitRejectsControlCharactersAroundContentLength(): void
+    {
+        $middleware = new RequestBodyLimitMiddleware(new RequestBodyLimitOptions(5));
+        foreach (["5\r\n", "\x005", "\v5"] as $length) {
+            $handler = new RequestMiddlewareTestHandler();
+            $response = $middleware->process(new Request("POST", "/", headers: ["Content-Length" => $length]), $handler);
+            self::assertSame(400, $response->getStatus());
+            self::assertFalse($handler->called);
+        }
+    }
+
     public function testBodyLimitAllowsRequestAtLimitAndCanBeDisabled(): void
     {
         $limitedHandler = new RequestMiddlewareTestHandler();
         $disabledHandler = new RequestMiddlewareTestHandler();
         $limited = (new RequestBodyLimitMiddleware(new RequestBodyLimitOptions(5)))->process(
-            new Request("POST", "/", body: "12345", headers: ["Content-Length" => "0005"]),
+            new Request("POST", "/", body: "12345", headers: ["Content-Length" => " \t0005 "]),
             $limitedHandler
         );
         $disabled = (new RequestBodyLimitMiddleware(new RequestBodyLimitOptions(0)))->process(

@@ -19,9 +19,9 @@ final readonly class CorsMiddleware implements MiddlewareInterface
 
     public function __construct(private CorsOptions $options)
     {
-        $this->origins = $this->list($options->allowedOrigins);
+        $this->origins = $this->list(strtolower($options->allowedOrigins));
         $this->methods = array_map("strtoupper", $this->list($options->allowedMethods));
-        $this->headers = $this->list($options->allowedHeaders);
+        $this->headers = $this->list(strtolower($options->allowedHeaders));
         $this->exposedHeaders = $this->list($options->exposedHeaders);
 
         foreach ($this->methods as $method) {
@@ -30,7 +30,7 @@ final readonly class CorsMiddleware implements MiddlewareInterface
             }
         }
         foreach ([...$this->headers, ...$this->exposedHeaders] as $header) {
-            if ($header !== "*" && !$this->isToken($header)) {
+            if (!$this->isToken($header)) {
                 throw new InvalidArgumentException("CORS header names must contain valid HTTP tokens.");
             }
         }
@@ -45,23 +45,15 @@ final readonly class CorsMiddleware implements MiddlewareInterface
 
     public function process(Request $request, RequestHandlerInterface $handler): Response
     {
-        $origin = trim($request->headers()->get("Origin", "") ?? "");
-        if ($origin === "") {
-            return $handler->handle($request);
-        }
-
-        $allowedOrigin = $this->allowedOrigin($origin);
-        if ($this->isPreflight($request)) {
+        $origin = trim($request->headers()->get("Origin") ?? "");
+        $allowedOrigin = $origin === "" ? null : $this->allowedOrigin($origin);
+        if ($origin !== "" && $this->isPreflight($request)) {
             return $this->preflight($request, $allowedOrigin);
         }
 
         $response = $handler->handle($request);
-        if ($allowedOrigin === null) {
-            return $response;
-        }
-
         $this->applyOrigin($response, $allowedOrigin);
-        if ($this->exposedHeaders !== []) {
+        if ($allowedOrigin !== null && $this->exposedHeaders !== []) {
             $this->setIfMissing($response, "Access-Control-Expose-Headers", implode(", ", $this->exposedHeaders));
         }
 
@@ -70,17 +62,17 @@ final readonly class CorsMiddleware implements MiddlewareInterface
 
     private function preflight(Request $request, ?string $allowedOrigin): Response
     {
-        $method = strtoupper(trim($request->headers()->get("Access-Control-Request-Method", "") ?? ""));
+        $method = strtoupper(trim($request->headers()->get("Access-Control-Request-Method") ?? "", " \t"));
         $requestedHeaders = $this->list(
-            $request->headers()->get("Access-Control-Request-Headers", "") ?? ""
+            $request->headers()->get("Access-Control-Request-Headers") ?? ""
         );
 
-        if (!$this->isToken($method) || $allowedOrigin === null || !in_array($method, $this->methods, true)
+        if ($allowedOrigin === null || !in_array($method, $this->methods, true)
             || !$this->headersAllowed($requestedHeaders)) {
-            return (new Response())->status(403)->content("CORS preflight request denied.");
+            return (new Response())->status(HttpStatus::Forbidden)->content("CORS preflight request denied.");
         }
 
-        $response = (new Response())->status(204);
+        $response = (new Response())->status(HttpStatus::NoContent);
         $this->applyOrigin($response, $allowedOrigin);
         $response->header("Access-Control-Allow-Methods", implode(", ", $this->methods));
         if ($requestedHeaders !== []) {
@@ -95,12 +87,17 @@ final readonly class CorsMiddleware implements MiddlewareInterface
         return $response;
     }
 
-    private function applyOrigin(Response $response, string $origin): void
+    private function applyOrigin(Response $response, ?string $origin): void
     {
-        $this->setIfMissing($response, "Access-Control-Allow-Origin", $origin);
-        if ($origin !== "*") {
+        // A cached response without CORS headers must not replace an allowed origin's response.
+        if ($this->origins !== [] && $origin !== "*") {
             $this->vary($response, "Origin");
         }
+        if ($origin === null) {
+            return;
+        }
+
+        $this->setIfMissing($response, "Access-Control-Allow-Origin", $origin);
         if ($this->options->allowCredentials) {
             $this->setIfMissing($response, "Access-Control-Allow-Credentials", "true");
         }
@@ -111,12 +108,7 @@ final readonly class CorsMiddleware implements MiddlewareInterface
         if (in_array("*", $this->origins, true)) {
             return "*";
         }
-        foreach ($this->origins as $allowed) {
-            if (strcasecmp($allowed, $origin) === 0) {
-                return $origin;
-            }
-        }
-        return null;
+        return in_array(strtolower($origin), $this->origins, true) ? $origin : null;
     }
 
     private function isPreflight(Request $request): bool
@@ -128,17 +120,9 @@ final readonly class CorsMiddleware implements MiddlewareInterface
     /** @param string[] $requested */
     private function headersAllowed(array $requested): bool
     {
+        $wildcard = in_array("*", $this->headers, true);
         foreach ($requested as $header) {
-            if (!$this->isToken($header)) {
-                return false;
-            }
-        }
-        if (in_array("*", $this->headers, true)) {
-            return true;
-        }
-        $allowed = array_map("strtolower", $this->headers);
-        foreach ($requested as $header) {
-            if (!in_array(strtolower($header), $allowed, true)) {
+            if (!$this->isToken($header) || (!$wildcard && !in_array(strtolower($header), $this->headers, true))) {
                 return false;
             }
         }
@@ -165,7 +149,7 @@ final readonly class CorsMiddleware implements MiddlewareInterface
 
     private function vary(Response $response, string $name): void
     {
-        $values = $this->list($response->headers()->get("Vary", "") ?? "");
+        $values = $this->list($response->headers()->get("Vary") ?? "");
         foreach ($values as $value) {
             if ($value === "*" || strcasecmp($value, $name) === 0) {
                 return;

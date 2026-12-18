@@ -56,7 +56,7 @@ final class ParameterCollection implements ArrayAccess, Countable, IteratorAggre
 
     public function bool(string $name, bool $default = false): bool
     {
-        $value = filter_var($this->get($name), FILTER_VALIDATE_BOOL, FILTER_NULL_ON_FAILURE);
+        $value = filter_var($this->get($name, $default), FILTER_VALIDATE_BOOL, FILTER_NULL_ON_FAILURE);
         return $value ?? $default;
     }
 

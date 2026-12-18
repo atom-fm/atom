@@ -66,20 +66,18 @@ final readonly class RateLimitMiddleware implements MiddlewareInterface
             return $handler->handle($request);
         }
 
-        $remaining = max(0, $this->options->maxAttempts - $attempts);
         if ($attempts > $this->options->maxAttempts) {
-            return $this->withHeaders(
-                (new Response())
-                    ->status(429)
-                    ->header("Content-Type", "text/plain; charset=utf-8")
-                    ->header("Retry-After", (string) max(1, $resetAt - $now))
-                    ->content("Too many requests."),
-                $remaining,
-                $resetAt
-            );
+            $response = (new Response())
+                ->status(HttpStatus::TooManyRequests)
+                ->header("Content-Type", "text/plain; charset=utf-8")
+                ->header("Retry-After", max(1, $resetAt - $now))
+                ->content("Too many requests.");
+        } else {
+            $response = $handler->handle($request);
         }
 
-        return $this->withHeaders($handler->handle($request), $remaining, $resetAt);
+        $remaining = max(0, $this->options->maxAttempts - $attempts);
+        return $this->withHeaders($response, $remaining, $resetAt);
     }
 
     private function defaultIdentity(Request $request): string

@@ -88,7 +88,7 @@ final class TrustedHostTest extends TestCase
     {
         $middleware = new TrustedHostMiddleware(new TrustedHostOptions("example.com"));
 
-        foreach (["", "evil.example", "example.com/path", "example.com\r\nX-Evil: yes"] as $host) {
+        foreach (["", "evil.example", "example.com/path", "example.com\r\n", "\0example.com", "example.com\r\nX-Evil: yes"] as $host) {
             $handler = new TrustedHostTestHandler();
             $response = $middleware->process(
                 new Request("GET", "/", headers: $host === "" ? [] : ["Host" => $host]),

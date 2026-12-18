@@ -8,12 +8,7 @@ use Stringable;
 
 final class ContentStream implements ResponseBodyInterface, Stringable
 {
-    private string $content = "";
-
-    public function __construct(string $content = "")
-    {
-        $this->content = $content;
-    }
+    public function __construct(private string $content = "") {}
 
     public function write(string|Stringable $content): self
     {

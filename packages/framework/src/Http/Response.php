@@ -6,7 +6,7 @@ namespace Atom\Http;
 
 class Response
 {
-    private int $status = 200;
+    private int $status = HttpStatus::Ok->value;
     private HeaderCollection $headers;
     private ResponseBodyInterface $body;
 
@@ -32,9 +32,9 @@ class Response
         return $this->cookie(Cookie::forget($name, $path, $domain));
     }
 
-    public function status(int $status): self
+    public function status(HttpStatus|int $status): self
     {
-        $this->status = $status;
+        $this->status = $status instanceof HttpStatus ? $status->value : $status;
         return $this;
     }
 
@@ -48,56 +48,56 @@ class Response
         return HttpStatus::tryFrom($this->status)?->reasonPhrase() ?? "";
     }
 
-    public function redirect(string $location, int $status = 302): self
+    public function redirect(string $location, HttpStatus|int $status = HttpStatus::Found): self
     {
-        $this->header("Location", $location);
-        $this->status($status);
-        return $this;
+        return $this->header("Location", $location)->status($status);
     }
 
+    /** @throws \JsonException */
     public function json(mixed $data): self
     {
-        $this->header("Content-Type", "application/json");
-        $this->body = new ContentStream((string) json_encode($data));
-        return $this;
+        $content = json_encode($data, JSON_THROW_ON_ERROR);
+
+        return $this->header("Content-Type", "application/json")->content($content);
     }
 
     public function created(string $location, mixed $data): self
     {
-        return $this->status(HttpStatus::Created->value)->header("Location", $location)->json($data);
+        return $this->json($data)->status(HttpStatus::Created)->header("Location", $location);
     }
 
     public function noContent(): self
     {
-        return $this->status(HttpStatus::NoContent->value)
+        return $this->status(HttpStatus::NoContent)
             ->header("Content-Type", null)
             ->header("Content-Length", null)
             ->header("Transfer-Encoding", null)
             ->content("");
     }
 
+    public function error(HttpStatus $status, string $message): self
+    {
+        return $this->json(["error" => $message])->status($status);
+    }
+
     public function notFound(string $message): self
     {
-        return $this->status(HttpStatus::NotFound->value)->json(["error" => $message]);
+        return $this->error(HttpStatus::NotFound, $message);
     }
 
     public function conflict(string $message): self
     {
-        return $this->status(HttpStatus::Conflict->value)->json(["error" => $message]);
+        return $this->error(HttpStatus::Conflict, $message);
     }
 
     public function unprocessableContent(string $message): self
     {
-        return $this->status(HttpStatus::UnprocessableContent->value)->json(["error" => $message]);
+        return $this->error(HttpStatus::UnprocessableContent, $message);
     }
 
     public function header(string $name, string|int|float|bool|null $value): self
     {
-        if ($value === null || $value === "") {
-            $this->headers->remove($name);
-        } else {
-            $this->headers->set($name, $value);
-        }
+        $this->headers->set($name, $value);
         return $this;
     }
 
@@ -134,10 +134,10 @@ class Response
     public function write(string $content): self
     {
         if (!$this->body instanceof ContentStream) {
-            $this->body = new ContentStream();
+            return $this->content($content);
         }
 
-        $this->body()->write($content);
+        $this->body->write($content);
         return $this;
     }
 
@@ -152,17 +152,13 @@ class Response
         return $this->body->getContents();
     }
 
-    public function body(): ContentStream
+    public function body(): ResponseBodyInterface
     {
-        if (!$this->body instanceof ContentStream) {
-            $this->body = new ContentStream();
-        }
-
         return $this->body;
     }
 
     /**
-     * @param callable(callable(string): void): void $stream
+     * @param callable(StreamWriter): void $stream
      */
     public function stream(callable $stream): self
     {
@@ -172,7 +168,7 @@ class Response
 
     public function getBody(): ResponseBodyInterface
     {
-        return $this->body;
+        return $this->body();
     }
 
     public function sendContent(): void

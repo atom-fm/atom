@@ -27,8 +27,8 @@ final readonly class RequestBodyLimitMiddleware implements MiddlewareInterface
         ) ?? "";
 
         if ($contentLength !== "") {
-            $contentLength = trim($contentLength);
-            if ($contentLength === "" || preg_match('/^[0-9]+$/D', $contentLength) !== 1) {
+            $contentLength = trim($contentLength, " \t");
+            if (preg_match('/^[0-9]+$/D', $contentLength) !== 1) {
                 return $this->invalidLength();
             }
             if ($this->greaterThanLimit($contentLength)) {
@@ -56,7 +56,7 @@ final readonly class RequestBodyLimitMiddleware implements MiddlewareInterface
     private function invalidLength(): Response
     {
         return (new Response())
-            ->status(400)
+            ->status(HttpStatus::BadRequest)
             ->header("Content-Type", "text/plain; charset=utf-8")
             ->content("Invalid Content-Length header.");
     }
@@ -64,7 +64,7 @@ final readonly class RequestBodyLimitMiddleware implements MiddlewareInterface
     private function tooLarge(): Response
     {
         return (new Response())
-            ->status(413)
+            ->status(HttpStatus::ContentTooLarge)
             ->header("Content-Type", "text/plain; charset=utf-8")
             ->content("Request body is too large.");
     }

@@ -101,13 +101,18 @@ final class FileCollection implements Countable, IteratorAggregate, JsonSerializ
         if (isset($file["name"]) && is_array($file["name"])) {
             $files = [];
             foreach ($file["name"] as $key => $name) {
-                $files[] = UploadedFile::fromArray([
+                $item = $this->normalizeFile([
                     "name" => $name,
                     "tmp_name" => $file["tmp_name"][$key] ?? "",
                     "size" => $file["size"][$key] ?? 0,
                     "error" => $file["error"][$key] ?? UPLOAD_ERR_NO_FILE,
                     "type" => $file["type"][$key] ?? "",
                 ]);
+                if (is_array($item)) {
+                    array_push($files, ...$item);
+                } else {
+                    $files[] = $item;
+                }
             }
             return $files;
         }

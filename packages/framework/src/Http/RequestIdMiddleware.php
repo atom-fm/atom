@@ -20,14 +20,15 @@ final readonly class RequestIdMiddleware implements MiddlewareInterface
 
     public function process(Request $request, RequestHandlerInterface $handler): Response
     {
-        $incoming = $request->headers()->get($this->options->headerName, "") ?? "";
-        $requestId = $this->options->trustIncoming && $this->isValid($incoming)
+        $header = $this->options->headerName;
+        $incoming = $this->options->trustIncoming ? $request->headers()->get($header) : null;
+        $requestId = $incoming !== null && $this->isValid($incoming)
             ? $incoming
             : bin2hex(random_bytes(16));
 
-        $response = $handler->handle($request->withHeader($this->options->headerName, $requestId));
-        if (!$response->headers()->has($this->options->headerName)) {
-            $response->header($this->options->headerName, $requestId);
+        $response = $handler->handle($request->withHeader($header, $requestId));
+        if (!$response->headers()->has($header)) {
+            $response->header($header, $requestId);
         }
 
         return $response;

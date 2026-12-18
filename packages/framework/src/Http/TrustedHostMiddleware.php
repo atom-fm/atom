@@ -39,7 +39,7 @@ final readonly class TrustedHostMiddleware implements MiddlewareInterface
         $candidate = $this->parse($request->getHost());
         if ($candidate === null || !$this->isTrusted($candidate)) {
             return (new Response())
-                ->status(400)
+                ->status(HttpStatus::BadRequest)
                 ->header("Content-Type", "text/plain; charset=utf-8")
                 ->content("Invalid or untrusted Host header.");
         }
@@ -69,7 +69,7 @@ final readonly class TrustedHostMiddleware implements MiddlewareInterface
     /** @return array{host: string, port: int|null}|null */
     private function parse(string $value): ?array
     {
-        $value = strtolower(trim($value));
+        $value = strtolower(trim($value, " \t"));
         if ($value === "" || str_contains($value, "\r") || str_contains($value, "\n")) {
             return null;
         }

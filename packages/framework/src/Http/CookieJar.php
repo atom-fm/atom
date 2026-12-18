@@ -6,13 +6,15 @@ namespace Atom\Http;
 
 final class CookieJar
 {
-    /** @var array<string, Cookie> */
+    /** @var array<string, array{cookie: Cookie, header: string}> */
     private array $cookies = [];
 
     public function set(Cookie $cookie): self
     {
-        $cookie->toHeader();
-        $this->cookies[$this->key($cookie)] = $cookie;
+        $this->cookies[$this->key($cookie)] = [
+            "cookie" => $cookie,
+            "header" => $cookie->toHeader(),
+        ];
         return $this;
     }
 
@@ -26,7 +28,7 @@ final class CookieJar
      */
     public function all(): array
     {
-        return array_values($this->cookies);
+        return array_column($this->cookies, "cookie");
     }
 
     public function isEmpty(): bool
@@ -36,8 +38,8 @@ final class CookieJar
 
     public function apply(Response $response): Response
     {
-        foreach ($this->cookies as $cookie) {
-            $response->addHeader("Set-Cookie", $cookie->toHeader());
+        foreach ($this->cookies as $entry) {
+            $response->addHeader("Set-Cookie", $entry["header"]);
         }
 
         $this->cookies = [];

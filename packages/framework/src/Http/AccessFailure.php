@@ -15,9 +15,9 @@ enum AccessFailure: string
     public function response(Request $request, ?string $message = null): Response
     {
         [$status, $title, $defaultMessage] = match ($this) {
-            self::AuthenticationRequired => [401, "Authentication required", "Authentication required."],
-            self::InvalidCsrfToken => [403, "Invalid CSRF token", "Invalid CSRF token."],
-            self::PermissionDenied => [403, "Access denied", "Permission denied."],
+            self::AuthenticationRequired => [HttpStatus::Unauthorized, "Authentication required", "Authentication required."],
+            self::InvalidCsrfToken => [HttpStatus::Forbidden, "Invalid CSRF token", "Invalid CSRF token."],
+            self::PermissionDenied => [HttpStatus::Forbidden, "Access denied", "Permission denied."],
         };
         $message ??= $defaultMessage;
         $response = (new Response())
@@ -28,7 +28,7 @@ enum AccessFailure: string
 
         if ($request->acceptsJson()) {
             return $response->json(["error" => [
-                "status" => $status,
+                "status" => $status->value,
                 "title" => $title,
                 "message" => $message,
                 "code" => $this->value,

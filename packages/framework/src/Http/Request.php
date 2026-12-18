@@ -7,12 +7,10 @@ namespace Atom\Http;
 final readonly class Request
 {
     private ParameterCollection $query;
-    private ParameterCollection $post;
+    private ParameterCollection|JsonRequestBody $post;
     private FileCollection $files;
     private ParameterCollection $server;
-    private HeaderCollection $headers;
-    private CookieCollection $cookies;
-    private bool $invalidJsonBody;
+    private RequestHeaders $requestHeaders;
 
     /**
      * @param array<string, mixed> $queryParams
@@ -34,18 +32,11 @@ final readonly class Request
         $this->query = new ParameterCollection($queryParams);
         $this->server = new ParameterCollection($serverParams);
         $this->files = new FileCollection($files);
-        $this->headers = $headers === [] ? HeaderCollection::fromServer($serverParams) : new HeaderCollection($headers);
-        $this->cookies = CookieCollection::fromHeader($this->headers->get("Cookie", "") ?? "");
+        $this->requestHeaders = new RequestHeaders($serverParams, $headers);
 
-        $invalidJsonBody = false;
-        if ($body !== "" && $this->hasJsonContentType()) {
-            $decoded = json_decode($body, true);
-            $invalidJsonBody = !is_array($decoded);
-            $parsedBody = $invalidJsonBody ? [] : $decoded;
-        }
-
-        $this->invalidJsonBody = $invalidJsonBody;
-        $this->post = new ParameterCollection($parsedBody);
+        $this->post = $body !== "" && $this->hasJsonContentType()
+            ? new JsonRequestBody($body)
+            : new ParameterCollection($parsedBody);
     }
 
     public static function fromGlobals(): self
@@ -66,12 +57,12 @@ final readonly class Request
 
     public function hasInvalidJsonBody(): bool
     {
-        return $this->invalidJsonBody;
+        return $this->post instanceof JsonRequestBody && $this->post->isInvalid();
     }
 
     public function hasJsonContentType(): bool
     {
-        $contentType = $this->headers->get("Content-Type", "") ?? "";
+        $contentType = $this->headers()->get("Content-Type", "") ?? "";
         $mediaType = strtolower(trim(explode(";", $contentType, 2)[0]));
 
         return $mediaType === "application/json" || str_ends_with($mediaType, "+json");
@@ -79,7 +70,7 @@ final readonly class Request
 
     public function acceptsJson(): bool
     {
-        $accept = strtolower($this->headers->get("Accept", "") ?? "");
+        $accept = strtolower($this->headers()->get("Accept", "") ?? "");
         return str_contains($accept, "application/json") || str_contains($accept, "+json");
     }
 
@@ -90,42 +81,56 @@ final readonly class Request
 
     public function withMethod(string $method): self
     {
-        return new self(
-            $method,
-            $this->path,
-            $this->query->toArray(),
-            $this->post->toArray(),
-            $this->body,
-            $this->server->toArray(),
-            $this->files->toArray(),
-            $this->headers->toArray()
-        );
+        return $this->copy($method, $this->getServerParams(), $this->headers());
     }
 
     /**
+     * Server parameters replace server-backed headers. An explicit header list replaces all headers.
+     *
      * @param array<string, mixed> $serverParams
      * @param array<string, string|string[]|int|float|bool|null>|null $headers
      */
     public function withServerParams(array $serverParams, ?array $headers = null): self
     {
-        return new self(
-            $this->method,
-            $this->path,
-            $this->query->toArray(),
-            $this->post->toArray(),
-            $this->body,
-            $serverParams,
-            $this->files->toArray(),
-            $headers ?? $this->headers->toArray()
-        );
+        if ($headers === null) {
+            $updated = $this->headers()->withServerHeaders($this->getServerParams(), $serverParams);
+        } else {
+            $updated = new HeaderCollection($headers);
+            $serverParams = $updated->replaceServerHeaders($serverParams);
+        }
+
+        return $this->copy($serverParams["REQUEST_METHOD"] ?? $this->method, $serverParams, $updated);
     }
 
     public function withHeader(string $name, string $value): self
     {
-        $headers = new HeaderCollection($this->headers->toArray());
+        $headers = clone $this->headers();
         $headers->set($name, $value);
+        $server = $headers->updateServerHeader($this->getServerParams(), $name);
 
-        return $this->withServerParams($this->server->toArray(), $headers->toArray());
+        return $this->copy($this->method, $server, $headers);
+    }
+
+    /** @param array<string, mixed> $server */
+    private function copy(string $method, array $server, HeaderCollection $headers): self
+    {
+        $server["REQUEST_METHOD"] = strtoupper($method);
+
+        $copy = new self(
+            $server["REQUEST_METHOD"],
+            $this->path,
+            $this->getQueryParams(),
+            $this->post instanceof ParameterCollection ? $this->post->toArray() : [],
+            $this->body,
+            $server,
+            $this->files->toArray(),
+            $headers->toArray()
+        );
+        if ($this->post instanceof JsonRequestBody && $copy->post instanceof JsonRequestBody) {
+            $copy->post->copyFrom($this->post);
+        }
+
+        return $copy;
     }
 
     public function getPath(): string
@@ -135,9 +140,15 @@ final readonly class Request
 
     public function getRequestUri(): string
     {
-        $query = http_build_query($this->getQueryParams(), "", "&", PHP_QUERY_RFC3986);
+        return self::buildUri($this->getPath(), $this->getQueryParams());
+    }
 
-        return $this->getPath() . ($query === "" ? "" : "?" . $query);
+    /** @param array<array-key, mixed> $query */
+    public static function buildUri(string $path, array $query): string
+    {
+        $encoded = http_build_query($query, "", "&", PHP_QUERY_RFC3986);
+
+        return ($path === "" ? "/" : $path) . ($encoded === "" ? "" : "?" . $encoded);
     }
 
     public function isSecure(): bool
@@ -155,7 +166,8 @@ final readonly class Request
 
     public function getHost(): string
     {
-        return $this->server->string("HTTP_HOST", $this->headers->get("Host", "") ?? "");
+        $host = $this->server->get("HTTP_HOST");
+        return is_scalar($host) ? (string) $host : ($this->headers()->get("Host") ?? "");
     }
 
     public function getClientIp(): string
@@ -170,7 +182,7 @@ final readonly class Request
 
     public function post(): ParameterCollection
     {
-        return $this->post;
+        return $this->post instanceof JsonRequestBody ? $this->post->parameters() : $this->post;
     }
 
     public function files(): FileCollection
@@ -185,12 +197,12 @@ final readonly class Request
 
     public function headers(): HeaderCollection
     {
-        return $this->headers;
+        return $this->requestHeaders->headers();
     }
 
     public function cookies(): CookieCollection
     {
-        return $this->cookies;
+        return $this->requestHeaders->cookies();
     }
 
     /**
@@ -206,7 +218,7 @@ final readonly class Request
      */
     public function getParsedBody(): array
     {
-        return $this->post->toArray();
+        return $this->post()->toArray();
     }
 
     public function getBody(): string

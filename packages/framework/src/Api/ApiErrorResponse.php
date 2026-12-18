@@ -22,6 +22,6 @@ abstract class ApiErrorResponse extends RuntimeException implements ResponseResu
 
     public function toResponse(Injector $injector, InjectionContext $context): Response
     {
-        return $injector->get(Response::class, $context)->status(static::STATUS->value)->json($this);
+        return $injector->get(Response::class, $context)->status(static::STATUS)->json($this);
     }
 }

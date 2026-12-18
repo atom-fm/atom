@@ -42,7 +42,9 @@ final class TrustedProxyTest extends TestCase
         $request = new Request("GET", "/", serverParams: [
             "REMOTE_ADDR" => "10.0.0.4",
             "SERVER_PORT" => 80,
+            "HTTP_HOST" => "internal.local",
         ], headers: [
+            "host" => "internal.local",
             "X-Forwarded-For" => "198.51.100.7",
             "X-Forwarded-Proto" => "https",
             "X-Forwarded-Host" => "app.example.com",
@@ -87,6 +89,24 @@ final class TrustedProxyTest extends TestCase
         $this->assertSame("https", $handler->request?->getScheme());
         $this->assertSame("example.org:8443", $handler->request?->getHost());
         $this->assertSame(8443, $handler->request?->server()->int("SERVER_PORT"));
+    }
+
+    public function testInvalidForwardedPortLeavesTheOriginalHostAndPortIntact(): void
+    {
+        $middleware = new TrustedProxyMiddleware(new TrustedProxyOptions("127.0.0.1"));
+        foreach (["example.org:0", "[::1]:65536"] as $host) {
+            $request = new Request("GET", "/", serverParams: [
+                "REMOTE_ADDR" => "127.0.0.1",
+                "HTTP_HOST" => "internal.local",
+                "SERVER_PORT" => 8080,
+                "HTTP_X_FORWARDED_HOST" => $host,
+            ]);
+            $handler = new TrustedProxyTestHandler();
+            $middleware->process($request, $handler);
+
+            self::assertSame("internal.local", $handler->request->getHost());
+            self::assertSame(8080, $handler->request->server()->int("SERVER_PORT"));
+        }
     }
 
     public function testOptionsHydrateFromEnvironmentConfiguration(): void

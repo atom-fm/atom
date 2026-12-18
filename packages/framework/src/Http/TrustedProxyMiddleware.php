@@ -25,7 +25,6 @@ final readonly class TrustedProxyMiddleware implements MiddlewareInterface
         }
 
         $server = $request->getServerParams();
-        $headers = $request->headers()->toArray();
         $forwarded = $this->forwarded($request);
 
         $clientIp = $this->clientIp($peer, $forwarded["for"] ?? $request->headers()->get("X-Forwarded-For", ""));
@@ -40,19 +39,18 @@ final readonly class TrustedProxyMiddleware implements MiddlewareInterface
             $server["SERVER_PORT"] = $proto === "https" ? 443 : 80;
         }
 
-        $host = $this->validHost($this->first(
+        $host = $this->parseHost($this->first(
             $forwarded["host"] ?? $request->headers()->get("X-Forwarded-Host", "")
         ));
         if ($host !== null) {
-            $server["HTTP_HOST"] = $host;
-            $headers["Host"] = [$host];
-            $port = $this->hostPort($host);
+            $server["HTTP_HOST"] = $host["host"];
+            $port = $host["port"];
             if ($port !== null) {
                 $server["SERVER_PORT"] = $port;
             }
         }
 
-        return $handler->handle($request->withServerParams($server, $headers));
+        return $handler->handle($request->withServerParams($server));
     }
 
     /** @return array{for?: string, proto?: string, host?: string} */
@@ -157,23 +155,18 @@ final readonly class TrustedProxyMiddleware implements MiddlewareInterface
         return strtolower(trim(explode(",", $value ?? "", 2)[0]));
     }
 
-    private function validHost(string $host): ?string
+    /** @return array{host: string, port: int|null}|null */
+    private function parseHost(string $host): ?array
     {
-        if ($host === "" || str_contains($host, "\r") || str_contains($host, "\n")) {
+        if (preg_match('/^(?:\[[0-9a-f:.]+\]|[a-z0-9.-]+)(?::([0-9]{1,5}))?$/iD', $host, $matches) !== 1) {
             return null;
         }
 
-        return preg_match('/^(?:\[[0-9a-f:.]+\]|[a-z0-9.-]+)(?::[0-9]{1,5})?$/i', $host) === 1
-            ? $host
-            : null;
-    }
-
-    private function hostPort(string $host): ?int
-    {
-        if (preg_match('/:(\d+)$/', $host, $matches) !== 1) {
+        $port = isset($matches[1]) ? (int) $matches[1] : null;
+        if ($port !== null && ($port < 1 || $port > 65535)) {
             return null;
         }
-        $port = (int) $matches[1];
-        return $port >= 1 && $port <= 65535 ? $port : null;
+
+        return ["host" => $host, "port" => $port];
     }
 }

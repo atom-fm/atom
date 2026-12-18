@@ -16,6 +16,6 @@ abstract class ApiResponse implements ResponseResultInterface
 
     public function toResponse(Injector $injector, InjectionContext $context): Response
     {
-        return $injector->get(Response::class, $context)->status(static::STATUS->value)->json($this);
+        return $injector->get(Response::class, $context)->status(static::STATUS)->json($this);
     }
 }
