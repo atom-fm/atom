@@ -75,7 +75,7 @@ $bindings->factory("app.name", function (Injector $injector, InjectionContext $c
 Register an alias to an existing token:
 
 ```php
-$bindings->existing("primaryDatabase", DatabaseConnection::class);
+$bindings->existing("primaryDatabase", Connection::class);
 ```
 
 ## Lifetimes
@@ -91,7 +91,7 @@ $bindings->bind(RequestState::class)
 Singleton services are shared for the lifetime of their binding. Replacing a binding in `Bindings` makes future resolutions use the replacement and its configured lifetime. Child injectors that inherit the binding see the same replacement.
 
 ```php
-$bindings->bind(DatabaseConnection::class)
+$bindings->bind(Connection::class)
     ->toSelf()
     ->singleton();
 ```
@@ -248,7 +248,7 @@ Dispatcher registers Atom's request DTO factory. It reads the active request and
 
 ### Test a booking deadline with a fixed clock
 
-A booking is open until its deadline and closes at the exact cutoff. Framework binds `Atom\Support\ClockInterface` to the system clock for application services, including Session and Scheduler. A child injector lets a test supply a fixed time for that same constructor dependency.
+A booking is open until its deadline and closes at the exact cutoff. Framework binds the PSR-20 interface `Psr\Clock\ClockInterface` to the system clock for application services, including Session and Scheduler. A child injector lets a test supply a fixed time for that same constructor dependency.
 
 In a starter project with Composer dependencies installed, create `app/Bookings/BookingWindow.php`.
 
@@ -259,7 +259,7 @@ declare(strict_types=1);
 
 namespace App\Bookings;
 
-use Atom\Support\ClockInterface;
+use Psr\Clock\ClockInterface;
 use DateTimeImmutable;
 
 final readonly class BookingWindow
@@ -287,7 +287,7 @@ declare(strict_types=1);
 use App\Application;
 use App\Bookings\BookingWindow;
 use Atom\Di\Provider;
-use Atom\Support\ClockInterface;
+use Psr\Clock\ClockInterface;
 
 require __DIR__ . "/vendor/autoload.php";
 

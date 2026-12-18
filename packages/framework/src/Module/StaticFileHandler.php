@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Atom\Module;
 
+use Atom\Http\HttpStatus;
 use Atom\Http\Response;
 use Atom\Router\MatchedRoute;
 use RuntimeException;
@@ -19,12 +20,12 @@ final readonly class StaticFileHandler
 
         $file = $this->resolveFile($metadata->directory, $route->getRouteParams()["path"] ?? "");
         if ($file === null) {
-            return $response->status(404)->content("Not Found");
+            return $response->status(HttpStatus::NotFound)->content(HttpStatus::NotFound->reasonPhrase());
         }
 
         $contents = file_get_contents($file);
         if ($contents === false) {
-            return $response->status(404)->content("Not Found");
+            return $response->status(HttpStatus::NotFound)->content(HttpStatus::NotFound->reasonPhrase());
         }
 
         return $response
@@ -39,7 +40,7 @@ final readonly class StaticFileHandler
             return null;
         }
 
-        $path = str_replace("\\", "/", rawurldecode($path));
+        $path = str_replace("\\", "/", $path);
         $path = ltrim($path, "/");
 
         if ($path === "" || str_contains($path, "../")) {

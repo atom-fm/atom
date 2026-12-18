@@ -8,10 +8,12 @@ use Atom\Application;
 use Atom\Cache\CacheException;
 use Atom\Cache\CacheInterface;
 use Atom\Cache\CacheOptions;
-use Atom\Cache\FileCache;
+use Atom\Cache\CacheServices;
 use Atom\Cache\Commands\CacheCommands;
-use Atom\Console\BufferedConsoleOutput;
+use Atom\Cache\FileCache;
 use Atom\Config\Config;
+use Atom\Console\BufferedConsoleOutput;
+use Atom\Di\ServiceProviderRegistry;
 use Atom\Http\RateLimitMiddleware;
 use DateInterval;
 use FilesystemIterator;
@@ -306,6 +308,11 @@ final class CacheTest extends TestCase
 
 final class CacheTestApplication extends Application
 {
+    protected function services(ServiceProviderRegistry $providers): void
+    {
+        $providers->add(CacheServices::class);
+    }
+
     public function __construct(private readonly string $cacheDirectory)
     {
         parent::__construct();

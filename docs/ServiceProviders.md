@@ -33,6 +33,7 @@ use Atom\Modules\Client\Client;
 use Atom\Components\Components;
 use Atom\Integration\View\ComponentModule;
 use Atom\Page\PageRegistry;
+use Atom\Page\PageServices;
 use Atom\Router\Route;
 use Atom\View\Component\ComponentRegistry;
 
@@ -45,7 +46,9 @@ final class Application extends \Atom\Application
 
     protected function services(ServiceProviderRegistry $providers): void
     {
-        $providers->add(DatabaseServices::fromConfig($this->getConfig(), $this->getPaths()));
+        $providers
+            ->add(PageServices::class)
+            ->add(DatabaseServices::fromConfig($this->getConfig(), $this->getPaths()));
     }
 
     protected function modules(ModuleRegistry $modules): void
@@ -77,18 +80,26 @@ final class Application extends \Atom\Application
 
 ## Framework Defaults
 
-The base application registers framework services for:
+The application registers `ClockServices` and `DispatcherServices` for every request. They provide the clock, routing, request and response handling, and a default error handler. The CLI also registers `ConsoleServices`, `ComponentStylesServices` and `PublishServices`.
 
-- console
-- dispatcher
-- pages and view rendering
-- legacy PHP views
-- router
-- request and response wrappers
-- lazy, request-scoped sessions and flash data
-- session-backed CSRF tokens and route middleware
+Register the features your application uses in `services()`. Register custom bindings after their providers so they take precedence.
 
-Application providers are added on top of those defaults.
+| Feature | Providers |
+| --- | --- |
+| Pages, templates and components | `Atom\Page\PageServices` |
+| Components and templates without Pages | `Atom\Integration\View\ViewServices` |
+| Icons | `Atom\Modules\Icons\IconServices` |
+| Session and flash data | `Atom\Session\SessionServices` |
+| CSRF protection | `Atom\Security\SecurityServices` and `SessionServices` |
+| Authentication | `Atom\Identity\IdentityServices` and `SessionServices` |
+| Cache and rate limiting | `Atom\Cache\CacheServices` |
+| Mail | `Atom\Mail\MailServices` |
+| Background jobs | `Atom\Queue\QueueServices` |
+| Scheduled tasks | `Atom\Scheduler\ScheduleServices`, plus `QueueServices` for scheduled jobs |
+
+The `jobs()`, `schedule()` and `components()` hooks run only when their registries are bound. Register `QueueServices`, `ScheduleServices` and either `PageServices` or `ViewServices` respectively.
+
+When upgrading an existing application, check its modules as well as its routes. The Starter Accounts module uses Pages, cache, sessions, security, identity, mail and queues. Registering security services makes the middleware available. Attach it to the routes that require protection.
 
 ## Request lifecycle
 

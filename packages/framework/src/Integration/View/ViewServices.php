@@ -8,6 +8,7 @@ use Atom\Di\Bindings;
 use Atom\Di\InjectionContext;
 use Atom\Di\Injector;
 use Atom\Di\ServiceProviderInterface;
+use Atom\Security\CsrfField;
 use Atom\View\Component\ComponentFactoryInterface;
 use Atom\View\Component\ComponentHydrator;
 use Atom\View\Component\ComponentRegistry;
@@ -31,7 +32,7 @@ final readonly class ViewServices implements ServiceProviderInterface
             ->singleton();
 
         $bindings->bind(ComponentRegistry::class)
-            ->toSelf()
+            ->toFactory(static fn(): ComponentRegistry => (new ComponentRegistry())->register("CsrfField", CsrfField::class))
             ->singleton();
 
         $bindings->bind(ComponentFactoryInterface::class)

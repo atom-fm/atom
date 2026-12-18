@@ -10,6 +10,7 @@ use Atom\Di\BindingBuilder;
 use Atom\Di\Bindings;
 use Atom\Di\Injector;
 use Atom\Http\MiddlewareInterface;
+use Atom\Page\PageDescriptor;
 use Atom\Page\PageRouteRegistrar;
 use Atom\Queue\JobInterface;
 use Atom\Queue\JobRegistry;
@@ -128,6 +129,10 @@ final readonly class ModuleContext
 
     public function commands(string $directory, string $namespace): self
     {
+        if (!$this->bindings->has(ConsoleCommandSources::class)) {
+            return $this;
+        }
+
         $this->injector
             ->get(ConsoleCommandSources::class)
             ->add($directory, $namespace);
@@ -176,6 +181,22 @@ final readonly class ModuleContext
     }
 
     /**
+     * @param PageDescriptor[] $descriptors
+     * @param array<class-string<MiddlewareInterface>|MiddlewareInterface> $middlewares
+     * @return RouteEntry[]
+     */
+    public function pageRoutes(array $descriptors, array $middlewares = []): array
+    {
+        $entries = (new PageRouteRegistrar())->register($this->router, $descriptors, $this->basePath, $middlewares);
+
+        foreach ($entries as $entry) {
+            $this->attachScope($entry);
+        }
+
+        return $entries;
+    }
+
+    /**
      * @return RouteEntry[]
      */
     public function resources(string $path, string $directory): array
@@ -185,7 +206,7 @@ final readonly class ModuleContext
         }
 
         $routePath = $this->resourcePath($path, "{path*}");
-        foreach ($this->router->getAllRoutes() as $route) {
+        foreach ($this->router->routes() as $route) {
             if ($route->getFullPath() === $routePath && $route->getMethod() === "GET") {
                 return [$route];
             }

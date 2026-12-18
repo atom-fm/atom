@@ -8,6 +8,11 @@ use Atom\Api\ApiModelBuilder;
 use Atom\Application;
 use Atom\Console\BufferedConsoleOutput;
 use Atom\Di\Injector;
+use Atom\Di\ServiceProviderRegistry;
+use Atom\Http\Request;
+use Atom\Integration\View\ViewServices;
+use Atom\Module\ModuleContext;
+use Atom\Module\ModuleInterface;
 use Atom\Module\ModuleRegistry;
 use Atom\Module\ModuleScope;
 use Atom\Modules\Client\Client;
@@ -15,20 +20,18 @@ use Atom\Modules\Client\ClientScripts;
 use Atom\Modules\ComponentStyles\ComponentStylesModule;
 use Atom\Modules\DevReload\DevReloadModule;
 use Atom\Modules\DevReload\DevReloadWatcher;
-use Atom\Modules\ErrorPages\ErrorPagesModule;
-use Atom\Module\ModuleContext;
-use Atom\Module\ModuleInterface;
-use Atom\Router\RouteEntry;
-use Atom\Router\RouteMatcher;
-use Atom\Tests\Page\PageFixtures\HelloPage;
-use Atom\View\Component\ComponentInterface;
-use Atom\View\Component\ComponentRegistry;
-use Atom\Http\Request;
-use Atom\Support\Paths;
 use Atom\Queue\JobDispatcherInterface;
 use Atom\Queue\JobInterface;
 use Atom\Queue\JobRegistry;
+use Atom\Queue\QueueServices;
+use Atom\Router\RouteEntry;
+use Atom\Router\RouteMatcher;
 use Atom\Scheduler\Schedule;
+use Atom\Scheduler\ScheduleServices;
+use Atom\Support\Paths;
+use Atom\Tests\Page\PageFixtures\HelloPage;
+use Atom\View\Component\ComponentInterface;
+use Atom\View\Component\ComponentRegistry;
 use PHPUnit\Framework\TestCase;
 
 final class ModuleTest extends TestCase
@@ -107,6 +110,10 @@ final class ModuleTest extends TestCase
         $this->assertSame(200, $response->getStatus());
         $this->assertSame("text/css; charset=utf-8", $response->headers()->get("Content-Type"));
         $this->assertSame("body { color: red; }", $response->getContent());
+
+        file_put_contents($directory . DIRECTORY_SEPARATOR . "literal%20name.css", "literal");
+        $literal = $app->handle(new Request("GET", "/dev/resources/literal%2520name.css"));
+        $this->assertSame("literal", $literal->getContent());
 
         $missing = $app->handle(new Request("GET", "/dev/resources/missing.css"));
         $this->assertSame(404, $missing->getStatus());
@@ -259,8 +266,8 @@ final class ModuleTest extends TestCase
 
         $this->assertSame("module-service", $app->moduleServiceName);
         $this->assertSame("/hook/module", $app->getRouter()->getRoutes()[0]->getFullPath());
-        $this->assertCount(2, $app->getModules()->all());
-        $this->assertInstanceOf(ErrorPagesModule::class, $app->getModules()->all()[0]->module);
+        $this->assertCount(1, $app->getModules()->all());
+        $this->assertInstanceOf(MountedTestModule::class, $app->getModules()->all()[0]->module);
     }
 
     public function testInstalledModuleContributesConsoleCommands(): void
@@ -359,6 +366,11 @@ final class ApplicationTestComponent implements ComponentInterface
 
 final class ModuleTestApplication extends Application
 {
+    protected function services(ServiceProviderRegistry $providers): void
+    {
+        $providers->add(ViewServices::class);
+    }
+
     protected function bootstrap(Injector $injector): void
     {
     }
@@ -400,6 +412,11 @@ final readonly class ModuleCommandTestModule implements ModuleInterface
 
 final class ModuleJobTestApplication extends Application
 {
+    protected function services(ServiceProviderRegistry $providers): void
+    {
+        $providers->add(QueueServices::class);
+    }
+
     protected function modules(ModuleRegistry $modules): void
     {
         $modules->add(new ModuleJobTestModule());
@@ -441,6 +458,11 @@ final class ModuleFixtureJob implements JobInterface
 
 final class ModuleScheduleTestApplication extends Application
 {
+    protected function services(ServiceProviderRegistry $providers): void
+    {
+        $providers->add(ScheduleServices::class);
+    }
+
     protected function modules(ModuleRegistry $modules): void
     {
         $modules->add(new ModuleScheduleTestModule());

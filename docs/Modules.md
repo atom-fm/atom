@@ -239,7 +239,7 @@ $context->exportComponent("BlogCard", BlogCard::class);
 $context->exportComponents(BlogPublicComponents::definitions());
 ```
 
-The built-in Components and Client modules export their definitions because applications register them specifically to use their tags. Feature modules such as Accounts and API Explorer keep their implementation components private.
+The built-in Components and Client modules export their definitions because applications register them specifically to use their tags. The Accounts module keeps its implementation components private.
 
 Then a module page template can render:
 

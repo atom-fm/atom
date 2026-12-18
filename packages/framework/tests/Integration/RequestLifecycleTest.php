@@ -27,8 +27,10 @@ use Atom\Security\CsrfMiddleware;
 use Atom\Security\CsrfTokenManagerInterface;
 use Atom\Security\SecurityHeadersMiddleware;
 use Atom\Security\SecurityHeadersOptions;
+use Atom\Security\SecurityServices;
 use Atom\Session\ArraySession;
 use Atom\Session\SessionInterface;
+use Atom\Session\SessionServices;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 
@@ -185,6 +187,9 @@ final class LifecycleApplication extends Application
 
     protected function services(ServiceProviderRegistry $providers): void
     {
+        $providers
+            ->add(SessionServices::class)
+            ->add(SecurityServices::class);
         $providers->add(new LifecycleSessionProvider($this->session));
     }
 

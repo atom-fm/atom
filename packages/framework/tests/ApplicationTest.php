@@ -5,14 +5,14 @@ declare(strict_types=1);
 namespace Atom\Tests;
 
 use Atom\Application;
-use Atom\BootstrapperInterface;
 use Atom\BootstrapProviderInterface;
+use Atom\BootstrapperInterface;
 use Atom\Bootstrappers;
 use Atom\Config\Config;
 use Atom\Config\Options;
+use Atom\Console\Attributes\ConsoleCommand;
 use Atom\Console\BufferedConsoleOutput;
 use Atom\Console\ConsoleApplication;
-use Atom\Console\Attributes\ConsoleCommand;
 use Atom\Console\ConsoleOutput;
 use Atom\Di\Bindings;
 use Atom\Di\InjectionContext;
@@ -20,34 +20,41 @@ use Atom\Di\Injector;
 use Atom\Di\ServiceProviderInterface;
 use Atom\Di\ServiceProviderRegistry;
 use Atom\Dispatcher\ResponseEmitterInterface;
-use Atom\Http\Request;
-use Atom\Http\Response;
 use Atom\Http\Cookie;
 use Atom\Http\CorsMiddleware;
 use Atom\Http\CorsOptions;
+use Atom\Http\MiddlewareGroup;
 use Atom\Http\MiddlewareInterface;
 use Atom\Http\MiddlewareRegistry;
+use Atom\Http\Request;
 use Atom\Http\RequestHandlerInterface;
 use Atom\Http\RequestIdMiddleware;
+use Atom\Http\Response;
+use Atom\Integration\View\ViewServices;
 use Atom\Module\ModuleContext;
 use Atom\Module\ModuleInterface;
 use Atom\Module\ModuleRegistry;
-use Atom\Page\PageRegistry;
-use Atom\View\Icons\IconProviderInterface;
-use Atom\View\Icons\IconRegistry;
-use Atom\View\Icons\IconResolverInterface;
 use Atom\Modules\ErrorPages\ErrorPagesOptions;
+use Atom\Modules\Icons\IconServices;
+use Atom\Page\PageRegistry;
+use Atom\Page\PageServices;
 use Atom\Profiler\Profile;
 use Atom\Profiler\Profiler;
 use Atom\Router\Route;
 use Atom\Router\RouteEntry;
 use Atom\Router\RouteMatcher;
 use Atom\Router\Router;
+use Atom\Session\SessionServices;
 use Atom\Support\Paths;
 use Atom\View\Component\ComponentInterface;
 use Atom\View\Component\ComponentRegistry;
+use Atom\View\Icons\IconProviderInterface;
+use Atom\View\Icons\IconRegistry;
+use Atom\View\Icons\IconResolverInterface;
 use Atom\View\TemplateCache;
 use Atom\View\Templates;
+use PHPUnit\Framework\Attributes\PreserveGlobalState;
+use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 
@@ -60,6 +67,148 @@ final class ApplicationTest extends TestCase
 
         Application::$app = null;
         Route::clearRouter();
+    }
+
+    #[RunInSeparateProcess]
+    #[PreserveGlobalState(false)]
+    public function testMinimalApplicationSkipsOptionalProviders(): void
+    {
+        $app = new class extends Application {
+            protected function bootstrap(Injector $injector): void
+            {
+                Route::get("/ping", static fn(): string => "pong");
+            }
+        };
+
+        self::assertSame("pong", $app->handle(new Request("GET", "/ping"))->getContent());
+        foreach ([
+            \Atom\Hydrator\HydrationContext::class,
+            \Atom\Dispatcher\MiddlewarePipeline::class,
+            \Atom\Dispatcher\ExceptionRenderingRequestHandler::class,
+            \Atom\Cache\CacheServices::class,
+            \Atom\Identity\IdentityServices::class,
+            \Atom\Mail\MailServices::class,
+            \Atom\Modules\Icons\IconServices::class,
+            PageServices::class,
+            \Atom\Queue\QueueServices::class,
+            \Atom\Scheduler\ScheduleServices::class,
+            \Atom\Security\SecurityServices::class,
+            SessionServices::class,
+            ComponentRegistry::class,
+            ViewServices::class,
+        ] as $class) {
+            self::assertFalse(class_exists($class, false), "Unexpected autoload of {$class}");
+        }
+
+        self::assertSame([], $app->getModules()->all());
+        self::assertSame([], $app->getPages()->directories());
+        self::assertSame([], $app->getBootstrappers()->all());
+        self::assertSame($app->getInjector()->get(MiddlewareRegistry::class), $app->getMiddlewares());
+    }
+
+    #[RunInSeparateProcess]
+    #[PreserveGlobalState(false)]
+    public function testStatelessRouteLoadsOnlyTheServicesItUses(): void
+    {
+        $app = new class extends Application {
+            protected function services(ServiceProviderRegistry $providers): void
+            {
+                $providers->add(SessionServices::class);
+            }
+
+            protected function bootstrap(Injector $injector): void
+            {
+                Route::get("/ping", static fn(): string => "pong");
+                Route::get("/session", static fn(\Atom\Session\SessionInterface $session): string => "ready");
+            }
+        };
+
+        self::assertSame("pong", $app->handle(new Request("GET", "/ping"))->getContent());
+        foreach ([
+            IconRegistry::class,
+            \Atom\Queue\JobRegistry::class,
+            \Atom\Scheduler\Schedule::class,
+            \Atom\Page\PageRouteRegistrar::class,
+            \Atom\Modules\ErrorPages\DefaultErrorPageHandler::class,
+            \Atom\Session\NativeSession::class,
+        ] as $class) {
+            self::assertFalse(class_exists($class, false), "Unexpected autoload of {$class}");
+        }
+
+        self::assertSame("ready", $app->handle(new Request("GET", "/session"))->getContent());
+        self::assertTrue(class_exists(\Atom\Session\NativeSession::class, false));
+        self::assertSame(404, $app->handle(new Request("GET", "/missing"))->getStatus());
+        self::assertTrue(class_exists(\Atom\Modules\ErrorPages\DefaultErrorPageHandler::class, false));
+    }
+
+    public function testConcreteApplicationSharesRoutesRegisteredBeforeInitialization(): void
+    {
+        $app = new Application();
+        $router = $app->getRouter();
+        self::assertSame($router, Route::getRouter());
+        Route::get("/", static fn(): string => "Hello world")->name("home");
+        self::assertSame("/", Route::url("home"));
+
+        $response = $app->handle(new Request("GET", "/"));
+        self::assertSame(200, $response->getStatus());
+        self::assertSame("Hello world", $response->getContent());
+        self::assertSame($router, $app->getInjector()->get(Router::class));
+        self::assertSame($app, $app->getInjector()->get(Application::class));
+        self::assertSame(realpath(__DIR__), realpath($app->getPaths()->get("root")));
+        self::assertSame("Hello world", $app->handle(new Request("GET", "/"))->getContent());
+        self::assertCount(1, $router->getAllRoutes());
+    }
+
+    public function testRetryAfterBootstrapFailureStartsWithFreshServicesAndRegistries(): void
+    {
+        $app = new class extends Application {
+            public int $attempts = 0;
+            public bool $sawPreviousInjector = false;
+
+            protected function services(ServiceProviderRegistry $providers): void
+            {
+                if (++$this->attempts === 1) {
+                    return;
+                }
+
+                try {
+                    $this->getInjector();
+                    $this->sawPreviousInjector = true;
+                } catch (\RuntimeException) {
+                    // Services are registered before the new injector exists.
+                }
+            }
+
+            protected function middlewares(MiddlewareRegistry $middlewares): void
+            {
+                $middlewares->add(CorsMiddleware::class);
+            }
+
+            protected function bootstrap(Injector $injector): void
+            {
+                Route::get("/boot", fn(): string => "ready");
+                if ($this->attempts === 1) {
+                    throw new \RuntimeException("First attempt failed");
+                }
+            }
+        };
+
+        $early = Route::get("/early", static fn(): string => "early");
+        try {
+            $app->initialize();
+            self::fail("Expected the first bootstrap to fail.");
+        } catch (\RuntimeException $exception) {
+            self::assertSame("First attempt failed", $exception->getMessage());
+        }
+
+        $app->initialize();
+        $app->initialize();
+        self::assertSame(2, $app->attempts);
+        self::assertCount(2, $app->getRouter()->getAllRoutes());
+        self::assertSame($early, $app->getRouter()->getAllRoutes()[0]);
+        self::assertFalse($app->sawPreviousInjector);
+        self::assertSame([CorsMiddleware::class], $app->getMiddlewares()->all());
+        self::assertSame($app->getRouter(), Route::getRouter());
     }
 
     public function testInitializeRegistersServicesAndBootstrapsRouteFacade(): void
@@ -250,6 +399,52 @@ final class ApplicationTest extends TestCase
         self::assertNotSame($successfulRequest, $app->getRequest());
     }
 
+    public function testEmitterFailureRestoresRequestScopeAndProfiler(): void
+    {
+        $app = new TestApplication();
+        $app->initialize();
+        $profiler = $app->getProfiler();
+        $request = new Request("GET", "/hello/Atom");
+        $failure = new \RuntimeException("Emission failed");
+        $emitter = $this->createMock(ResponseEmitterInterface::class);
+        $emitter->expects(self::once())->method("emit")->willThrowException($failure);
+        $app->getBindings()->value(ResponseEmitterInterface::class, $emitter);
+
+        try {
+            $app->run($request);
+            self::fail("Expected the emitter exception to propagate.");
+        } catch (\RuntimeException $exception) {
+            self::assertSame($failure, $exception);
+        }
+
+        self::assertNotSame($request, $app->getRequest());
+        self::assertSame($profiler, $app->getProfiler());
+        self::assertSame("Hello next", $app->handle(new Request("GET", "/hello/next"))->getContent());
+    }
+
+    public function testSessionSaveFailureUsesTheResolvedRequest(): void
+    {
+        $app = new TestApplication();
+        $app->initialize();
+        $request = new Request("GET", "/hello/Atom");
+        $failure = new \RuntimeException("Session save failed");
+        $session = $this->createMock(\Atom\Session\SessionInterface::class);
+        $session->expects(self::once())->method("save")->willThrowException($failure);
+        $errors = $this->createMock(\Atom\Http\ErrorPageHandlerInterface::class);
+        $errors->expects(self::once())->method("forException")
+            ->with($failure, self::identicalTo($request))
+            ->willReturn((new Response())->status(500)->content("Save failed"));
+        $app->getBindings()
+            ->value(Request::class, $request)
+            ->value(\Atom\Session\SessionInterface::class, $session)
+            ->value(\Atom\Http\ErrorPageHandlerInterface::class, $errors);
+
+        $response = $app->handle();
+
+        self::assertSame(500, $response->getStatus());
+        self::assertSame("Save failed", $response->getContent());
+    }
+
     public function testNestedRequestRestoresTheOuterRequestScope(): void
     {
         $app = new TestApplication();
@@ -320,6 +515,22 @@ final class ApplicationTest extends TestCase
 
         $this->assertSame(200, $response->getStatus());
         $this->assertSame("global:router:group:route:action:route:group:router:global", $response->getContent());
+    }
+
+    public function testNestedMiddlewareGroupsWrapTheNextHandlerInRequestScope(): void
+    {
+        $app = new TestApplication();
+        $app->initialize();
+        $app->getMiddlewares()->add(TestInnerGroup::class);
+        $app->getRouter()->add(RouteEntry::get("/grouped", static fn(): string => "action")
+            ->middleware(TestOuterGroup::class));
+
+        $blocked = $app->handle(new Request("GET", "/grouped"));
+        self::assertSame(403, $blocked->getStatus());
+        self::assertSame("inner(outer(blocked))", $blocked->getContent());
+
+        $allowed = $app->handle((new Request("GET", "/grouped"))->withHeader("X-Allow", "yes"));
+        self::assertSame("inner(outer(inner(action)))", $allowed->getContent());
     }
 
     public function testQueuedCookieIsAppliedWhenActionReturnsDifferentResponse(): void
@@ -489,6 +700,34 @@ final class ApplicationTest extends TestCase
         $this->assertSame("DefaultEnv", $app->configuredName);
     }
 
+    public function testPageRouteCommandsBuildRefreshAndClearTheCache(): void
+    {
+        $app = new TestPageApplication(__DIR__ . "/Page/PageFixtures");
+        $app->initialize();
+        $root = sys_get_temp_dir() . "/atom-page-cache-" . bin2hex(random_bytes(8));
+        $app->getPaths()->alias("root", $root);
+        $file = $root . "/storage/page-routes.php";
+        $console = $app->getConsole();
+        $output = new BufferedConsoleOutput();
+
+        try {
+            for ($i = 0; $i < 2; ++$i) {
+                self::assertSame(0, $console->run(["atom", "routes:cache"], $output), $output->errors());
+                self::assertFileExists($file);
+                self::assertArrayHasKey("@pages", require $file);
+            }
+
+            for ($i = 0; $i < 2; ++$i) {
+                self::assertSame(0, $console->run(["atom", "routes:clear"], $output), $output->errors());
+                self::assertFileDoesNotExist($file);
+            }
+        } finally {
+            if (is_file($file)) unlink($file);
+            if (is_dir($root . "/storage")) rmdir($root . "/storage");
+            if (is_dir($root)) rmdir($root);
+        }
+    }
+
     public function testPagesAreRegisteredFromApplicationHookBeforeBootstrap(): void
     {
         $app = new TestPageApplication(__DIR__ . "/Page/PageFixtures");
@@ -522,6 +761,49 @@ final class ApplicationTest extends TestCase
     }
 }
 
+final class TestOuterGroup extends MiddlewareGroup
+{
+    protected function middlewares(): array
+    {
+        return [new TestWrappingMiddleware("outer"), TestGateMiddleware::class, TestInnerGroup::class];
+    }
+}
+
+final class TestInnerGroup extends MiddlewareGroup
+{
+    protected function middlewares(): array
+    {
+        return [new TestWrappingMiddleware("inner")];
+    }
+}
+
+final readonly class TestWrappingMiddleware implements MiddlewareInterface
+{
+    public function __construct(private string $label)
+    {
+    }
+
+    public function process(Request $request, RequestHandlerInterface $handler): Response
+    {
+        $response = $handler->handle($request);
+        return $response->content($this->label . "(" . $response->getContent() . ")");
+    }
+}
+
+final readonly class TestGateMiddleware implements MiddlewareInterface
+{
+    public function __construct(private Request $request)
+    {
+    }
+
+    public function process(Request $request, RequestHandlerInterface $handler): Response
+    {
+        return $this->request->headers()->get("X-Allow") === "yes"
+            ? $handler->handle($request)
+            : (new Response())->status(403)->content("blocked");
+    }
+}
+
 final class TestApplication extends Application
 {
     public bool $bootstrapped = false;
@@ -529,6 +811,9 @@ final class TestApplication extends Application
 
     protected function services(ServiceProviderRegistry $providers): void
     {
+        $providers
+            ->add(ViewServices::class)
+            ->add(IconServices::class);
         $this->emitter = new TestResponseEmitter();
         $providers->add(new TestApplicationProvider($this->emitter));
     }
@@ -740,6 +1025,11 @@ final class TestPathApplication extends Application
 
 final class TestPageApplication extends Application
 {
+    protected function services(ServiceProviderRegistry $providers): void
+    {
+        $providers->add(PageServices::class);
+    }
+
     public bool $pageRouteWasAvailableInBootstrap = false;
 
     public function __construct(private readonly string $pageDirectory)
@@ -767,6 +1057,11 @@ final class TestPageApplication extends Application
 
 final class TestComponentApplication extends Application
 {
+    protected function services(ServiceProviderRegistry $providers): void
+    {
+        $providers->add(ViewServices::class);
+    }
+
     public bool $componentWasAvailableInBootstrap = false;
 
     protected function components(ComponentRegistry $components): void

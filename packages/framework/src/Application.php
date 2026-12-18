@@ -8,10 +8,10 @@ use Atom\Config\Config;
 use Atom\Config\Env;
 use Atom\Config\Options;
 use Atom\Cache\CacheInterface;
-use Atom\Cache\CacheServices;
 use Atom\Di\Bindings;
 use Atom\Di\InjectionContext;
 use Atom\Di\Injector;
+use Atom\Di\ProviderLifetime;
 use Atom\Di\ServiceProviderRegistry;
 use Atom\Di\TypeFactory;
 use Atom\Di\TypeInfo;
@@ -21,17 +21,14 @@ use Atom\Dispatcher\ResponseEmitter;
 use Atom\Dispatcher\ResponseEmitterInterface;
 use Atom\Console\ConsoleApplication;
 use Atom\Console\ConsoleServices;
+use Atom\Http\HttpStatus;
 use Atom\Http\Request;
 use Atom\Http\CookieJar;
 use Atom\Http\ErrorPageHandlerInterface;
 use Atom\Http\Response;
 use Atom\Http\RequestHandlerInterface;
-use Atom\Http\MiddlewareInterface;
 use Atom\Http\MiddlewareRegistry;
-use Atom\Identity\IdentityServices;
 use Atom\Logging\Log;
-use Atom\Logging\LoggerInterface;
-use Atom\Mail\MailServices;
 use Atom\Identity\AuthenticatorInterface;
 use Atom\Dispatcher\MiddlewarePipeline;
 use Atom\Dispatcher\ExceptionRenderingRequestHandler;
@@ -40,16 +37,13 @@ use Atom\Module\ModuleInterface;
 use Atom\Module\ModuleRegistry;
 use Atom\Module\ModuleScope;
 use Atom\Modules\ComponentStyles\ComponentStylesServices;
-use Atom\Modules\ErrorPages\ErrorPages;
 use Atom\View\Icons\IconProviderInterface;
 use Atom\View\Icons\IconRegistry;
-use Atom\Modules\Icons\IconServices;
+use Atom\View\Style\ComponentStyleScanner;
 use Atom\Page\PageRegistry;
 use Atom\Publish\PublishServices;
 use Atom\Queue\JobRegistry;
-use Atom\Queue\QueueServices;
 use Atom\Page\PageRouteRegistrar;
-use Atom\Page\PageServices;
 use Atom\Profiler\Profile;
 use Atom\Profiler\Profiler;
 use Atom\Router\MatchedRoute;
@@ -57,10 +51,7 @@ use Atom\Router\Route;
 use Atom\Router\Router;
 use Atom\Session\SessionInterface;
 use Atom\Session\FlashBag;
-use Atom\Session\SessionServices;
-use Atom\Security\SecurityServices;
 use Atom\Scheduler\Schedule;
-use Atom\Scheduler\ScheduleServices;
 use Atom\Support\ClockServices;
 use Atom\Support\Paths;
 use Atom\View\Ast\TemplateNode;
@@ -68,12 +59,15 @@ use Atom\View\Component\ComponentRegistry;
 use Atom\View\TemplateCache;
 use Atom\View\Templates;
 use Closure;
+use Psr\Log\LoggerInterface;
 use RuntimeException;
 use Throwable;
 
-abstract class Application
+class Application
 {
     public static ?Application $app = null;
+    private readonly Router $router;
+    private ?string $entryFile = null;
     private ?ServiceProviderRegistry $providers = null;
     private ?Config $config = null;
     private ?Paths $paths = null;
@@ -96,6 +90,11 @@ abstract class Application
             throw new RuntimeException("Application was already initialized");
         }
         static::$app = $this;
+        $this->router = new Router();
+        Route::setRouter($this->router);
+        if (static::class === self::class) {
+            $this->entryFile = debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS, 1)[0]["file"] ?? null;
+        }
         Log::resolveUsing(static function (): ?LoggerInterface {
             $injector = self::$app?->getInjector();
 
@@ -168,7 +167,7 @@ abstract class Application
 
     final public function getRouter(): Router
     {
-        return $this->getInjector()->get(Router::class, $this->currentContext);
+        return $this->router;
     }
 
     final public function getCurrentRoute(): ?MatchedRoute
@@ -247,27 +246,23 @@ abstract class Application
             $scope
         ));
 
-        $this->getInjector()->get(\Atom\View\Style\ComponentStyleScanner::class)->addRegistry($moduleComponents);
+        $this->getInjector()->get(ComponentStyleScanner::class)->addRegistry($moduleComponents);
         $moduleComponents->seal();
+        $this->getModules()->recordMount($scope);
     }
 
     final protected function registerDefaultServices(ServiceProviderRegistry $providers): void
     {
         $providers
-            ->add(CacheServices::class)
             ->add(ClockServices::class)
-            ->add(ConsoleServices::class)
-            ->add(ComponentStylesServices::class)
-            ->add(DispatcherServices::class)
-            ->add(IdentityServices::class)
-            ->add(IconServices::class)
-            ->add(MailServices::class)
-            ->add(PageServices::class)
-            ->add(PublishServices::class)
-            ->add(QueueServices::class)
-            ->add(ScheduleServices::class)
-            ->add(SessionServices::class)
-            ->add(SecurityServices::class);
+            ->add(DispatcherServices::class);
+
+        if (PHP_SAPI === "cli") {
+            $providers
+                ->add(ConsoleServices::class)
+                ->add(ComponentStylesServices::class)
+                ->add(PublishServices::class);
+        }
     }
 
     protected function services(ServiceProviderRegistry $providers): void
@@ -304,7 +299,7 @@ abstract class Application
 
     protected function rootPath(): string
     {
-        $file = (new \ReflectionClass($this))->getFileName();
+        $file = $this->entryFile ?? (new \ReflectionClass($this))->getFileName();
         if ($file === false) {
             throw new RuntimeException("Cannot determine application root path.");
         }
@@ -344,114 +339,182 @@ abstract class Application
             return;
         }
 
-        $profiler = new Profiler();
-        $this->bootstrapProfiler = $profiler;
-        $span = $profiler->begin("app.initialize");
+        if ($this->bootstrapProfiler !== null) {
+            $this->resetFailedInitialization();
+        }
 
+        $this->bootstrapProfiler = new Profiler();
+        $span = $this->bootstrapProfiler->begin("app.initialize");
+        $restoreRoutes = $this->router->registrationCheckpoint();
         try {
-            $root = $this->rootPath();
-            $paths = new Paths($root);
-            $paths
-                ->alias("app", $root . "/app")
-                ->alias("public", $root . "/public")
-                ->alias("database", $root . "/app/Database")
-                ->alias("migrations", $root . "/app/Database/Migrations")
-                ->alias("seeders", $root . "/app/Database/Seeders");
-            $this->paths = $paths;
-            $this->configurePaths($paths);
-
-            foreach ($this->environmentFiles() as $path) {
-                Env::loadIfExists($paths->resolve($path));
-            }
-
-            $config = Config::fromEnv();
-            $this->config = $config;
-            $this->configure($config);
-
-            $providers = ServiceProviderRegistry::create();
-            $this->registerDefaultServices($providers);
-            $this->services($providers);
-
-            $bindings = $providers->bindings();
-            $bindings->value(Application::class, $this);
-            $bindings->value(Profiler::class, $profiler);
-            $bindings->value(Paths::class, $paths);
-            $bindings->value(Config::class, $config);
-            $bindings->addTypeFactory(TypeFactory::match(
-                fn(TypeInfo $type): bool => $type->hasAttribute(Options::class),
-                fn(string $className, Injector $injector, InjectionContext $context): object =>
-                    $injector->get(Config::class, $context)->options($className)
-            ));
-            if (static::class !== Application::class) {
-                $bindings->value(static::class, $this);
-            }
-            $bindings->value(ServiceProviderRegistry::class, $providers);
-            $bindings->value(Bindings::class, $bindings);
-
-            $this->providers = $providers;
-            $this->bindings = $bindings;
-            $this->injector = new Injector($bindings);
-
-            $icons = $this->injector->get(IconRegistry::class);
-            foreach ($providers->providers() as $provider) {
-                if ($provider instanceof IconProviderInterface) {
-                    $provider->icons($icons);
-                }
-            }
-
-            $this->modules = new ModuleRegistry();
-            $this->modules->add(ErrorPages::module());
-            $this->pages = new PageRegistry();
-            $this->bootstrappers = new Bootstrappers();
-            $this->middlewares = new MiddlewareRegistry();
-            $bindings->value(MiddlewareRegistry::class, $this->middlewares);
-
-            Route::setRouter($this->injector->get(Router::class));
-
-            $this->jobs($this->injector->get(JobRegistry::class));
-            $this->schedule($this->injector->get(Schedule::class));
-
-            $this->modules($this->modules);
-            foreach ($this->modules->all() as $registration) {
-                $this->registerModule($registration->module, $registration->basePath);
-            }
-
-            $this->components($this->injector->get(ComponentRegistry::class));
-            $this->injector->get(\Atom\View\Style\ComponentStyleScanner::class)->addRegistry($this->injector->get(ComponentRegistry::class));
-            $this->middlewares($this->middlewares);
-
-            $this->pages($this->pages);
-            $pageRegistrar = new PageRouteRegistrar();
-            foreach ($this->pages->directories() as $directory) {
-                $pageRegistrar->registerDirectory(
-                    $this->getRouter(),
-                    $paths->resolve($directory->directory),
-                    $directory->pathPrefix,
-                    $directory->middlewares
-                );
-            }
-
-            foreach ($providers->providers() as $provider) {
-                if ($provider instanceof BootstrapProviderInterface) {
-                    $provider->bootstrappers($this->bootstrappers);
-                }
-            }
-
-            foreach ($this->bootstrappers->all() as $bootstrapper) {
-                $bootstrapper->bootstrap($this->injector);
-            }
-
-            $this->bootstrap($this->injector);
-
+            $this->initializeConfiguration();
+            $this->initializeServices($this->bootstrapProfiler);
+            $this->registerApplicationHooks();
+            $this->registerModules();
+            $this->registerComponents();
+            $this->middlewares($this->getMiddlewares());
+            $this->registerPages();
+            $this->runBootstrappers();
             $this->initialized = true;
+        } catch (Throwable $exception) {
+            $restoreRoutes();
+            throw $exception;
         } finally {
             $span->end();
         }
     }
 
+    private function resetFailedInitialization(): void
+    {
+        Route::setRouter($this->router);
+        $this->paths = null;
+        $this->config = null;
+        $this->providers = null;
+        $this->bindings = null;
+        $this->injector = null;
+        $this->modules = null;
+        $this->pages = null;
+        $this->middlewares = null;
+        $this->bootstrappers = null;
+    }
+
+    private function initializeConfiguration(): void
+    {
+        $root = $this->rootPath();
+        $paths = new Paths($root);
+        $paths
+            ->alias("app", $root . "/app")
+            ->alias("public", $root . "/public")
+            ->alias("database", $root . "/app/Database")
+            ->alias("migrations", $root . "/app/Database/Migrations")
+            ->alias("seeders", $root . "/app/Database/Seeders");
+        $this->paths = $paths;
+        $this->configurePaths($paths);
+
+        foreach ($this->environmentFiles() as $path) {
+            Env::loadIfExists($paths->resolve($path));
+        }
+
+        $config = Config::fromEnv();
+        $this->config = $config;
+        $this->configure($config);
+    }
+
+    private function initializeServices(Profiler $profiler): void
+    {
+        $providers = ServiceProviderRegistry::create();
+        $this->registerDefaultServices($providers);
+        $this->services($providers);
+
+        $bindings = $providers->bindings();
+        $bindings->value(Application::class, $this);
+        $bindings->value(Router::class, $this->router);
+        $bindings->value(Profiler::class, $profiler);
+        $bindings->value(Paths::class, $this->getPaths());
+        $bindings->value(Config::class, $this->getConfig());
+        $bindings->addTypeFactory(TypeFactory::match(
+            fn(TypeInfo $type): bool => $type->hasAttribute(Options::class),
+            fn(string $className, Injector $injector, InjectionContext $context): object =>
+                $injector->get(Config::class, $context)->options($className)
+        ));
+        if (static::class !== self::class) {
+            $bindings->value(static::class, $this);
+        }
+        $bindings->value(ServiceProviderRegistry::class, $providers);
+        $bindings->value(Bindings::class, $bindings);
+
+        $this->providers = $providers;
+        $this->bindings = $bindings;
+        $this->modules = new ModuleRegistry();
+        $this->pages = new PageRegistry();
+        $this->bootstrappers = new Bootstrappers();
+        $this->middlewares = new MiddlewareRegistry();
+        $bindings->value(MiddlewareRegistry::class, $this->middlewares);
+        $this->injector = new Injector($bindings);
+    }
+
+    private function registerApplicationHooks(): void
+    {
+        $injector = $this->getInjector();
+        $bindings = $this->getBindings();
+        $icons = null;
+        foreach ($this->getProviders()->providers() as $provider) {
+            if ($provider instanceof IconProviderInterface) {
+                $provider->icons($icons ??= $injector->get(IconRegistry::class));
+            }
+        }
+
+        if ($bindings->has(JobRegistry::class)) {
+            $this->jobs($injector->get(JobRegistry::class));
+        }
+        if ($bindings->has(Schedule::class)) {
+            $this->schedule($injector->get(Schedule::class));
+        }
+    }
+
+    private function registerModules(): void
+    {
+        $modules = $this->getModules();
+        $this->modules($modules);
+        foreach ($modules->all() as $registration) {
+            $this->registerModule($registration->module, $registration->basePath);
+        }
+    }
+
+    private function registerComponents(): void
+    {
+        if (!$this->getBindings()->has(ComponentRegistry::class)) {
+            return;
+        }
+
+        $injector = $this->getInjector();
+        $components = $injector->get(ComponentRegistry::class);
+        $this->components($components);
+        $injector->get(ComponentStyleScanner::class)->addRegistry($components);
+    }
+
+    private function runBootstrappers(): void
+    {
+        $injector = $this->getInjector();
+        $bootstrappers = $this->getBootstrappers();
+        foreach ($this->getProviders()->providers() as $provider) {
+            if ($provider instanceof BootstrapProviderInterface) {
+                $provider->bootstrappers($bootstrappers);
+            }
+        }
+
+        foreach ($bootstrappers->all() as $bootstrapper) {
+            $bootstrapper->bootstrap($injector);
+        }
+
+        $this->bootstrap($injector);
+    }
+
+    private function registerPages(): void
+    {
+        $pages = $this->getPages();
+        $this->pages($pages);
+        $directories = $pages->directories();
+        if ($directories === []) {
+            return;
+        }
+
+        (new PageRouteRegistrar())->registerDirectories(
+            $this->getRouter(),
+            $directories,
+            $this->getPaths(),
+            useCache: PHP_SAPI !== "cli" && Env::string("APP_ENV") === "production"
+        );
+    }
+
     final public function handle(?Request $request = null): Response
     {
         return $this->processRequest($request, emit: false);
+    }
+
+    final public function run(?Request $request = null): Response
+    {
+        return $this->processRequest($request, emit: true);
     }
 
     private function processRequest(?Request $request, bool $emit): Response
@@ -464,22 +527,15 @@ abstract class Application
         }
 
         $profiler = new Profiler();
-        $previousProfiler = $this->requestProfiler;
-        $previousContext = $this->currentContext;
-        $this->requestProfiler = $profiler;
-        $this->currentContext = new InjectionContext();
-        $this->currentContext->set(Profiler::class, $profiler);
-        if ($request !== null) {
-            $this->currentContext->set(Request::class, $request);
-        }
+        $context = $this->createRequestContext($request, $profiler);
 
+        $previousContext = $this->currentContext;
+        $previousProfiler = $this->requestProfiler;
+        $this->currentContext = $context;
+        $this->requestProfiler = $profiler;
         try {
-            $response = $this->dispatchRequest($request, $profiler);
-            $response = $this->applyCookies($response);
-            if ($initializing && $this->bootstrapProfiler !== null) {
-                $response->header("X-Atom-Time-App-Initialize", number_format($this->bootstrapProfiler->total("app.initialize"), 2, ".", "") . "ms");
-            }
-            $this->addProfilerHeaders($response, $profiler);
+            $response = $this->handleRequest($context, $profiler);
+            $this->addProfilerHeaders($response, $profiler, $initializing);
             return $this->finishResponse($response, $emit);
         } finally {
             if ($previousContext === null) {
@@ -490,57 +546,47 @@ abstract class Application
         }
     }
 
-    private function dispatchRequest(?Request $request, Profiler $profiler): Response
+    private function createRequestContext(?Request $request, Profiler $profiler): InjectionContext
     {
-        try {
-            $activeRequest = $this->getRequest();
-            $response = $profiler->measure(
-                "request.dispatch",
-                fn(): Response => (new MiddlewarePipeline(
-                    $this->resolveGlobalMiddlewares(),
-                    new ExceptionRenderingRequestHandler(
-                        $this->getDispatcher(),
-                        fn(Throwable $exception, Request $activeRequest): Response =>
-                            $this->renderException($exception, $activeRequest)
-                    )
-                ))->handle($activeRequest)
-            );
-        } catch (Throwable $exception) {
-            $response = $this->renderException($exception, $request ?? Request::fromGlobals());
+        $context = new InjectionContext();
+        $context->set(Profiler::class, $profiler);
+        if ($request !== null) {
+            $context->set(Request::class, $request);
         }
-
-        try {
-            $this->saveSession();
-        } catch (Throwable $exception) {
-            $response = $this->renderException($exception, $request ?? Request::fromGlobals());
-        }
-        return $response;
+        return $context;
     }
 
-    /** @return MiddlewareInterface[] */
-    private function resolveGlobalMiddlewares(): array
+    private function handleRequest(InjectionContext $context, Profiler $profiler): Response
     {
-        if ($this->middlewares === null || $this->injector === null) {
-            return [];
+        try {
+            $request = $this->getRequest();
+            $response = $profiler->measure("request.dispatch", fn(): Response => $this->dispatchRequest($request, $context));
+        } catch (Throwable $exception) {
+            $request ??= Request::fromGlobals();
+            $response = $this->renderException($exception, $request);
         }
 
-        $resolved = [];
-        foreach ($this->middlewares->all() as $middleware) {
-            if (is_string($middleware)) {
-                $middleware = $this->injector->get($middleware, $this->currentContext);
-            }
-            if (!$middleware instanceof MiddlewareInterface) {
-                throw new RuntimeException("Can't initialize global middleware, unsupported definition.");
-            }
-            $resolved[] = $middleware;
+        try {
+            $this->saveSession($context);
+        } catch (Throwable $exception) {
+            $response = $this->renderException($exception, $request);
         }
 
-        return $resolved;
+        $cookies = $this->getInjector()->get(CookieJar::class, $context);
+        return $cookies instanceof CookieJar ? $cookies->apply($response) : $response;
     }
 
-    final public function run(?Request $request = null): Response
+    private function dispatchRequest(Request $request, InjectionContext $context): Response
     {
-        return $this->processRequest($request, emit: true);
+        $definitions = $this->getMiddlewares()->all();
+        if ($definitions === []) {
+            return $this->getDispatcher()->handle($request);
+        }
+
+        $middlewares = MiddlewarePipeline::resolve($definitions, $this->getInjector(), $context);
+        // Let outer middleware process the rendered error response.
+        $handler = new ExceptionRenderingRequestHandler($this->getDispatcher(), $this->renderException(...));
+        return MiddlewarePipeline::wrap($handler, $middlewares)->handle($request);
     }
 
     private function finishResponse(Response $response, bool $emit): Response
@@ -553,8 +599,13 @@ abstract class Application
         return $response;
     }
 
-    private function addProfilerHeaders(Response $response, Profiler $profiler): void
+    private function addProfilerHeaders(Response $response, Profiler $profiler, bool $initializing): void
     {
+        if ($initializing && $this->bootstrapProfiler !== null) {
+            $elapsed = $this->bootstrapProfiler->total("app.initialize");
+            $response->header("X-Atom-Time-App-Initialize", number_format($elapsed, 2, ".", "") . "ms");
+        }
+
         $response->header("X-Atom-Time", number_format($profiler->totalMs(), 2, ".", "") . "ms");
 
         foreach ($profiler->summary() as $summary) {
@@ -573,26 +624,24 @@ abstract class Application
         }
     }
 
-    private function saveSession(): void
+    private function saveSession(InjectionContext $context): void
     {
-        if ($this->injector === null || $this->currentContext === null) {
-            return;
+        $injector = $this->getInjector();
+        // Saving must not instantiate an unused request-scoped session.
+        if (!$context->has(SessionInterface::class)) {
+            $binding = $this->getBindings()->providers()[SessionInterface::class] ?? null;
+            if ($binding === null) {
+                return;
+            }
+            if ($binding->lifetime === ProviderLifetime::Scoped && $context->scoped($injector, SessionInterface::class) === null) {
+                return;
+            }
         }
 
-        $session = $this->injector->get(SessionInterface::class, $this->currentContext);
+        $session = $injector->get(SessionInterface::class, $context);
         if ($session instanceof SessionInterface) {
             $session->save();
         }
-    }
-
-    private function applyCookies(Response $response): Response
-    {
-        if ($this->injector === null || $this->currentContext === null) {
-            return $response;
-        }
-
-        $cookies = $this->injector->get(CookieJar::class, $this->currentContext);
-        return $cookies instanceof CookieJar ? $cookies->apply($response) : $response;
     }
 
     private function renderException(Throwable $exception, Request $request): Response
@@ -616,9 +665,9 @@ abstract class Application
     private function fallbackErrorResponse(): Response
     {
         return (new Response())
-            ->status(500)
+            ->status(HttpStatus::InternalServerError)
             ->header("Content-Type", "text/plain; charset=utf-8")
             ->header("Cache-Control", "no-store")
-            ->content("Internal Server Error");
+            ->content(HttpStatus::InternalServerError->reasonPhrase());
     }
 }
