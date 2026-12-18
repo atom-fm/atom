@@ -4,20 +4,21 @@ declare(strict_types=1);
 
 namespace Atom\Tests\Database\Migration;
 
-use Atom\Database\DatabaseConnection;
+use Atom\Database\Connection;
 use Atom\Database\Driver\SqliteDriver;
-use Atom\Database\Migration\DatabaseMigrationRepository;
-use Atom\Database\Migration\Driver\PostgresMigrationRepositoryDriver;
-use Atom\Database\Migration\Driver\SqliteMigrationRepositoryDriver;
+use Atom\Database\Migration\MigrationRepository;
+use Atom\Database\Migration\Driver\MySqlMigrationDriver;
+use Atom\Database\Migration\Driver\PostgresMigrationDriver;
+use Atom\Database\Migration\Driver\SqliteMigrationDriver;
 use PHPUnit\Framework\TestCase;
 
-final class DatabaseMigrationRepositoryTest extends TestCase
+final class MigrationRepositoryTest extends TestCase
 {
     public function testCreatesRepositoryTable(): void
     {
         $repository = $this->repository();
 
-        $this->assertInstanceOf(SqliteMigrationRepositoryDriver::class, $repository->driver());
+        $this->assertInstanceOf(SqliteMigrationDriver::class, $repository->driver());
         $this->assertFalse($repository->exists());
 
         $repository->create();
@@ -71,7 +72,7 @@ final class DatabaseMigrationRepositoryTest extends TestCase
     public function testSupportsCustomTableName(): void
     {
         $connection = $this->connection();
-        $repository = new DatabaseMigrationRepository($connection, "atom_migrations");
+        $repository = new MigrationRepository($connection, "atom_migrations");
 
         $repository->record("create_users", 1);
 
@@ -81,10 +82,10 @@ final class DatabaseMigrationRepositoryTest extends TestCase
     public function testCanUseExplicitRepositoryDriver(): void
     {
         $connection = $this->connection();
-        $repository = new DatabaseMigrationRepository(
+        $repository = new MigrationRepository(
             $connection,
             "migrations",
-            new SqliteMigrationRepositoryDriver()
+            new SqliteMigrationDriver()
         );
 
         $repository->record("create_users", 1);
@@ -92,9 +93,20 @@ final class DatabaseMigrationRepositoryTest extends TestCase
         $this->assertSame(["create_users"], $repository->applied());
     }
 
+    public function testMigrationDriversEscapeCustomTableNames(): void
+    {
+        $mysql = new MySqlMigrationDriver();
+        $this->assertStringContainsString('FROM `my``table`', $mysql->latestBatchSql('my`table'));
+        $this->assertStringContainsString('applied_at DATETIME NOT NULL', $mysql->createTableSql('history'));
+
+        foreach ([new SqliteMigrationDriver(), new PostgresMigrationDriver()] as $driver) {
+            $this->assertStringContainsString('FROM "my""table"', $driver->latestBatchSql('my"table'));
+        }
+    }
+
     public function testPostgresRepositoryDriverSql(): void
     {
-        $driver = new PostgresMigrationRepositoryDriver();
+        $driver = new PostgresMigrationDriver();
 
         $this->assertStringContainsString("information_schema.tables", $driver->tableExistsSql());
         $this->assertStringContainsString("current_schema()", $driver->tableExistsSql());
@@ -104,13 +116,13 @@ final class DatabaseMigrationRepositoryTest extends TestCase
         $this->assertStringContainsString("applied_at TIMESTAMP NOT NULL", $driver->createTableSql("migrations"));
     }
 
-    private function repository(): DatabaseMigrationRepository
+    private function repository(): MigrationRepository
     {
-        return new DatabaseMigrationRepository($this->connection());
+        return new MigrationRepository($this->connection());
     }
 
-    private function connection(): DatabaseConnection
+    private function connection(): Connection
     {
-        return new DatabaseConnection(SqliteDriver::memory());
+        return new Connection(SqliteDriver::memory());
     }
 }

@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace Atom\Database\Schema\Inspector;
 
-use Atom\Database\DatabaseConnection;
+use Atom\Database\Connection;
 
 final readonly class PostgresSchemaInspector implements SchemaInspectorInterface
 {
-    public function __construct(private DatabaseConnection $connection)
+    public function __construct(private Connection $connection)
     {
     }
 

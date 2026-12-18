@@ -4,17 +4,55 @@ declare(strict_types=1);
 
 namespace Atom\Tests\Database;
 
-use Atom\Database\DatabaseConnection;
+use Atom\Database\Connection;
+use Atom\Database\Driver\MySqlDriver;
+use Atom\Database\Driver\PostgresDriver;
 use Atom\Database\Driver\SqliteDriver;
-use Atom\Database\Sql\Query;
+use Atom\Sql\Query;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 
-final class DatabaseConnectionTest extends TestCase
+final class ConnectionTest extends TestCase
 {
+    public function testSqliteFactoryPreservesPathAndOptions(): void
+    {
+        $driver = Connection::sqlite("app.sqlite")->driver();
+        self::assertInstanceOf(SqliteDriver::class, $driver);
+        self::assertSame("sqlite:app.sqlite", $driver->dsn());
+
+        $connection = Connection::sqlite(":memory:", [\PDO::ATTR_STRINGIFY_FETCHES => true]);
+        self::assertSame("42", $connection->scalar("SELECT 42"));
+    }
+
+    public function testServerFactoriesUseDriverDefaults(): void
+    {
+        $mysql = Connection::mysql("app")->driver();
+        self::assertInstanceOf(MySqlDriver::class, $mysql);
+        self::assertSame("mysql:dbname=app;host=localhost;charset=utf8mb4", $mysql->dsn());
+
+        $postgres = Connection::postgres("app")->driver();
+        self::assertInstanceOf(PostgresDriver::class, $postgres);
+        self::assertSame("pgsql:dbname=app;host=localhost", $postgres->dsn());
+    }
+
+    public function testServerFactoriesForwardConnectionSettings(): void
+    {
+        $options = [\PDO::ATTR_PERSISTENT => true];
+        $mysql = Connection::mysql("app", "db", "user", "secret", 3307, "latin1", $options)->driver();
+        $postgres = Connection::postgres("app", "db", "user", "secret", 5433, $options)->driver();
+
+        self::assertSame("mysql:dbname=app;host=db;charset=latin1;port=3307", $mysql->dsn());
+        self::assertSame("pgsql:dbname=app;host=db;port=5433", $postgres->dsn());
+        foreach ([$mysql, $postgres] as $driver) {
+            self::assertSame("user", $driver->username());
+            self::assertSame("secret", $driver->password());
+            self::assertSame($options, $driver->options());
+        }
+    }
+
     public function testRunsSqlQueriesEndToEnd(): void
     {
-        $connection = new DatabaseConnection(SqliteDriver::memory());
+        $connection = new Connection(SqliteDriver::memory());
         $connection->pdo()->exec("CREATE TABLE users (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, active INTEGER)");
 
         $inserted = $connection->execute(Query::insert("users")->values([
@@ -34,7 +72,7 @@ final class DatabaseConnectionTest extends TestCase
 
     public function testCanFetchFirstAndScalar(): void
     {
-        $connection = new DatabaseConnection(SqliteDriver::memory());
+        $connection = new Connection(SqliteDriver::memory());
         $connection->pdo()->exec("CREATE TABLE users (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT)");
         $connection->execute(Query::insert("users")->values(["name" => "Edin"]));
         $connection->execute(Query::insert("users")->values(["name" => "Amar"]));
@@ -48,7 +86,7 @@ final class DatabaseConnectionTest extends TestCase
 
     public function testCanExecuteRawSqlWithParameters(): void
     {
-        $connection = new DatabaseConnection(SqliteDriver::memory());
+        $connection = new Connection(SqliteDriver::memory());
         $connection->pdo()->exec("CREATE TABLE users (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT)");
 
         $connection->execute(
@@ -68,11 +106,11 @@ final class DatabaseConnectionTest extends TestCase
 
     public function testTransactionRollsBackOnFailure(): void
     {
-        $connection = new DatabaseConnection(SqliteDriver::memory());
+        $connection = new Connection(SqliteDriver::memory());
         $connection->pdo()->exec("CREATE TABLE users (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT)");
 
         try {
-            $connection->transaction(function (DatabaseConnection $connection): void {
+            $connection->transaction(function (Connection $connection): void {
                 $connection->execute(Query::insert("users")->values(["name" => "Edin"]));
                 throw new RuntimeException("fail");
             });

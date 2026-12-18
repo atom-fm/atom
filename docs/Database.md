@@ -1,5 +1,25 @@
 # Database
 
+## Column converters
+
+Use the existing Column converter argument for bidirectional property/storage conversion:
+
+```php
+use Atom\Orm\Attributes\Column;
+use Atom\Orm\Converter\JsonArrayConverter;
+
+#[Column("pickup_state_codes", converter: JsonArrayConverter::class)]
+public ?array $pickupStateCodes = null;
+```
+
+JsonArrayConverter maps SQL NULL to PHP null and JSON [] to an empty PHP list. It accepts top-level JSON arrays only. Nested JSON objects remain objects, preserving empty-object shape when saved. PHP values must be lists (array_is_list); associative root arrays are rejected. Malformed JSON, empty strings and non-array JSON raise exceptions instead of silently dropping data.
+
+Custom converter classes implement Atom\Orm\ColumnConverterInterface with fromDatabase(mixed): mixed and toDatabase(mixed): mixed. Converters are stateless and must have parameterless constructors. They receive NULL themselves and return the property's PHP type during hydration. Conversion happens before normal scalar coercion, so it also applies to projections that explicitly declare a converter.
+
+Model/Db insert and update paths encode converted values. Original snapshots and dirty checking use the same normalized storage representation, so formatting differences in stored JSON do not make a hydrated model dirty. Mutating an array item is detected on save. Unloaded nullable columns retain the existing partial-model protections.
+
+Raw rows, arrays, predicates and bulk/storage APIs (upsert, updateWhere, updateById) do not infer property casts: pass database column names and storage values there. Model::toDatabaseValue overrides still run after column conversion. Existing columns without converters retain their previous behavior.
+
 Build a support queue that shows which open tickets the team should handle first. You’ll create a `tickets` table, map its columns to a `Ticket` model, and query that model for the two highest-priority open tickets.
 
 Start in a fresh Atom Starter project with Composer dependencies installed and PDO SQLite enabled. The starter registers `DatabaseServices` during startup. Set these values in the project’s `.env` so the example uses its own local database.
@@ -64,10 +84,10 @@ declare(strict_types=1);
 
 namespace App\Models;
 
-use Atom\Database\Model;
-use Atom\Database\Orm\Attributes\Column;
-use Atom\Database\Orm\Attributes\PrimaryKey;
-use Atom\Database\Orm\Attributes\Table;
+use Atom\Orm\Model;
+use Atom\Orm\Attributes\Column;
+use Atom\Orm\Attributes\PrimaryKey;
+use Atom\Orm\Attributes\Table;
 
 #[Table("tickets")]
 final class Ticket extends Model
@@ -157,7 +177,7 @@ The email worker ticket has the highest priority overall, but its status is `clo
 Apps that use Framework database services, migrations, or the database queue driver need `atom-fm/database`. Composer installs ORM and SQL with it.
 
 ```bash
-composer require "atom-fm/database:^0.1"
+composer require "atom-fm/database:^2.0"
 ```
 
 Then register database services in the application. The provider configures the connection and adds the migration and seeder commands to `php atom`.
@@ -204,10 +224,10 @@ use predictable paths without additional configuration.
 
 `DatabaseServices` configures the `Model` base class during application startup, so model classes can use `query()`, `find()`, `save()`, and `delete()` without manual bootstrap code.
 
-Use `Atom\Database\Facades\Db::transaction()` to commit model writes together on the shared default database. In standalone scripts and tests, `Model::useDb($db)` sets that default for models and the facade.
+Use `Atom\Orm\Facades\Db::transaction()` to commit model writes together on the shared default database. In standalone scripts and tests, `Model::useDb($db)` sets that default for models and the facade.
 
 ```php
-use Atom\Database\Facades\Db;
+use Atom\Orm\Facades\Db;
 
 Db::transaction(function () use ($order, $item): void {
     $order->save();
@@ -216,7 +236,7 @@ Db::transaction(function () use ($order, $item): void {
 });
 ```
 
-The callback can accept the configured `Atom\Database\Db` instance as its argument. Its return value is returned after commit. An exception rolls back the transaction and propagates to the caller.
+The callback can accept the configured `Atom\Orm\Db` instance as its argument. Its return value is returned after commit. An exception rolls back the transaction and propagates to the caller.
 
 To route a model or model family to a different database, call `ArchiveModel::useConnection($archiveDb)` at startup. A subclass can register its own connection. The lookup falls back to the nearest configured ancestor and then the shared default. Pass `null` to clear a class's assignment.
 
@@ -226,10 +246,10 @@ For writes to a routed database, open the transaction on that database and use t
 
 ### Count several queries in one statement
 
-Pass an array of named model queries to `Atom\Database\Facades\Db::counts()` to read their counts in one `SELECT` on the model connection. The injected `Atom\Database\Db` instance provides the same method.
+Pass an array of named model queries to `Atom\Orm\Facades\Db::counts()` to read their counts in one `SELECT` on the model connection. The injected `Atom\Orm\Db` instance provides the same method.
 
 ```php
-use Atom\Database\Facades\Db;
+use Atom\Orm\Facades\Db;
 
 $counts = Db::counts([
     "published" => Article::query()->where("published", true),
@@ -243,7 +263,7 @@ Use `orderBy("id")->offset(10)` to skip the first ten rows and retrieve the rest
 
 ### Move stock in one transaction
 
-Moving three notebooks from a storeroom to a shop shelf takes two writes. If the destination bin is missing, the notebooks should stay in the storeroom. Wrap both updates in `DatabaseConnection::transaction()` so they commit together.
+Moving three notebooks from a storeroom to a shop shelf takes two writes. If the destination bin is missing, the notebooks should stay in the storeroom. Wrap both updates in `Connection::transaction()` so they commit together.
 
 Save `move-stock.php` in the root of an Atom Starter project with Composer dependencies installed and PDO SQLite enabled. The script uses an in-memory database. Each run starts with ten notebooks in the storeroom and an empty shelf.
 
@@ -252,19 +272,19 @@ Save `move-stock.php` in the root of an Atom Starter project with Composer depen
 
 declare(strict_types=1);
 
-use Atom\Database\DatabaseConnection;
+use Atom\Database\Connection;
 use Atom\Database\Driver\SqliteDriver;
 
 require __DIR__ . "/vendor/autoload.php";
 
-$db = new DatabaseConnection(SqliteDriver::memory());
+$db = new Connection(SqliteDriver::memory());
 $db->execute("CREATE TABLE bins (name TEXT PRIMARY KEY, units INTEGER NOT NULL)");
 $db->execute("INSERT INTO bins (name, units) VALUES ('storeroom', 10), ('shelf', 0)");
 
 $destination = $argv[1] ?? "shelf";
 
 try {
-    $db->transaction(static function (DatabaseConnection $connection) use ($destination): void {
+    $db->transaction(static function (Connection $connection) use ($destination): void {
         $removed = $connection->execute(
             "UPDATE bins SET units = units - 3 WHERE name = 'storeroom' AND units >= 3"
         );
@@ -306,7 +326,7 @@ shelf: 0
 storeroom: 10
 ```
 
-In an application service, inject the configured `DatabaseConnection` and use the same transaction callback. Keep the exception handler outside `transaction()` so a failed transfer reaches the rollback logic.
+In an application service, inject the configured `Connection` and use the same transaction callback. Keep the exception handler outside `transaction()` so a failed transfer reaches the rollback logic.
 
 ## Query Builder
 
@@ -323,14 +343,14 @@ Save `find-products.php` in the root of an Atom Starter project with Composer de
 
 declare(strict_types=1);
 
-use Atom\Database\DatabaseConnection;
+use Atom\Database\Connection;
 use Atom\Database\Driver\SqliteDriver;
-use Atom\Database\Sql\Op;
-use Atom\Database\Sql\Query;
+use Atom\Sql\Op;
+use Atom\Sql\Query;
 
 require __DIR__ . "/vendor/autoload.php";
 
-$db = new DatabaseConnection(SqliteDriver::memory());
+$db = new Connection(SqliteDriver::memory());
 $db->execute("CREATE TABLE products (name TEXT NOT NULL)");
 foreach (["Notebook 20% off", "Notebook 200 pages", "Tray BOX_A", "Tray BOX1A"] as $name) {
     $db->execute(Query::insert("products")->values(["name" => $name]));
@@ -364,14 +384,14 @@ An onboarding report lists active members aged 18 and over, including those who 
 
 declare(strict_types=1);
 
-use Atom\Database\DatabaseConnection;
+use Atom\Database\Connection;
 use Atom\Database\Driver\SqliteDriver;
-use Atom\Database\Sql\Op;
-use Atom\Database\Sql\Query;
+use Atom\Sql\Op;
+use Atom\Sql\Query;
 
 require __DIR__ . "/vendor/autoload.php";
 
-$db = new DatabaseConnection(SqliteDriver::memory());
+$db = new Connection(SqliteDriver::memory());
 $db->execute("CREATE TABLE users (id INTEGER PRIMARY KEY, name TEXT, active INTEGER, age INTEGER)");
 $db->execute("CREATE TABLE profiles (user_id INTEGER PRIMARY KEY, name TEXT NOT NULL)");
 $db->execute("INSERT INTO users VALUES
@@ -465,7 +485,7 @@ declare(strict_types=1);
 
 use App\Application;
 use App\Models\Ticket;
-use Atom\Database\Db;
+use Atom\Orm\Db;
 
 require __DIR__ . "/vendor/autoload.php";
 
@@ -530,7 +550,7 @@ For a search across the parent and a `HasMany` relationship, put `orWhereHas()`
 inside a group so other filters apply to both alternatives.
 
 ```php
-use Atom\Database\Sql\{Op, WhereGroup};
+use Atom\Sql\{Op, WhereGroup};
 
 $pattern = Op::contains($term);
 $articles = Article::query()
@@ -619,7 +639,7 @@ Use `columns("*")` or `columns("t.*")` to select every column from a table along
 
 ## Models
 
-Models extend `Atom\Database\Model` and use ORM attributes for metadata.
+Models extend `Atom\Orm\Model` and use ORM attributes for metadata.
 
 Start with `Article::query()` or pass a table alias to `Article::query("a")`.
 The default result is an article with its mapped columns. Call `asRows()` for
@@ -666,11 +686,11 @@ $products = Product::query("p")
 ```
 
 Pass `constraint:` to `withCount()` to count only matching children. The callback
-receives an `Atom\Database\Sql\WhereGroup` for the related table, just as it
+receives an `Atom\Sql\WhereGroup` for the related table, just as it
 does for `whereHas()`. Parents with no matching children receive a count of zero.
 
 ```php
-use Atom\Database\Sql\{Op, WhereGroup};
+use Atom\Sql\{Op, WhereGroup};
 
 $variants = ProductVariant::query()
     ->withCount("locationStocks", alias: "location_count",
@@ -733,16 +753,16 @@ to key the values, as in `Article::query()->orderBy("id")->pluck("title", "id")`
 The result uses PHP array keys. For repeated keys, the last matching row supplies
 the value. Both forms use one query and keep the original builder projection.
 
-A model automatically captures its original writable values during hydration. An entity can also implement `Atom\Database\Orm\HydrationAwareInterface` to initialize derived state. Atom calls `afterHydration()` after it assigns the selected columns and captures the model's originals.
+A model automatically captures its original writable values during hydration. An entity can also implement `Atom\Orm\HydrationAwareInterface` to initialize derived state. Atom calls `afterHydration()` after it assigns the selected columns and captures the model's originals.
 
 ```php
 namespace App\Models;
 
-use Atom\Database\Model;
-use Atom\Database\Orm\Attributes\Column;
-use Atom\Database\Orm\Attributes\PrimaryKey;
-use Atom\Database\Orm\Attributes\Table;
-use Atom\Database\Orm\Provider\NowProvider;
+use Atom\Orm\Model;
+use Atom\Orm\Attributes\Column;
+use Atom\Orm\Attributes\PrimaryKey;
+use Atom\Orm\Attributes\Table;
+use Atom\Orm\Provider\NowProvider;
 use DateTimeImmutable;
 
 #[Table("articles")]
@@ -798,7 +818,8 @@ of any other type returns `false`.
 
 Use `Article::query()->where("slug", $slug)->exceptId($article->id ?? null)->exists()`
 to check whether another article has the same slug. `exceptId()` uses the source
-model's mapped primary key and its table alias when present. Passing `null`
+model's mapped primary key and its table alias when present. It excludes the
+ID from every preceding `where()` and `orWhere()` alternative. Passing `null`
 adds no condition, so a new article checks against every matching row.
 
 Count:
@@ -843,7 +864,7 @@ provider values, for example to refresh an update timestamp. An empty update
 requires at least one such provider.
 
 For updates by ID, each `onUpdate` provider must implement
-`Atom\Database\Orm\UpdateValueProviderInterface`. Its
+`Atom\Orm\UpdateValueProviderInterface`. Its
 `databaseValue(ColumnMetadata $column): mixed` method supplies the value to
 bind without loading the entity. The provider controls the stored format,
 including timestamp precision. Use instance `save()` for providers that read
@@ -987,14 +1008,14 @@ Create `article-index.php` in the root of an Atom Starter project with Composer 
 
 declare(strict_types=1);
 
-use Atom\Database\DatabaseConnection;
-use Atom\Database\Db;
+use Atom\Database\Connection;
+use Atom\Orm\Db;
 use Atom\Database\Driver\SqliteDriver;
-use Atom\Database\Model;
-use Atom\Database\Orm\Attributes\BelongsTo;
-use Atom\Database\Orm\Attributes\Column;
-use Atom\Database\Orm\Attributes\PrimaryKey;
-use Atom\Database\Orm\Attributes\Table;
+use Atom\Orm\Model;
+use Atom\Orm\Attributes\BelongsTo;
+use Atom\Orm\Attributes\Column;
+use Atom\Orm\Attributes\PrimaryKey;
+use Atom\Orm\Attributes\Table;
 
 require __DIR__ . "/vendor/autoload.php";
 
@@ -1030,7 +1051,7 @@ final class Article extends Model
 Append the following to the same script. The in-memory database supplies a fresh set of articles each time you run it. `Model::useDb()` connects the models to this database for the example. In a starter application, `DatabaseServices` normally supplies that connection at startup.
 
 ```php
-$db = new Db(new DatabaseConnection(SqliteDriver::memory()));
+$db = new Db(new Connection(SqliteDriver::memory()));
 Model::useDb($db);
 
 $db->execute("CREATE TABLE categories (id INTEGER PRIMARY KEY, name TEXT NOT NULL)");
@@ -1074,8 +1095,8 @@ A category menu needs one row per category, including categories with no article
 Add these imports at the top of the script.
 
 ```php
-use Atom\Database\Orm\Attributes\HasMany;
-use Atom\Database\Orm\Attributes\Projection;
+use Atom\Orm\Attributes\HasMany;
+use Atom\Orm\Attributes\Projection;
 ```
 
 Add these properties inside `Category`. `HasMany` connects the category's `id` to `category_id` on the articles table. `Projection` maps the count returned by the query to a PHP property, so the categories table needs no extra column.
@@ -1164,19 +1185,19 @@ return new class extends Migration
 
 ### Seed the missing choices
 
-In `app/Database/Seeders/`, replace the contents of the new seeder with this code. Atom injects the configured `DatabaseConnection` into `run()`. SQLite's `ON CONFLICT (code) DO NOTHING` skips only codes that already exist.
+In `app/Database/Seeders/`, replace the contents of the new seeder with this code. Atom injects the configured `Connection` into `run()`. SQLite's `ON CONFLICT (code) DO NOTHING` skips only codes that already exist.
 
 ```php
 <?php
 
 declare(strict_types=1);
 
-use Atom\Database\DatabaseConnection;
+use Atom\Database\Connection;
 use Atom\Database\Seeder\Seeder;
 
 return new class extends Seeder
 {
-    public function run(DatabaseConnection $connection): void
+    public function run(Connection $connection): void
     {
         $connection->execute(
             "INSERT INTO ticket_statuses (code, label)
@@ -1213,7 +1234,7 @@ SELECT code, label FROM ticket_statuses ORDER BY code;
 
 To check that local edits survive, change the `waiting` label to `Awaiting customer` in the demo database, run `php atom db:seed` again, and repeat the query. There should still be three rows, with the new label on `waiting`.
 
-Use `php atom migrate:status` to see which migrations have run and `php atom migrate:sql` to inspect pending SQL. `migrate:rollback` rolls back the latest batch by default. `migrate:fresh` takes the migration lock before dropping tables and holds it through the rebuild. If another migration holds the lock, the command exits before changing the database.
+Use `php atom migrate:status` to see which migrations have run and `php atom migrate:sql` to inspect pending SQL. `migrate:rollback` rolls back the latest batch by default. `migrate:fresh` takes the migration lock before dropping tables and holds it through the rebuild. If another migration holds the lock or the migration directory is missing or unconfigured, the command exits before changing the database. An existing empty directory still allows a reset.
 
 SQLite and PostgreSQL commit each migration's schema changes and history entry in one transaction. If a schema command or history write fails during `migrate` or `migrate:rollback`, Atom rolls back that migration. Earlier migrations completed by the same command stay committed. When calling the migrator inside an existing transaction, Atom uses a savepoint per migration and leaves the final commit to the caller.
 

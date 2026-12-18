@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace Atom\Database\Schema\Reset;
 
-use Atom\Database\DatabaseConnection;
+use Atom\Database\Connection;
 
-final readonly class SqliteDatabaseResetter implements DatabaseResetterInterface
+final readonly class SqliteResetter implements ResetterInterface
 {
-    public function reset(DatabaseConnection $connection): void
+    public function reset(Connection $connection): void
     {
         $connection->execute("PRAGMA foreign_keys = OFF");
 

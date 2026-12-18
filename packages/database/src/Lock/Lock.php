@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Atom\Database\Lock;
 
-final class DatabaseLock
+final class Lock
 {
     private bool $released = false;
 

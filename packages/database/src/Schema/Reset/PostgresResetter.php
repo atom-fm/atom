@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace Atom\Database\Schema\Reset;
 
-use Atom\Database\DatabaseConnection;
+use Atom\Database\Connection;
 
-final readonly class PostgresDatabaseResetter implements DatabaseResetterInterface
+final readonly class PostgresResetter implements ResetterInterface
 {
-    public function reset(DatabaseConnection $connection): void
+    public function reset(Connection $connection): void
     {
         $tables = $connection->all(
             "SELECT tablename FROM pg_tables WHERE schemaname = current_schema()"

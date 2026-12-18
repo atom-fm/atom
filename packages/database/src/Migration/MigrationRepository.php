@@ -4,24 +4,37 @@ declare(strict_types=1);
 
 namespace Atom\Database\Migration;
 
-use Atom\Database\DatabaseConnection;
-use Atom\Database\Migration\Driver\MigrationRepositoryDriverInterface;
+use Atom\Database\Connection;
+use Atom\Database\Migration\Driver\MigrationDriverInterface;
 use DateTimeImmutable;
 
-final readonly class DatabaseMigrationRepository implements MigrationRepositoryInterface
+final class MigrationRepository implements MigrationRepositoryInterface
 {
-    private MigrationRepositoryDriverInterface $driver;
+    private readonly MigrationDriverInterface $driver;
+    private ?bool $tableExists = null;
 
     public function __construct(
-        private DatabaseConnection $connection,
-        private string $table = "migrations",
-        ?MigrationRepositoryDriverInterface $driver = null
+        private readonly Connection $connection,
+        private readonly string $table = "migrations",
+        ?MigrationDriverInterface $driver = null
     ) {
         $this->driver = $driver ?? $this->connection->driver()->migrationRepositoryDriver();
     }
 
+    /** @internal Only reuse the table check while the migration lock is held. */
+    public function forRun(): self
+    {
+        $history = clone $this;
+        $history->tableExists = $this->exists();
+        return $history;
+    }
+
     public function exists(): bool
     {
+        if ($this->tableExists !== null) {
+            return $this->tableExists;
+        }
+
         return (int) $this->connection->scalar(
             $this->driver->tableExistsSql(),
             [":table" => $this->table]
@@ -31,6 +44,9 @@ final readonly class DatabaseMigrationRepository implements MigrationRepositoryI
     public function create(): void
     {
         $this->connection->execute($this->driver->createTableSql($this->table));
+        if ($this->tableExists !== null) {
+            $this->tableExists = true;
+        }
     }
 
     public function applied(): array
@@ -41,10 +57,7 @@ final readonly class DatabaseMigrationRepository implements MigrationRepositoryI
 
         $rows = $this->connection->all($this->driver->selectAppliedSql($this->table));
 
-        return array_map(
-            static fn(array $row): string => (string) $row["migration"],
-            $rows
-        );
+        return array_column($rows, "migration");
     }
 
     public function latestBatch(): int
@@ -67,10 +80,7 @@ final readonly class DatabaseMigrationRepository implements MigrationRepositoryI
             [":batch" => $batch]
         );
 
-        return array_map(
-            static fn(array $row): string => (string) $row["migration"],
-            $rows
-        );
+        return array_column($rows, "migration");
     }
 
     public function record(string $migration, int $batch): void
@@ -101,7 +111,7 @@ final readonly class DatabaseMigrationRepository implements MigrationRepositoryI
         );
     }
 
-    public function driver(): MigrationRepositoryDriverInterface
+    public function driver(): MigrationDriverInterface
     {
         return $this->driver;
     }

@@ -17,7 +17,7 @@ use Atom\Database\Schema\Schema;
 use Atom\Database\Schema\SchemaCommandBatch;
 use Atom\Database\Schema\SchemaPlan;
 use Atom\Database\Schema\Table;
-use Atom\Database\Sql\Command;
+use Atom\Sql\Command;
 
 abstract class AbstractSchemaCompiler implements SchemaCompilerInterface
 {
@@ -26,21 +26,16 @@ abstract class AbstractSchemaCompiler implements SchemaCompilerInterface
         $plan = new SchemaPlan();
 
         foreach ($schema->batches() as $batch) {
-            $commands = new SchemaCommandBatch();
-            $indexes = new SchemaCommandBatch();
+            $commands = [];
+            $indexes = [];
 
             foreach ($batch->operations() as $operation) {
-                foreach ($this->compileOperation($operation) as $command) {
-                    $commands->add($command);
-                }
-
-                foreach ($this->compileIndexes($operation) as $command) {
-                    $indexes->add($command);
-                }
+                array_push($commands, ...$this->compileOperation($operation));
+                array_push($indexes, ...$this->compileIndexes($operation));
             }
 
-            $plan->add($commands);
-            $plan->add($indexes);
+            $plan->add(new SchemaCommandBatch($commands));
+            $plan->add(new SchemaCommandBatch($indexes));
         }
 
         return $plan;

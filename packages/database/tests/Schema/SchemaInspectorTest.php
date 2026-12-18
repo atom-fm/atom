@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Atom\Tests\Database\Schema;
 
-use Atom\Database\DatabaseConnection;
+use Atom\Database\Connection;
 use Atom\Database\Driver\SqliteDriver;
 use Atom\Database\Schema\Inspector\SqliteSchemaInspector;
 use PHPUnit\Framework\TestCase;
@@ -13,7 +13,7 @@ final class SchemaInspectorTest extends TestCase
 {
     public function testSqliteInspectorReadsTablesAndColumns(): void
     {
-        $connection = new DatabaseConnection(SqliteDriver::memory());
+        $connection = new Connection(SqliteDriver::memory());
         $connection->execute("CREATE TABLE users (id INTEGER PRIMARY KEY AUTOINCREMENT, email TEXT, name TEXT)");
         $inspector = new SqliteSchemaInspector($connection);
 

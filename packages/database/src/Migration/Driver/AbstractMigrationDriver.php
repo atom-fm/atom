@@ -4,20 +4,18 @@ declare(strict_types=1);
 
 namespace Atom\Database\Migration\Driver;
 
-
-final readonly class MySqlMigrationRepositoryDriver implements MigrationRepositoryDriverInterface
+abstract readonly class AbstractMigrationDriver implements MigrationDriverInterface
 {
-    public function tableExistsSql(): string
-    {
-        return "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = :table";
-    }
+    protected const string IDENTIFIER_QUOTE = '"';
+    protected const string APPLIED_AT_TYPE = "DATETIME";
 
     public function createTableSql(string $table): string
     {
+        $type = static::APPLIED_AT_TYPE;
         return "CREATE TABLE IF NOT EXISTS {$this->quoteIdentifier($table)} (
             migration VARCHAR(255) NOT NULL PRIMARY KEY,
             batch INTEGER NOT NULL,
-            applied_at DATETIME NOT NULL
+            applied_at {$type} NOT NULL
         )";
     }
 
@@ -49,6 +47,7 @@ final readonly class MySqlMigrationRepositoryDriver implements MigrationReposito
 
     public function quoteIdentifier(string $identifier): string
     {
-        return "`" . str_replace("`", "``", $identifier) . "`";
+        $quote = static::IDENTIFIER_QUOTE;
+        return $quote . str_replace($quote, $quote . $quote, $identifier) . $quote;
     }
 }

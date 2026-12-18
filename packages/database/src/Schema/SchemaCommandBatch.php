@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Atom\Database\Schema;
 
-use Atom\Database\Sql\Command;
+use Atom\Sql\Command;
 
 final class SchemaCommandBatch
 {

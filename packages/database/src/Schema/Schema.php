@@ -67,13 +67,9 @@ final class Schema
 
     public function batch(callable $definition): self
     {
-        $batch = new SchemaBatch();
         $collector = new self($this->inspector);
         $definition($collector);
-
-        foreach ($collector->operations() as $operation) {
-            $batch->add($operation);
-        }
+        $batch = new SchemaBatch($collector->operations());
 
         if (!$batch->isEmpty()) {
             $this->batches[] = $batch;

@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace Atom\Database\Driver;
 
-use Atom\Database\DatabaseDriverInterface;
+use Atom\Database\DriverInterface;
 use PDO;
 
-abstract class AbstractPdoDriver implements DatabaseDriverInterface
+abstract class AbstractPdoDriver implements DriverInterface
 {
     /**
      * @param array<int, mixed> $options

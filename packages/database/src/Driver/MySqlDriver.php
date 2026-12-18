@@ -4,19 +4,19 @@ declare(strict_types=1);
 
 namespace Atom\Database\Driver;
 
-use Atom\Database\Migration\Driver\MySqlMigrationRepositoryDriver;
-use Atom\Database\Migration\Driver\MigrationRepositoryDriverInterface;
-use Atom\Database\DatabaseConnection;
-use Atom\Database\Lock\DatabaseLockManagerInterface;
-use Atom\Database\Lock\MySqlDatabaseLockManager;
+use Atom\Database\Migration\Driver\MySqlMigrationDriver;
+use Atom\Database\Migration\Driver\MigrationDriverInterface;
+use Atom\Database\Connection;
+use Atom\Database\Lock\LockManagerInterface;
+use Atom\Database\Lock\MySqlLockManager;
 use Atom\Database\Schema\Compiler\MySqlSchemaCompiler;
 use Atom\Database\Schema\Compiler\SchemaCompilerInterface;
 use Atom\Database\Schema\Inspector\MySqlSchemaInspector;
 use Atom\Database\Schema\Inspector\SchemaInspectorInterface;
-use Atom\Database\Schema\Reset\DatabaseResetterInterface;
-use Atom\Database\Schema\Reset\MySqlDatabaseResetter;
-use Atom\Database\Sql\Compiler\MySqlCompiler;
-use Atom\Database\Sql\Compiler\QueryCompilerInterface;
+use Atom\Database\Schema\Reset\ResetterInterface;
+use Atom\Database\Schema\Reset\MySqlResetter;
+use Atom\Sql\Compiler\MySqlCompiler;
+use Atom\Sql\Compiler\QueryCompilerInterface;
 
 final class MySqlDriver extends AbstractPdoDriver
 {
@@ -50,23 +50,23 @@ final class MySqlDriver extends AbstractPdoDriver
         return new MySqlSchemaCompiler();
     }
 
-    public function schemaInspector(DatabaseConnection $connection): SchemaInspectorInterface
+    public function schemaInspector(Connection $connection): SchemaInspectorInterface
     {
         return new MySqlSchemaInspector($connection);
     }
 
-    public function migrationRepositoryDriver(): MigrationRepositoryDriverInterface
+    public function migrationRepositoryDriver(): MigrationDriverInterface
     {
-        return new MySqlMigrationRepositoryDriver();
+        return new MySqlMigrationDriver();
     }
 
-    public function lockManager(DatabaseConnection $connection): DatabaseLockManagerInterface
+    public function lockManager(Connection $connection): LockManagerInterface
     {
-        return new MySqlDatabaseLockManager($connection);
+        return new MySqlLockManager($connection);
     }
 
-    public function resetter(): DatabaseResetterInterface
+    public function resetter(): ResetterInterface
     {
-        return new MySqlDatabaseResetter();
+        return new MySqlResetter();
     }
 }

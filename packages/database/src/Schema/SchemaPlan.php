@@ -31,7 +31,7 @@ final class SchemaPlan
     }
 
     /**
-     * @return \Atom\Database\Sql\Command[]
+     * @return \Atom\Sql\Command[]
      */
     public function commands(): array
     {
@@ -50,7 +50,7 @@ final class SchemaPlan
     public function sql(): array
     {
         return array_map(
-            static fn(\Atom\Database\Sql\Command $command): string => $command->sql,
+            static fn(\Atom\Sql\Command $command): string => $command->sql,
             $this->commands()
         );
     }

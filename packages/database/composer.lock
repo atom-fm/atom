@@ -4,17 +4,17 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "d05cc6eef7582d89b5385e36e27cef17",
+    "content-hash": "bd2259741af900fc4499a7dc0ca1c59b",
     "packages": [
         {
             "name": "atom-fm/orm",
-            "version": "dev-master",
+            "version": "2.0.x-dev",
             "dist": {
                 "type": "path",
                 "url": "../orm"
             },
             "require": {
-                "atom-fm/sql": "^0.1",
+                "atom-fm/sql": "^2.0",
                 "ext-pdo": "*",
                 "php": "^8.4"
             },
@@ -25,12 +25,12 @@
             "type": "library",
             "extra": {
                 "branch-alias": {
-                    "dev-master": "0.1.x-dev"
+                    "dev-master": "2.0.x-dev"
                 }
             },
             "autoload": {
                 "psr-4": {
-                    "Atom\\Database\\": "src/"
+                    "Atom\\Orm\\": "src/"
                 }
             },
             "scripts": {
@@ -56,7 +56,7 @@
         },
         {
             "name": "atom-fm/sql",
-            "version": "dev-master",
+            "version": "2.0.x-dev",
             "dist": {
                 "type": "path",
                 "url": "../sql"
@@ -71,12 +71,12 @@
             "type": "library",
             "extra": {
                 "branch-alias": {
-                    "dev-master": "0.1.x-dev"
+                    "dev-master": "2.0.x-dev"
                 }
             },
             "autoload": {
                 "psr-4": {
-                    "Atom\\Database\\Sql\\": "src/"
+                    "Atom\\Sql\\": "src/"
                 }
             },
             "scripts": {

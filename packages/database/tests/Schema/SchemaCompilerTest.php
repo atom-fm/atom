@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Atom\Tests\Database\Schema;
 
-use Atom\Database\DatabaseConnection;
+use Atom\Database\Connection;
 use Atom\Database\Driver\SqliteDriver;
 use Atom\Database\Schema\Compiler\MySqlSchemaCompiler;
 use Atom\Database\Schema\Compiler\PostgresSchemaCompiler;
@@ -24,7 +24,7 @@ final class SchemaCompilerTest extends TestCase
             $table->foreignKey("parent_id", "parents");
         });
 
-        $connection = new DatabaseConnection(SqliteDriver::memory());
+        $connection = new Connection(SqliteDriver::memory());
         foreach ($connection->driver()->schemaCompiler()->compile($schema)->commands() as $command) {
             $connection->execute($command);
         }

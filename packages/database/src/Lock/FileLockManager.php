@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace Atom\Database\Lock;
 
-final readonly class FileDatabaseLockManager implements DatabaseLockManagerInterface
+final readonly class FileLockManager implements LockManagerInterface
 {
-    public function __construct(private string $directory)
+    public function __construct(private string $directory, private ?string $scope = null)
     {
     }
 
-    public function acquire(string $name): ?DatabaseLock
+    public function acquire(string $name): ?Lock
     {
         if (!is_dir($this->directory) && !mkdir($this->directory, 0777, true) && !is_dir($this->directory)) {
             return null;
@@ -25,7 +25,7 @@ final readonly class FileDatabaseLockManager implements DatabaseLockManagerInter
             return null;
         }
 
-        return new DatabaseLock(static function () use ($handle): void {
+        return new Lock(static function () use ($handle): void {
             flock($handle, LOCK_UN);
             fclose($handle);
         });
@@ -33,6 +33,10 @@ final readonly class FileDatabaseLockManager implements DatabaseLockManagerInter
 
     private function fileName(string $name): string
     {
+        if ($this->scope !== null) {
+            return "atom-" . hash("sha256", $this->scope . "\0" . $name) . ".lock";
+        }
+
         return preg_replace('/[^A-Za-z0-9_.-]+/', "_", $name) . ".lock";
     }
 }

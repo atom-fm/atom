@@ -4,23 +4,28 @@ declare(strict_types=1);
 
 namespace Atom\Database\Driver;
 
-use Atom\Database\Migration\Driver\SqliteMigrationRepositoryDriver;
-use Atom\Database\Migration\Driver\MigrationRepositoryDriverInterface;
-use Atom\Database\DatabaseConnection;
-use Atom\Database\Lock\DatabaseLockManagerInterface;
-use Atom\Database\Lock\FileDatabaseLockManager;
+use Atom\Database\Migration\Driver\SqliteMigrationDriver;
+use Atom\Database\Migration\Driver\MigrationDriverInterface;
+use Atom\Database\Connection;
+use Atom\Database\Lock\LockManagerInterface;
+use Atom\Database\Lock\FileLockManager;
+use Atom\Database\Lock\MemoryLockManager;
 use Atom\Database\Schema\Compiler\SchemaCompilerInterface;
 use Atom\Database\Schema\Compiler\SqliteSchemaCompiler;
 use Atom\Database\Schema\Inspector\SchemaInspectorInterface;
 use Atom\Database\Schema\Inspector\SqliteSchemaInspector;
-use Atom\Database\Schema\Reset\DatabaseResetterInterface;
-use Atom\Database\Schema\Reset\SqliteDatabaseResetter;
-use Atom\Database\Sql\Compiler\QueryCompilerInterface;
-use Atom\Database\Sql\Compiler\SqliteCompiler;
+use Atom\Database\Schema\Reset\ResetterInterface;
+use Atom\Database\Schema\Reset\SqliteResetter;
+use Atom\Sql\Compiler\QueryCompilerInterface;
+use Atom\Sql\Compiler\SqliteCompiler;
 use PDO;
+use WeakMap;
 
-final class SqliteDriver extends AbstractPdoDriver implements TransactionalDdlDriverInterface
+final class SqliteDriver extends AbstractPdoDriver implements TransactionalSchemaInterface
 {
+    /** @var WeakMap<Connection, MemoryLockManager> */
+    private WeakMap $memoryLocks;
+
     /**
      * @param array<int, mixed> $options
      */
@@ -53,27 +58,31 @@ final class SqliteDriver extends AbstractPdoDriver implements TransactionalDdlDr
         return new SqliteSchemaCompiler();
     }
 
-    public function schemaInspector(DatabaseConnection $connection): SchemaInspectorInterface
+    public function schemaInspector(Connection $connection): SchemaInspectorInterface
     {
         return new SqliteSchemaInspector($connection);
     }
 
-    public function migrationRepositoryDriver(): MigrationRepositoryDriverInterface
+    public function migrationRepositoryDriver(): MigrationDriverInterface
     {
-        return new SqliteMigrationRepositoryDriver();
+        return new SqliteMigrationDriver();
     }
 
-    public function lockManager(DatabaseConnection $connection): DatabaseLockManagerInterface
+    public function lockManager(Connection $connection): LockManagerInterface
     {
-        $directory = $this->path === ":memory:"
-            ? sys_get_temp_dir() . DIRECTORY_SEPARATOR . "atom_sqlite_locks"
-            : dirname($this->path);
+        if ($this->path === ":memory:" || $this->path === "") {
+            $this->memoryLocks ??= new WeakMap();
+            return $this->memoryLocks[$connection] ??= new MemoryLockManager();
+        }
 
-        return new FileDatabaseLockManager($directory);
+        $path = realpath($this->path) ?: $this->path;
+        $file = basename($path);
+
+        return new FileLockManager(dirname($path), PHP_OS_FAMILY === "Windows" ? strtolower($file) : $file);
     }
 
-    public function resetter(): DatabaseResetterInterface
+    public function resetter(): ResetterInterface
     {
-        return new SqliteDatabaseResetter();
+        return new SqliteResetter();
     }
 }

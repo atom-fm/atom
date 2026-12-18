@@ -4,15 +4,15 @@ declare(strict_types=1);
 
 namespace Atom\Database\Lock;
 
-use Atom\Database\DatabaseConnection;
+use Atom\Database\Connection;
 
-final readonly class PostgresDatabaseLockManager implements DatabaseLockManagerInterface
+final readonly class PostgresLockManager implements LockManagerInterface
 {
-    public function __construct(private DatabaseConnection $connection)
+    public function __construct(private Connection $connection)
     {
     }
 
-    public function acquire(string $name): ?DatabaseLock
+    public function acquire(string $name): ?Lock
     {
         $key = $this->key($name);
         $acquired = (bool) $this->connection->scalar(
@@ -24,7 +24,7 @@ final readonly class PostgresDatabaseLockManager implements DatabaseLockManagerI
             return null;
         }
 
-        return new DatabaseLock(fn() => $this->connection->scalar(
+        return new Lock(fn() => $this->connection->scalar(
             "SELECT pg_advisory_unlock(:key)",
             [":key" => $key]
         ));

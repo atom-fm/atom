@@ -38,7 +38,7 @@ Then update `DatabaseDriverFactory` so `pgsql`, `postgres`, and `postgresql` cre
 
 Needed:
 
-- `Atom\Database\Sql\Compiler\PostgresCompiler`
+- `Atom\Sql\Compiler\PostgresCompiler`
 
 Differences from the current MySQL compiler:
 
@@ -115,7 +115,7 @@ ORDER BY ordinal_position
 
 Needed:
 
-- `Atom\Database\Migration\Driver\PostgresMigrationRepositoryDriver`
+- `Atom\Database\Migration\Driver\PostgresMigrationDriver`
 
 This should be very close to the SQLite driver:
 
@@ -129,7 +129,7 @@ Table existence can use `information_schema.tables` and `current_schema()`.
 
 Needed:
 
-- `Atom\Database\Lock\PostgresDatabaseLockManager`
+- `Atom\Database\Lock\PostgresLockManager`
 
 Use PostgreSQL advisory locks:
 
@@ -144,7 +144,7 @@ The main decision is how to convert a string lock name into a stable advisory lo
 
 Needed:
 
-- `Atom\Database\Schema\Reset\PostgresDatabaseResetter`
+- `Atom\Database\Schema\Reset\PostgresResetter`
 
 Possible implementation:
 

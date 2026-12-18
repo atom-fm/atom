@@ -4,29 +4,31 @@ declare(strict_types=1);
 
 namespace Atom\Tests\Database\Migration;
 
-use Atom\Database\DatabaseConnection;
+use Atom\Database\Connection;
 use Atom\Database\Driver\SqliteDriver;
-use Atom\Database\Migration\DatabaseMigrationRepository;
-use Atom\Database\Migration\MigrationDiscovery;
-use Atom\Database\Migration\MigrationOptions;
+use Atom\Database\Migration\MigrationRepository;
 use Atom\Database\Migration\Migrator;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 
 final class MigrationDiscoveryTest extends TestCase
 {
+    public function testUnconfiguredDirectoryIsOptionalUnlessRequired(): void
+    {
+        $migrator = Migrator::create(new Connection(SqliteDriver::memory()), directory: "");
+        self::assertTrue($migrator->run()->isEmpty());
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage("Migration directory is not configured.");
+        $migrator->run(requireDirectory: true);
+    }
+
     public function testDuplicateFilenamesFailBeforeMigrationOrReset(): void
     {
         $driver = SqliteDriver::memory();
-        $connection = new DatabaseConnection($driver);
-        $repository = new DatabaseMigrationRepository($connection);
-        $migrator = new Migrator(
-            $connection,
-            $repository,
-            $driver->lockManager($connection),
-            new MigrationDiscovery(),
-            new MigrationOptions(__DIR__ . "/DuplicateFixtures"),
-        );
+        $connection = new Connection($driver);
+        $repository = new MigrationRepository($connection);
+        $migrator = Migrator::create($connection, directory: __DIR__ . "/DuplicateFixtures");
 
         $resetCalled = false;
         try {
@@ -47,17 +49,30 @@ final class MigrationDiscoveryTest extends TestCase
         self::assertFalse($inspector->hasTable("second_migration"));
     }
 
+    public function testHistoryIsCheckedAgainAfterResetOnTheSameMigrator(): void
+    {
+        $connection = Connection::sqlite(":memory:");
+        $migrator = Migrator::create($connection, __DIR__ . "/Fixtures", __NAMESPACE__ . "\\Fixtures");
+        $first = $migrator->run();
+        self::assertSame(1, $first->count());
+
+        $fresh = $migrator->run(static function () use ($connection): void {
+            $connection->driver()->resetter()->reset($connection);
+        });
+
+        self::assertSame($first->migrations, $fresh->migrations);
+        self::assertSame(1, (new MigrationRepository($connection))->latestBatch());
+    }
+
     public function testNamedMigrationCanRunAfterStatusInTheSameProcess(): void
     {
         $driver = SqliteDriver::memory();
-        $connection = new DatabaseConnection($driver);
-        $repository = new DatabaseMigrationRepository($connection);
-        $migrator = new Migrator(
+        $connection = new Connection($driver);
+        $repository = new MigrationRepository($connection);
+        $migrator = Migrator::create(
             $connection,
-            $repository,
-            $driver->lockManager($connection),
-            new MigrationDiscovery(),
-            new MigrationOptions(__DIR__ . "/Fixtures", __NAMESPACE__ . "\\Fixtures"),
+            directory: __DIR__ . "/Fixtures",
+            namespace: __NAMESPACE__ . "\\Fixtures"
         );
         $name = "M2026_01_01_000000_create_named_users";
 
@@ -68,6 +83,7 @@ final class MigrationDiscoveryTest extends TestCase
 
         self::assertSame([$name], $migrator->run()->migrations);
         self::assertSame([$name], $repository->applied());
+        self::assertTrue($migrator->run()->isEmpty());
         $inspector = $driver->schemaInspector($connection);
         self::assertTrue($inspector->hasTable("named_users"));
 

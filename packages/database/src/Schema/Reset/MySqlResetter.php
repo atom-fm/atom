@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace Atom\Database\Schema\Reset;
 
-use Atom\Database\DatabaseConnection;
+use Atom\Database\Connection;
 
-final readonly class MySqlDatabaseResetter implements DatabaseResetterInterface
+final readonly class MySqlResetter implements ResetterInterface
 {
-    public function reset(DatabaseConnection $connection): void
+    public function reset(Connection $connection): void
     {
         $connection->execute("SET FOREIGN_KEY_CHECKS = 0");
 

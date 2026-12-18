@@ -11,9 +11,15 @@ final class MigrationDiscovery
     /**
      * @return MigrationDefinition[]
      */
-    public function discover(MigrationOptions $options): array
+    public function discover(MigrationOptions $options, bool $requireDirectory = false): array
     {
         if (!$options->hasSource() || !is_dir($options->directory)) {
+            if ($requireDirectory) {
+                throw new RuntimeException($options->hasSource()
+                    ? "Migration directory '{$options->directory}' does not exist or is not a directory."
+                    : "Migration directory is not configured.");
+            }
+
             return [];
         }
 

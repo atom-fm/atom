@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Atom\Database\Migration\Driver;
 
-interface MigrationRepositoryDriverInterface
+interface MigrationDriverInterface
 {
     public function tableExistsSql(): string;
 

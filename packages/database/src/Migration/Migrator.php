@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Atom\Database\Migration;
 
-use Atom\Database\DatabaseConnection;
-use Atom\Database\Driver\TransactionalDdlDriverInterface;
-use Atom\Database\Lock\DatabaseLockManagerInterface;
+use Atom\Database\Connection;
+use Atom\Database\Driver\TransactionalSchemaInterface;
+use Atom\Database\Lock\LockManagerInterface;
 use Atom\Database\Schema\Schema;
 use Atom\Database\Schema\SchemaPlan;
 use RuntimeException;
@@ -15,12 +15,23 @@ use Throwable;
 final readonly class Migrator
 {
     public function __construct(
-        private DatabaseConnection $connection,
+        private Connection $connection,
         private MigrationRepositoryInterface $repository,
-        private DatabaseLockManagerInterface $locks,
+        private LockManagerInterface $locks,
         private MigrationDiscovery $discovery,
         private MigrationOptions $options
     ) {
+    }
+
+    public static function create(Connection $connection, string $directory, string $namespace = ""): self
+    {
+        return new self(
+            $connection,
+            new MigrationRepository($connection),
+            $connection->driver()->lockManager($connection),
+            new MigrationDiscovery(),
+            new MigrationOptions($directory, $namespace)
+        );
     }
 
     /**
@@ -36,16 +47,23 @@ final readonly class Migrator
      */
     public function pending(): array
     {
-        return $this->pendingFrom($this->all());
+        return $this->pendingFrom($this->all(), $this->repository);
+    }
+
+    private function lockedHistory(): MigrationRepositoryInterface
+    {
+        return $this->repository instanceof MigrationRepository
+            ? $this->repository->forRun()
+            : $this->repository;
     }
 
     /**
      * @param MigrationDefinition[] $definitions
      * @return MigrationDefinition[]
      */
-    private function pendingFrom(array $definitions): array
+    private function pendingFrom(array $definitions, MigrationRepositoryInterface $history): array
     {
-        $applied = array_flip($this->repository->applied());
+        $applied = array_flip($history->applied());
 
         return array_values(array_filter(
             $definitions,
@@ -70,7 +88,7 @@ final readonly class Migrator
     }
 
     /** @param (callable(): void)|null $beforeMigrations Runs under the lock after discovery and before reading migration history. */
-    public function run(?callable $beforeMigrations = null): MigrationRunResult
+    public function run(?callable $beforeMigrations = null, bool $requireDirectory = false): MigrationRunResult
     {
         $lock = $this->locks->acquire("migrations");
         if ($lock === null) {
@@ -78,16 +96,22 @@ final readonly class Migrator
         }
 
         try {
-            $definitions = $this->all();
+            $definitions = $this->discovery->discover($this->options, $requireDirectory);
             if ($beforeMigrations !== null) {
                 $beforeMigrations();
             }
 
-            $batch = $this->repository->latestBatch() + 1;
+            $history = $this->lockedHistory();
+            $pending = $this->pendingFrom($definitions, $history);
+            if ($pending === []) {
+                return new MigrationRunResult([]);
+            }
+
+            $batch = $history->latestBatch() + 1;
             $migrated = [];
 
-            foreach ($this->pendingFrom($definitions) as $migration) {
-                $this->executeMigration($migration, "up", fn() => $this->repository->record($migration->name, $batch));
+            foreach ($pending as $migration) {
+                $this->executeMigration($migration, "up", fn() => $history->record($migration->name, $batch));
                 $migrated[] = $migration->name;
             }
 
@@ -105,7 +129,8 @@ final readonly class Migrator
         }
 
         try {
-            $latestBatch = $this->repository->latestBatch();
+            $history = $this->lockedHistory();
+            $latestBatch = $history->latestBatch();
             if ($latestBatch === 0) {
                 return new MigrationRollbackResult([]);
             }
@@ -118,12 +143,12 @@ final readonly class Migrator
 
             $rolledBack = [];
             for ($batch = $latestBatch; $batch >= 1 && $steps > 0; $batch--, $steps--) {
-                foreach ($this->repository->batch($batch) as $migration) {
+                foreach ($history->batch($batch) as $migration) {
                     if (!isset($definitions[$migration])) {
                         throw new RuntimeException("Migration '{$migration}' was recorded but its file was not found.");
                     }
 
-                    $this->executeMigration($definitions[$migration], "down", fn() => $this->repository->delete($migration));
+                    $this->executeMigration($definitions[$migration], "down", fn() => $history->delete($migration));
                     $rolledBack[] = $migration;
                 }
             }
@@ -160,14 +185,18 @@ final readonly class Migrator
     /** @param callable(): void $updateHistory */
     private function executeMigration(MigrationDefinition $definition, string $method, callable $updateHistory): void
     {
-        $execute = function () use ($definition, $method, $updateHistory): void {
+        $this->withSchemaTransaction(function () use ($definition, $method, $updateHistory): void {
             foreach ($this->plan($definition, $method)->commands() as $command) {
                 $this->connection->execute($command);
             }
             $updateHistory();
-        };
+        });
+    }
 
-        if (!$this->connection->driver() instanceof TransactionalDdlDriverInterface) {
+    /** @param callable(): void $execute */
+    private function withSchemaTransaction(callable $execute): void
+    {
+        if (!$this->connection->driver() instanceof TransactionalSchemaInterface) {
             $execute();
             return;
         }
@@ -177,15 +206,23 @@ final readonly class Migrator
             return;
         }
 
-        // The caller owns the outer transaction. Undo only this migration if it fails.
+        $this->withSavepoint($execute);
+    }
+
+    /** @param callable(): void $execute */
+    private function withSavepoint(callable $execute): void
+    {
         $this->connection->execute("SAVEPOINT atom_migration");
         try {
             $execute();
         } catch (Throwable $error) {
-            $this->connection->execute("ROLLBACK TO SAVEPOINT atom_migration");
+            // SQLite can roll back the entire transaction, including the savepoint.
+            if ($this->connection->pdo()->inTransaction()) {
+                $this->connection->execute("ROLLBACK TO SAVEPOINT atom_migration");
+                $this->connection->execute("RELEASE SAVEPOINT atom_migration");
+            }
             throw $error;
-        } finally {
-            $this->connection->execute("RELEASE SAVEPOINT atom_migration");
         }
+        $this->connection->execute("RELEASE SAVEPOINT atom_migration");
     }
 }

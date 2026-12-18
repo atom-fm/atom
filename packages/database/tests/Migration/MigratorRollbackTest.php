@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Atom\Tests\Database\Migration;
 
-use Atom\Database\DatabaseConnection;
+use Atom\Database\Connection;
 use Atom\Database\Driver\SqliteDriver;
-use Atom\Database\Migration\DatabaseMigrationRepository;
+use Atom\Database\Migration\MigrationRepository;
 use Atom\Database\Migration\MigrationDiscovery;
 use Atom\Database\Migration\MigrationOptions;
 use Atom\Database\Migration\Migrator;
@@ -18,8 +18,8 @@ final class MigratorRollbackTest extends TestCase
     public function testIrreversibleMigrationKeepsItsTableAndHistory(): void
     {
         $driver = SqliteDriver::memory();
-        $connection = new DatabaseConnection($driver);
-        $repository = new DatabaseMigrationRepository($connection);
+        $connection = new Connection($driver);
+        $repository = new MigrationRepository($connection);
         $migrator = new Migrator(
             $connection,
             $repository,
