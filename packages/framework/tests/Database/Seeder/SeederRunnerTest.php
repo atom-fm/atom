@@ -7,7 +7,7 @@ namespace Atom\Tests\Database\Seeder;
 use Atom\Console\BufferedConsoleOutput;
 use Atom\Console\ConsoleApplication;
 use Atom\Console\ConsoleServices;
-use Atom\Database\DatabaseConnection;
+use Atom\Database\Connection;
 use Atom\Database\DatabaseServices;
 use Atom\Database\Driver\SqliteDriver;
 use Atom\Database\Seeder\SeederDiscovery;
@@ -22,9 +22,9 @@ final class SeederRunnerTest extends TestCase
 {
     public function testDiscoversAndRunsSeedersWithInjectedServices(): void
     {
-        $connection = new DatabaseConnection(SqliteDriver::memory());
+        $connection = new Connection(SqliteDriver::memory());
         $connection->execute("CREATE TABLE seed_users (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL)");
-        $injector = Injector::create(Bindings::create()->value(DatabaseConnection::class, $connection));
+        $injector = Injector::create(Bindings::create()->value(Connection::class, $connection));
 
         $runner = new SeederRunner($injector, new SeederDiscovery(), $this->options());
 
@@ -75,7 +75,7 @@ final class SeederRunnerTest extends TestCase
         $bindings = $providers->bindings()
             ->value(ServiceProviderRegistry::class, $providers);
         $injector = Injector::create($bindings);
-        $connection = $injector->get(DatabaseConnection::class);
+        $connection = $injector->get(Connection::class);
         $connection->execute("CREATE TABLE seed_users (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL)");
         $console = $injector->get(ConsoleApplication::class);
 

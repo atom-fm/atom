@@ -6,17 +6,17 @@ namespace Atom\Tests\Database;
 
 use Atom\Application;
 use Atom\Config\Config;
-use Atom\Database\DatabaseConnection;
+use Atom\Database\Connection;
 use Atom\Database\DatabaseConfig;
-use Atom\Database\DatabaseDriverInterface;
+use Atom\Database\DriverInterface;
 use Atom\Database\DatabaseServices;
-use Atom\Database\Db;
+use Atom\Orm\Db;
 use Atom\Database\Driver\SqliteDriver;
-use Atom\Database\Facades\Db as DbFacade;
-use Atom\Database\Model;
-use Atom\Database\Orm\Attributes\Column;
-use Atom\Database\Orm\Attributes\PrimaryKey;
-use Atom\Database\Orm\Attributes\Table;
+use Atom\Orm\Facades\Db as DbFacade;
+use Atom\Orm\Model;
+use Atom\Orm\Attributes\Column;
+use Atom\Orm\Attributes\PrimaryKey;
+use Atom\Orm\Attributes\Table;
 use Atom\Di\Injector;
 use Atom\Di\ServiceProviderRegistry;
 use Atom\Support\Paths;
@@ -32,9 +32,9 @@ final class DatabaseServicesTest extends TestCase
             ->injector();
 
         $db = $injector->get(Db::class);
-        $connection = $injector->get(DatabaseConnection::class);
+        $connection = $injector->get(Connection::class);
 
-        $this->assertSame($driver, $injector->get(DatabaseDriverInterface::class));
+        $this->assertSame($driver, $injector->get(DriverInterface::class));
         $this->assertSame($connection, $db->connection());
     }
 
@@ -53,7 +53,7 @@ final class DatabaseServicesTest extends TestCase
             ->add(DatabaseServices::fromConfig($config, $paths))
             ->injector();
 
-        $this->assertSame("sqlite:D:/Atom/storage/app.sqlite", $injector->get(DatabaseDriverInterface::class)->dsn());
+        $this->assertSame("sqlite:D:/Atom/storage/app.sqlite", $injector->get(DriverInterface::class)->dsn());
         $this->assertSame("D:/Atom/app/Database/Migrations", $injector->get(\Atom\Database\Migration\MigrationOptions::class)->directory);
         $this->assertSame("D:/Atom/app/Database/Seeders", $injector->get(\Atom\Database\Seeder\SeederOptions::class)->directory);
     }
@@ -104,7 +104,7 @@ final class DbModelApplication extends Application
 
     protected function bootstrap(Injector $injector): void
     {
-        $injector->get(DatabaseConnection::class)
+        $injector->get(Connection::class)
             ->execute("CREATE TABLE bootstrapped_users (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT)");
     }
 }

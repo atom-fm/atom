@@ -149,6 +149,26 @@ final class DatabaseDriverFactoryTest extends TestCase
         $this->assertSame("secret", $driver->password());
     }
 
+    public function testServerAliasesPreserveOptionsAndMysqlCharset(): void
+    {
+        $factory = new DatabaseDriverFactory();
+        $options = [\PDO::ATTR_TIMEOUT => 5];
+        foreach (["MariaDB", "postgres", "PostgreSQL"] as $alias) {
+            $driver = $factory->create(new DatabaseConfig(
+                driver: $alias,
+                database: "atom",
+                charset: "latin1",
+                options: $options
+            ));
+
+            $expected = $alias === "MariaDB"
+                ? "mysql:dbname=atom;host=localhost;charset=latin1"
+                : "pgsql:dbname=atom;host=localhost";
+            $this->assertSame($expected, $driver->dsn());
+            $this->assertSame($options, $driver->options());
+        }
+    }
+
     public function testThrowsForUnknownDriver(): void
     {
         $this->expectException(DatabaseDriverFactoryException::class);

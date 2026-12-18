@@ -14,36 +14,34 @@ final readonly class DatabaseDriverFactory
     {
     }
 
-    public static function fromEnv(string $root = ""): DatabaseDriverInterface
+    public static function fromEnv(string $root = ""): DriverInterface
     {
         return (new self($root))->create(DatabaseConfig::fromEnv());
     }
 
-    public function create(DatabaseConfig $config): DatabaseDriverInterface
+    public function create(DatabaseConfig $config): DriverInterface
     {
-        if (!interface_exists(DatabaseDriverInterface::class)) {
+        if (!interface_exists(DriverInterface::class)) {
             throw new DatabaseDriverFactoryException("Database services require atom-fm/database. Install it with composer require atom-fm/database.");
         }
 
-        return match (strtolower($config->driver)) {
-            "sqlite" => new SqliteDriver($this->path($config->database), $config->options),
-            "mysql", "mariadb" => new MySqlDriver(
-                $config->database,
-                $config->host,
-                $config->username,
-                $config->password,
-                $config->port,
-                $config->charset,
-                $config->options
-            ),
-            "pgsql", "postgres", "postgresql" => new PostgresDriver(
-                $config->database,
-                $config->host,
-                $config->username,
-                $config->password,
-                $config->port,
-                $config->options
-            ),
+        $driver = strtolower($config->driver);
+        if ($driver === "sqlite") {
+            return new SqliteDriver($this->path($config->database), $config->options);
+        }
+
+        $settings = [
+            "database" => $config->database,
+            "host" => $config->host,
+            "port" => $config->port,
+            "username" => $config->username,
+            "password" => $config->password,
+            "options" => $config->options,
+        ];
+
+        return match ($driver) {
+            "mysql", "mariadb" => new MySqlDriver(...$settings, charset: $config->charset),
+            "pgsql", "postgres", "postgresql" => new PostgresDriver(...$settings),
             default => throw new DatabaseDriverFactoryException("Unsupported database driver '{$config->driver}'."),
         };
     }

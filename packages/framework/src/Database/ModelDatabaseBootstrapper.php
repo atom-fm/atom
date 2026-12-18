@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Atom\Database;
 
+use Atom\Orm\Db;
+use Atom\Orm\Model;
 use Atom\BootstrapperInterface;
 use Atom\Di\Injector;
 

@@ -7,11 +7,11 @@ namespace Atom\Tests\Database\Migration;
 use Atom\Console\BufferedConsoleOutput;
 use Atom\Console\ConsoleApplication;
 use Atom\Console\ConsoleServices;
-use Atom\Database\DatabaseConnection;
+use Atom\Database\Connection;
 use Atom\Database\DatabaseServices;
 use Atom\Database\Driver\SqliteDriver;
-use Atom\Database\Lock\DatabaseLockManagerInterface;
-use Atom\Database\Migration\DatabaseMigrationRepository;
+use Atom\Database\Lock\LockManagerInterface;
+use Atom\Database\Migration\MigrationRepository;
 use Atom\Database\Migration\MigrationDiscovery;
 use Atom\Database\Migration\MigrationOptions;
 use Atom\Database\Migration\Migrator;
@@ -41,8 +41,8 @@ final class MigratorTest extends TestCase
 
     public function testRunsPendingMigrationsAndRecordsThem(): void
     {
-        $connection = new DatabaseConnection(SqliteDriver::memory());
-        $repository = new DatabaseMigrationRepository($connection);
+        $connection = new Connection(SqliteDriver::memory());
+        $repository = new MigrationRepository($connection);
         $migrator = $this->migrator($connection, $repository);
 
         $result = $migrator->run();
@@ -63,8 +63,8 @@ final class MigratorTest extends TestCase
 
     public function testRollsBackLatestBatchInReverseOrder(): void
     {
-        $connection = new DatabaseConnection(SqliteDriver::memory());
-        $repository = new DatabaseMigrationRepository($connection);
+        $connection = new Connection(SqliteDriver::memory());
+        $repository = new MigrationRepository($connection);
         $migrator = $this->migrator($connection, $repository);
 
         $migrator->run();
@@ -86,8 +86,8 @@ final class MigratorTest extends TestCase
 
     public function testFailedMigrationUndoesEarlierSchemaCommandsAndCanBeRetried(): void
     {
-        $connection = new DatabaseConnection(SqliteDriver::memory());
-        $repository = new DatabaseMigrationRepository($connection);
+        $connection = new Connection(SqliteDriver::memory());
+        $repository = new MigrationRepository($connection);
         $migrator = $this->migrator($connection, $repository);
         $connection->execute("CREATE TABLE seed_users (id INTEGER)");
 
@@ -106,8 +106,8 @@ final class MigratorTest extends TestCase
 
     public function testFailedMigrationPreservesTheCallersTransaction(): void
     {
-        $connection = new DatabaseConnection(SqliteDriver::memory());
-        $repository = new DatabaseMigrationRepository($connection);
+        $connection = new Connection(SqliteDriver::memory());
+        $repository = new MigrationRepository($connection);
         $migrator = $this->migrator($connection, $repository);
         $schema = $connection->driver()->schemaInspector($connection);
         $pdo = $connection->pdo();
@@ -135,8 +135,8 @@ final class MigratorTest extends TestCase
 
     public function testFailedRollbackRestoresDroppedTableAndItsRows(): void
     {
-        $connection = new DatabaseConnection(SqliteDriver::memory());
-        $repository = new DatabaseMigrationRepository($connection);
+        $connection = new Connection(SqliteDriver::memory());
+        $repository = new MigrationRepository($connection);
         $migrator = $this->migrator($connection, $repository);
         $migrator->run();
         $connection->execute("INSERT INTO seed_users (name) VALUES ('keep me')");
@@ -156,10 +156,32 @@ final class MigratorTest extends TestCase
         $this->assertSame(1, $migrator->rollback()->count());
     }
 
+    public function testAutomaticRollbackPreservesTheOriginalMigrationError(): void
+    {
+        $connection = Connection::sqlite(":memory:");
+        $repository = new MigrationRepository($connection);
+        $repository->create();
+        $connection->execute("CREATE TRIGGER abort_history BEFORE INSERT ON migrations
+            BEGIN SELECT RAISE(ROLLBACK, 'history write aborted'); END");
+        $migrator = $this->migrator($connection, $repository);
+
+        try {
+            $connection->transaction(static fn() => $migrator->run());
+            $this->fail("Expected the database to roll back the transaction.");
+        } catch (PDOException $error) {
+            $this->assertStringContainsString("history write aborted", $error->getMessage());
+        }
+
+        $this->assertFalse($connection->pdo()->inTransaction());
+        $this->assertSame([], $repository->applied());
+        $connection->execute("DROP TRIGGER abort_history");
+        $this->assertSame(2, $migrator->run()->count());
+    }
+
     public function testFailedHistoryInsertUndoesOnlyTheCurrentMigration(): void
     {
-        $connection = new DatabaseConnection(SqliteDriver::memory());
-        $repository = new DatabaseMigrationRepository($connection);
+        $connection = new Connection(SqliteDriver::memory());
+        $repository = new MigrationRepository($connection);
         $migrator = $this->migrator($connection, $repository);
         $repository->create();
         $connection->execute("CREATE TRIGGER fail_record AFTER INSERT ON migrations
@@ -183,8 +205,8 @@ final class MigratorTest extends TestCase
 
     public function testFailedHistoryDeleteRestoresSchemaDataAndHistory(): void
     {
-        $connection = new DatabaseConnection(SqliteDriver::memory());
-        $repository = new DatabaseMigrationRepository($connection);
+        $connection = new Connection(SqliteDriver::memory());
+        $repository = new MigrationRepository($connection);
         $migrator = $this->migrator($connection, $repository);
         $applied = $migrator->run()->migrations;
         $connection->execute("INSERT INTO migration_posts (title) VALUES ('keep me')");
@@ -206,8 +228,8 @@ final class MigratorTest extends TestCase
 
     public function testRollbackCanRollBackMultipleBatches(): void
     {
-        $connection = new DatabaseConnection(SqliteDriver::memory());
-        $repository = new DatabaseMigrationRepository($connection);
+        $connection = new Connection(SqliteDriver::memory());
+        $repository = new MigrationRepository($connection);
 
         $this->migratorWithOptions(
             $connection,
@@ -245,6 +267,10 @@ final class MigratorTest extends TestCase
         $this->assertTrue($console->commands()->has("migrate:status"));
         $this->assertTrue($console->commands()->has("migrate:sql"));
 
+        $empty = new BufferedConsoleOutput();
+        self::assertSame(0, $console->run(["atom", "migrate:status"], $empty));
+        self::assertSame("No migrations found." . PHP_EOL, $empty->output());
+
         $output = new BufferedConsoleOutput();
         $code = $console->run(["atom", "make:migration", "create_users"], $output);
 
@@ -255,8 +281,8 @@ final class MigratorTest extends TestCase
 
     public function testRollbackCommandAcceptsStepsOption(): void
     {
-        $connection = new DatabaseConnection(SqliteDriver::memory());
-        $repository = new DatabaseMigrationRepository($connection);
+        $connection = new Connection(SqliteDriver::memory());
+        $repository = new MigrationRepository($connection);
 
         $this->migratorWithOptions(
             $connection,
@@ -272,7 +298,7 @@ final class MigratorTest extends TestCase
             ));
         $bindings = $providers->bindings()
             ->value(ServiceProviderRegistry::class, $providers)
-            ->value(DatabaseConnection::class, $connection)
+            ->value(Connection::class, $connection)
             ->value(\Atom\Database\Migration\MigrationRepositoryInterface::class, $repository);
         $injector = Injector::create($bindings);
         $injector->get(Migrator::class)->run();
@@ -285,6 +311,27 @@ final class MigratorTest extends TestCase
         $this->assertStringContainsString("Rolled back: M26_01_01_000100_create_migration_posts", $output->output());
         $this->assertStringContainsString("Rolled back: M26_01_01_000000_create_migration_users", $output->output());
         $this->assertSame([], $repository->applied());
+    }
+
+    public function testStatusListsAppliedAndPendingMigrations(): void
+    {
+        $providers = ServiceProviderRegistry::create()
+            ->add(ConsoleServices::class)
+            ->add(new DatabaseServices(SqliteDriver::memory(), $this->options()));
+        $injector = Injector::create($providers->bindings()->value(ServiceProviderRegistry::class, $providers));
+        $repository = new MigrationRepository($injector->get(Connection::class));
+        $repository->create();
+        $repository->record("M26_01_01_000000_create_migration_users", 1);
+
+        $output = new BufferedConsoleOutput();
+        $console = $injector->get(ConsoleApplication::class);
+        self::assertSame(0, $console->run(["atom", "migrate:status"], $output), $output->errors());
+        self::assertSame(implode(PHP_EOL, [
+            "MIGRATION                                STATUS",
+            "M26_01_01_000000_create_migration_users  ran",
+            "M26_01_01_000100_create_migration_posts  pending",
+            "",
+        ]), $output->output());
     }
 
     public function testMigrationSqlCommandShowsPendingSql(): void
@@ -320,7 +367,7 @@ final class MigratorTest extends TestCase
         $bindings = $providers->bindings()
             ->value(ServiceProviderRegistry::class, $providers);
         $injector = Injector::create($bindings);
-        $connection = $injector->get(DatabaseConnection::class);
+        $connection = $injector->get(Connection::class);
         $connection->execute("CREATE TABLE stale_table (id INTEGER PRIMARY KEY AUTOINCREMENT)");
         $console = $injector->get(ConsoleApplication::class);
 
@@ -337,19 +384,40 @@ final class MigratorTest extends TestCase
         $this->assertSame("Edin", $connection->scalar("SELECT name FROM seed_users LIMIT 1"));
     }
 
+    public function testFreshCommandPreservesDataWhenMigrationDirectoryIsMissing(): void
+    {
+        $directory = __DIR__ . "/missing-" . bin2hex(random_bytes(8));
+        $providers = ServiceProviderRegistry::create()
+            ->add(ConsoleServices::class)
+            ->add(new DatabaseServices(SqliteDriver::memory(), new MigrationOptions($directory)));
+        $injector = Injector::create($providers->bindings()->value(ServiceProviderRegistry::class, $providers));
+        $connection = $injector->get(Connection::class);
+        $connection->execute("CREATE TABLE existing_data (name TEXT)");
+        $connection->execute("INSERT INTO existing_data VALUES ('keep me')");
+        $console = $injector->get(ConsoleApplication::class);
+        $output = new BufferedConsoleOutput();
+
+        $code = $console->run(["atom", "migrate:fresh", "--seed"], $output);
+
+        $this->assertSame(1, $code);
+        $this->assertStringContainsString($directory, $output->errors());
+        $this->assertStringNotContainsString("Database reset.", $output->output());
+        $this->assertSame("keep me", $connection->scalar("SELECT name FROM existing_data"));
+    }
+
     public function testFreshCommandPreservesDataWhenMigrationLockIsHeld(): void
     {
         $providers = ServiceProviderRegistry::create()
             ->add(ConsoleServices::class)
             ->add(new DatabaseServices(SqliteDriver::memory(), $this->options()));
         $injector = Injector::create($providers->bindings()->value(ServiceProviderRegistry::class, $providers));
-        $connection = $injector->get(DatabaseConnection::class);
+        $connection = $injector->get(Connection::class);
         $connection->execute("CREATE TABLE existing_data (name TEXT)");
         $connection->execute("INSERT INTO existing_data (name) VALUES ('keep me')");
         $console = $injector->get(ConsoleApplication::class);
         $output = new BufferedConsoleOutput();
 
-        $lock = $injector->get(DatabaseLockManagerInterface::class)->acquire("migrations");
+        $lock = $injector->get(LockManagerInterface::class)->acquire("migrations");
         $this->assertNotNull($lock);
         try {
             $code = $console->run(["atom", "migrate:fresh"], $output);
@@ -366,9 +434,9 @@ final class MigratorTest extends TestCase
 
     public function testMigratorProvidesLiveSchemaInspectorToMigrations(): void
     {
-        $connection = new DatabaseConnection(SqliteDriver::memory());
+        $connection = new Connection(SqliteDriver::memory());
         $connection->execute("CREATE TABLE conditional_users (id INTEGER PRIMARY KEY AUTOINCREMENT)");
-        $repository = new DatabaseMigrationRepository($connection);
+        $repository = new MigrationRepository($connection);
         $migrator = new Migrator(
             $connection,
             $repository,
@@ -387,18 +455,18 @@ final class MigratorTest extends TestCase
     }
 
     private function migrator(
-        ?DatabaseConnection $connection = null,
-        ?DatabaseMigrationRepository $repository = null
+        ?Connection $connection = null,
+        ?MigrationRepository $repository = null
     ): Migrator {
-        $connection ??= new DatabaseConnection(SqliteDriver::memory());
-        $repository ??= new DatabaseMigrationRepository($connection);
+        $connection ??= new Connection(SqliteDriver::memory());
+        $repository ??= new MigrationRepository($connection);
 
         return $this->migratorWithOptions($connection, $repository, $this->options());
     }
 
     private function migratorWithOptions(
-        DatabaseConnection $connection,
-        DatabaseMigrationRepository $repository,
+        Connection $connection,
+        MigrationRepository $repository,
         MigrationOptions $options
     ): Migrator {
         return new Migrator(

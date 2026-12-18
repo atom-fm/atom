@@ -4,18 +4,19 @@ declare(strict_types=1);
 
 namespace Atom\Database;
 
+use Atom\Orm\Db;
 use Atom\BootstrapProviderInterface;
 use Atom\Bootstrappers;
 use Atom\Config\Config;
 use Atom\Console\ConsoleCommandProviderInterface;
 use Atom\Console\ConsoleCommandSources;
 use Atom\Console\FileTemplateRenderer;
-use Atom\Database\Schema\Reset\DatabaseResetterInterface;
-use Atom\Database\Orm\EntityMetadataFactory;
-use Atom\Database\Orm\PdoConnection;
-use Atom\Database\Orm\RowHydrator;
-use Atom\Database\Lock\DatabaseLockManagerInterface;
-use Atom\Database\Migration\DatabaseMigrationRepository;
+use Atom\Database\Schema\Reset\ResetterInterface;
+use Atom\Orm\EntityMetadataFactory;
+use Atom\Orm\PdoConnection;
+use Atom\Orm\RowHydrator;
+use Atom\Database\Lock\LockManagerInterface;
+use Atom\Database\Migration\MigrationRepository;
 use Atom\Database\Migration\MigrationCreator;
 use Atom\Database\Migration\MigrationDiscovery;
 use Atom\Database\Migration\MigrationOptions;
@@ -33,7 +34,7 @@ use Atom\Support\Paths;
 final readonly class DatabaseServices implements ServiceProviderInterface, ConsoleCommandProviderInterface, BootstrapProviderInterface
 {
     public function __construct(
-        private DatabaseDriverInterface $driver,
+        private DriverInterface $driver,
         private MigrationOptions $migrations = new MigrationOptions(),
         private SeederOptions $seeders = new SeederOptions()
     ) {
@@ -54,14 +55,14 @@ final readonly class DatabaseServices implements ServiceProviderInterface, Conso
 
     public function register(Bindings $bindings): void
     {
-        $bindings->value(DatabaseDriverInterface::class, $this->driver);
+        $bindings->value(DriverInterface::class, $this->driver);
 
-        $bindings->bind(DatabaseConnection::class)
+        $bindings->bind(Connection::class)
             ->toSelf()
             ->singleton();
 
         $bindings->bind(PdoConnection::class)
-            ->toFactory(fn(Injector $injector): DatabaseConnection => $injector->get(DatabaseConnection::class))
+            ->toFactory(fn(Injector $injector): Connection => $injector->get(Connection::class))
             ->singleton();
 
         $bindings->bind(EntityMetadataFactory::class)
@@ -76,21 +77,21 @@ final readonly class DatabaseServices implements ServiceProviderInterface, Conso
             ->toSelf()
             ->singleton();
 
-        $bindings->bind(DatabaseResetterInterface::class)
-            ->toFactory(fn(Injector $injector): DatabaseResetterInterface => $injector->get(DatabaseDriverInterface::class)->resetter())
+        $bindings->bind(ResetterInterface::class)
+            ->toFactory(fn(Injector $injector): ResetterInterface => $injector->get(DriverInterface::class)->resetter())
             ->singleton();
 
         $bindings->bind(MigrationOptions::class)
             ->toValue($this->migrations);
 
         $bindings->bind(MigrationRepositoryInterface::class)
-            ->to(DatabaseMigrationRepository::class)
+            ->to(MigrationRepository::class)
             ->singleton();
 
-        $bindings->bind(DatabaseLockManagerInterface::class)
-            ->toFactory(fn(Injector $injector): DatabaseLockManagerInterface => $injector
-                ->get(DatabaseDriverInterface::class)
-                ->lockManager($injector->get(DatabaseConnection::class)))
+        $bindings->bind(LockManagerInterface::class)
+            ->toFactory(fn(Injector $injector): LockManagerInterface => $injector
+                ->get(DriverInterface::class)
+                ->lockManager($injector->get(Connection::class)))
             ->singleton();
 
         $bindings->bind(MigrationDiscovery::class)

@@ -6,8 +6,8 @@ namespace Atom\Database\Migration\Commands;
 
 use Atom\Console\Attributes\ConsoleCommand;
 use Atom\Console\ConsoleOutput;
-use Atom\Database\DatabaseConnection;
-use Atom\Database\Schema\Reset\DatabaseResetterInterface;
+use Atom\Database\Connection;
+use Atom\Database\Schema\Reset\ResetterInterface;
 use Atom\Database\Migration\MigrationCreator;
 use Atom\Database\Migration\Migrator;
 use Atom\Database\Seeder\SeederRunner;
@@ -17,8 +17,8 @@ final readonly class MigrationCommands
     public function __construct(
         private Migrator $migrator,
         private MigrationCreator $creator,
-        private DatabaseConnection $connection,
-        private DatabaseResetterInterface $resetter,
+        private Connection $connection,
+        private ResetterInterface $resetter,
         private SeederRunner $seeders,
         private ConsoleOutput $output
     ) {
@@ -67,7 +67,7 @@ final readonly class MigrationCommands
         $result = $this->migrator->run(function (): void {
             $this->resetter->reset($this->connection);
             $this->output->line("Database reset.");
-        });
+        }, requireDirectory: true);
         $this->writeMigrated($result->migrations);
 
         if ($seed) {
@@ -95,18 +95,12 @@ final readonly class MigrationCommands
             return 0;
         }
 
-        $maxNameLength = 0;
+        $rows = [];
         foreach ($statuses as $status) {
-            $maxNameLength = max($maxNameLength, strlen($status->name));
+            $rows[] = [$status->name, $status->applied ? "ran" : "pending"];
         }
 
-        foreach ($statuses as $status) {
-            $state = $status->applied ? "ran" : "pending";
-            $this->output->line(
-                "  " . $this->output->command(str_pad($status->name, $maxNameLength)) .
-                "  " . $this->output->muted($state)
-            );
-        }
+        $this->output->table(["MIGRATION", "STATUS"], $rows);
 
         return 0;
     }

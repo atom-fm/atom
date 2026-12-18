@@ -2,19 +2,19 @@
 
 declare(strict_types=1);
 
-use Atom\Database\DatabaseConnection;
+use Atom\Database\Connection;
 use Atom\Database\Driver\SqliteDriver;
-use Atom\Database\Migration\DatabaseMigrationRepository;
+use Atom\Database\Migration\MigrationRepository;
 use Atom\Database\Migration\MigrationDiscovery;
 use Atom\Database\Migration\MigrationOptions;
 use Atom\Database\Migration\Migrator;
-use Atom\Database\Sql\Query;
+use Atom\Sql\Query;
 
 require $argv[1] ?? dirname(__DIR__) . "/vendor/autoload.php";
 
 $driver = SqliteDriver::memory();
-$connection = new DatabaseConnection($driver);
-$repository = new DatabaseMigrationRepository($connection);
+$connection = new Connection($driver);
+$repository = new MigrationRepository($connection);
 $inspector = $driver->schemaInspector($connection);
 $migrator = new Migrator(
     $connection,

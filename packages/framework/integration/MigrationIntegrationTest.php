@@ -4,22 +4,22 @@ declare(strict_types=1);
 
 namespace Atom\Tests\Integration;
 
-use Atom\Database\DatabaseConnection;
-use Atom\Database\DatabaseDriverInterface;
+use Atom\Database\Connection;
+use Atom\Database\DriverInterface;
 use Atom\Database\Driver\MySqlDriver;
 use Atom\Database\Driver\PostgresDriver;
-use Atom\Database\Migration\DatabaseMigrationRepository;
+use Atom\Database\Migration\MigrationRepository;
 use Atom\Database\Migration\MigrationDiscovery;
 use Atom\Database\Migration\MigrationOptions;
 use Atom\Database\Migration\Migrator;
-use Atom\Database\Sql\Query;
+use Atom\Sql\Query;
 use PDO;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 final class MigrationIntegrationTest extends TestCase
 {
-    /** @return iterable<string, array{DatabaseDriverInterface}> */
+    /** @return iterable<string, array{DriverInterface}> */
     public static function databases(): iterable
     {
         $options = [PDO::ATTR_EMULATE_PREPARES => false];
@@ -29,9 +29,9 @@ final class MigrationIntegrationTest extends TestCase
     }
 
     #[DataProvider("databases")]
-    public function testSchemaInspectorDistinguishesTablesFromViews(DatabaseDriverInterface $driver): void
+    public function testSchemaInspectorDistinguishesTablesFromViews(DriverInterface $driver): void
     {
-        $connection = new DatabaseConnection($driver);
+        $connection = new Connection($driver);
         $inspector = $driver->schemaInspector($connection);
         $connection->execute("CREATE TABLE atom_inspector_table (id INTEGER)");
         try {
@@ -48,10 +48,10 @@ final class MigrationIntegrationTest extends TestCase
     }
 
     #[DataProvider("databases")]
-    public function testAppliesAndRollsBackMigrationBatch(DatabaseDriverInterface $driver): void
+    public function testAppliesAndRollsBackMigrationBatch(DriverInterface $driver): void
     {
-        $connection = new DatabaseConnection($driver);
-        $repository = new DatabaseMigrationRepository($connection, "integration_migrations");
+        $connection = new Connection($driver);
+        $repository = new MigrationRepository($connection, "integration_migrations");
         $inspector = $driver->schemaInspector($connection);
         $migrator = new Migrator(
             $connection,
