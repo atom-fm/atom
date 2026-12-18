@@ -203,7 +203,7 @@
             return meta.getAttribute("content") || "";
         }
 
-        var input = document.querySelector('input[name="_token"]');
+        var input = document.querySelector('input[name="_csrf"]');
         return input === null ? "" : input.value || "";
     }
 
@@ -214,7 +214,7 @@
         xhr.setRequestHeader("X-Requested-With", "Atom");
         headers = headers || {};
         var token = csrfToken();
-        if (!/^(GET|HEAD|OPTIONS)$/i.test(method) && token !== "" && !headers["X-CSRF-Token"]) {
+        if (!/^(GET|HEAD|OPTIONS)$/i.test(method) && sameOrigin(url) && token !== "" && !headers["X-CSRF-Token"]) {
             headers["X-CSRF-Token"] = token;
         }
         Object.keys(headers).forEach(function (name) {
@@ -402,7 +402,8 @@
 
         try {
             var url = form.action || window.location.href;
-            var method = (form.getAttribute("method") || "GET").toUpperCase();
+            var method = (submitter && submitter.getAttribute("formmethod") || form.getAttribute("method") ||
+                (submitter && submitter.hasAttribute(actionAttribute) ? "POST" : "GET")).toUpperCase();
             var body = method === "GET" ? null : new FormData(form, submitter);
             var action = formAction(form, submitter);
 
@@ -641,7 +642,8 @@
     document.addEventListener("submit", function (event) {
         var form = event.target;
 
-        if (!form || form.tagName !== "FORM" || !isEnhancedForm(form)) {
+        if (!form || form.tagName !== "FORM" || !(isEnhancedForm(form) ||
+            (event.submitter && event.submitter.hasAttribute(actionAttribute)))) {
             return;
         }
 

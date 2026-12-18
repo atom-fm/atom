@@ -37,7 +37,7 @@ Return a full HTML document with a title for each page. Give each layout the sam
 
 An enhanced link sends a GET with `X-Requested-With: Atom`. Atom updates the page title, content, and browser history. Both URLs should also work on a direct visit or reload.
 
-For the POST route, validate the submitted fields on the server. Return the form as HTML with status **422** to display errors and the submitted values. After a successful save, return **303 See Other** with a `Location` header pointing to a GET route. Use your host application's CSRF protection. Atom includes hidden form fields and can read a CSRF token from a `csrf-token` meta element or an input named `_token`.
+For the POST route, validate the submitted fields on the server. Return the form as HTML with status **422** to display errors and the submitted values. After a successful save, return **303 See Other** with a `Location` header pointing to a GET route. Use your host application's CSRF protection. Atom includes hidden form fields and can read a CSRF token from a `csrf-token` meta element or an input named `_csrf`.
 
 ## Show and dismiss a dropdown
 

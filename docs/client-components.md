@@ -72,6 +72,10 @@ lookup.addEventListener("select", event => console.log(event.detail.value));
 
 Supports 200ms input debounce, cancellation and stale-response protection, loading/empty/error states, arrows/Enter/Escape, and outside-click dismissal. `value` is the selected ID; `label` is its display text. Typing clears the selected value. Assign options before setting an initial value, or supply a `label` attribute for remote values. `select` exposes `{ value, label, item }`; selection also emits `change` with `{ value }`.
 
+In Atom View, use `<LookupField name="customer" label="Customer" :options="$this->customers" />` inside a form. Each option has a `value` and a `label`. The field reads the initial value from its bound model or page, and forwards validation state and help to the combobox. Load `ComponentsScripts` and MorphDOM as shown above.
+
+Lookup keeps the live selection separate from its `value` and `label` attributes. Native form reset restores the configured selection. An Atom partial update preserves the live selection while those attributes stay the same. Changing them supplies a new selection from the server.
+
 ## Date picker
 
 ```html
