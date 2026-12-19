@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "1d6a8db65f280b9192b4056018122a0d",
+    "content-hash": "b6ffa411739f35a9f04583523aef2cf1",
     "packages": [
         {
             "name": "atom-fm/client",
@@ -198,7 +198,7 @@
         },
         {
             "name": "atom-fm/di",
-            "version": "1.0.x-dev",
+            "version": "1.1.x-dev",
             "dist": {
                 "type": "path",
                 "url": "../../packages/di"
@@ -253,12 +253,12 @@
             "dist": {
                 "type": "path",
                 "url": "../../packages/framework",
-                "reference": "60d2cb8e57ecc48515983387ba0c360d8763009e"
+                "reference": "b877361aac5aa3406cb27a6400568de7b96ea443"
             },
             "require": {
                 "atom-fm/client": "^0.1",
                 "atom-fm/console": "^1.1",
-                "atom-fm/di": "^1.0",
+                "atom-fm/di": "^1.1",
                 "atom-fm/mail": "^1.0",
                 "atom-fm/page": "^1.0",
                 "atom-fm/profiler": "^1.0",

@@ -39,7 +39,7 @@
             "options": {
                 "symlink": true,
                 "versions": {
-                    "atom-fm/di": "1.0.x-dev"
+                    "atom-fm/di": "1.1.x-dev"
                 },
                 "reference": "none"
             }
