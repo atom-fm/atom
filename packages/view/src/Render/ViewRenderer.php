@@ -92,7 +92,11 @@ final readonly class ViewRenderer
         $output = "";
 
         foreach ($nodes as $node) {
-            $output .= $this->renderNode($node, $context);
+            try {
+                $output .= $this->renderNode($node, $context);
+            } catch (ViewRenderException $error) {
+                throw $error->at($node->location ?? null);
+            }
         }
 
         return $output;
@@ -251,7 +255,12 @@ final readonly class ViewRenderer
     private function renderIf(IfNode $node, ViewContext $context): string
     {
         foreach ($node->branches as $branch) {
-            if ((bool) $this->evaluator->evaluate($branch->condition, $context)) {
+            try {
+                $matches = $this->evaluator->evaluate($branch->condition, $context);
+            } catch (ViewRenderException $error) {
+                throw $error->at($branch->location);
+            }
+            if ($matches) {
                 return $this->renderNodes($branch->children, $context);
             }
         }

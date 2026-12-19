@@ -18,7 +18,8 @@ final readonly class ViewToken
         public array $attributes = [],
         public bool $selfClosing = false,
         public int $position = 0,
-        public ?string $argument = null
+        public ?string $argument = null,
+        public ?int $argumentPosition = null
     ) {
     }
 
@@ -50,9 +51,9 @@ final readonly class ViewToken
         return new self(ViewTokenType::EndTag, $name, position: $position);
     }
 
-    public static function directive(string $name, ?string $argument, int $position): self
+    public static function directive(string $name, ?string $argument, int $position, ?int $argumentPosition = null): self
     {
-        return new self(ViewTokenType::Directive, $name, position: $position, argument: $argument);
+        return new self(ViewTokenType::Directive, $name, position: $position, argument: $argument, argumentPosition: $argumentPosition);
     }
 
     public static function comment(string $text, int $position): self

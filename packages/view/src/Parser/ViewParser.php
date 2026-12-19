@@ -23,6 +23,7 @@ final class ViewParser
     /** @var ViewToken[] */
     private array $tokens = [];
     private int $position = 0;
+    private ?TemplateSource $template = null;
 
     public function __construct(private readonly ViewTokenizer $tokenizer = new ViewTokenizer())
     {
@@ -40,7 +41,12 @@ final class ViewParser
             throw new ViewParseException("Cannot read template '{$path}'.");
         }
 
-        return $this->parse($source);
+        $this->template = new TemplateSource($path, $source);
+        try {
+            return $this->parseTokens($this->tokenizer->tokenize($source, $this->template));
+        } finally {
+            $this->template = null;
+        }
     }
 
     /**
@@ -66,12 +72,15 @@ final class ViewParser
             $token = $this->current();
 
             if ($token->type === ViewTokenType::EndTag) {
+                if ($untilDirectives !== []) {
+                    break;
+                }
                 if ($untilTag === null) {
-                    throw new ViewParseException("Unexpected closing tag '{$token->value}'.");
+                    throw (new ViewParseException("Unexpected closing tag '{$token->value}'."))->at($this->template?->at($token->position));
                 }
 
                 if (strcasecmp($token->value, $untilTag) !== 0) {
-                    throw new ViewParseException("Expected closing tag '{$untilTag}', got '{$token->value}'.");
+                    throw (new ViewParseException("Expected closing tag '{$untilTag}', got '{$token->value}'."))->at($this->template?->at($token->position));
                 }
 
                 $this->position++;
@@ -87,7 +96,11 @@ final class ViewParser
                 continue;
             }
 
-            $nodes[] = $this->parseNode();
+            try {
+                $nodes[] = $this->parseNode();
+            } catch (ViewParseException $error) {
+                throw $error->at($this->template?->at($token->position));
+            }
         }
 
         if ($untilTag !== null) {
@@ -113,7 +126,7 @@ final class ViewParser
                 foreach ($node->attributes as $attribute) {
                     if ($attribute instanceof AttributeNode && in_array($attribute->name, [":if", ":else-if", ":else", ":foreach", ":empty"], true)) {
                         if ($directive !== null) {
-                            throw new ViewParseException("An element may have only one conditional attribute.");
+                            throw (new ViewParseException("An element may have only one conditional attribute."))->at($attribute->location);
                         }
                         $directive = $attribute;
                     } else {
@@ -131,20 +144,25 @@ final class ViewParser
             if (!$node instanceof ElementNode) {
                 continue;
             }
-            $element = new ElementNode($node->name, $attributes, $node->children, $node->selfClosing);
+            $element = new ElementNode($node->name, $attributes, $node->children, $node->selfClosing, $node->location);
+            $location = $directive->value instanceof ExpressionNode ? $directive->value->location : $directive->location;
             if (!in_array($directive->name, [":else", ":empty"], true) && (!$directive->value instanceof ExpressionNode || trim($directive->value->expression) === "")) {
-                throw new ViewParseException("Conditional attribute requires an expression.");
+                throw (new ViewParseException("Conditional attribute requires an expression."))->at($location);
             }
             if ($directive->name === ":foreach") {
-                [$source, $key, $value] = $this->parseForEachArgument($directive->value->expression);
-                $result[] = new ForEachNode($source, $value, $key, [$element]);
+                try {
+                    [$source, $key, $value] = $this->parseForEachArgument($directive->value->expression);
+                } catch (ViewParseException $error) {
+                    throw $error->at($location);
+                }
+                $result[] = new ForEachNode($source, $value, $key, [$element], location: $location);
                 $active = array_key_last($result);
                 $hasElse = false;
                 continue;
             }
             if ($directive->name === ":empty") {
                 if ($active === null || $hasElse || !$result[$active] instanceof ForEachNode || $directive->value !== true) {
-                    throw new ViewParseException("Bare ':empty' requires a preceding :foreach sibling.");
+                    throw (new ViewParseException("Bare ':empty' requires a preceding :foreach sibling."))->at($location);
                 }
                 while (array_key_last($result) !== $active) {
                     array_pop($result);
@@ -153,18 +171,18 @@ final class ViewParser
                 if (!$loop instanceof ForEachNode) {
                     throw new ViewParseException("Expected a loop before :empty.");
                 }
-                $result[$active] = new ForEachNode($loop->source, $loop->value, $loop->key, $loop->children, [$element]);
+                $result[$active] = new ForEachNode($loop->source, $loop->value, $loop->key, $loop->children, [$element], $loop->location);
                 $hasElse = true;
                 continue;
             }
             if ($directive->name === ":if") {
-                $result[] = new IfNode([new IfBranchNode($directive->value->expression, [$element])]);
+                $result[] = new IfNode([new IfBranchNode($directive->value->expression, [$element], $location)]);
                 $active = array_key_last($result);
                 $hasElse = false;
                 continue;
             }
             if ($active === null || $hasElse || !$result[$active] instanceof IfNode) {
-                throw new ViewParseException("Conditional branch requires a preceding :if or :else-if sibling.");
+                throw (new ViewParseException("Conditional branch requires a preceding :if or :else-if sibling."))->at($location);
             }
             while (array_key_last($result) !== $active) {
                 array_pop($result);
@@ -173,12 +191,12 @@ final class ViewParser
             assert($previous instanceof IfNode);
             if ($directive->name === ":else") {
                 if ($directive->value !== true) {
-                    throw new ViewParseException("Attribute ':else' does not accept a value.");
+                    throw (new ViewParseException("Attribute ':else' does not accept a value."))->at($location);
                 }
                 $result[$active] = new IfNode($previous->branches, [$element]);
                 $hasElse = true;
             } else {
-                $result[$active] = new IfNode([...$previous->branches, new IfBranchNode($directive->value->expression, [$element])]);
+                $result[$active] = new IfNode([...$previous->branches, new IfBranchNode($directive->value->expression, [$element], $location)]);
             }
         }
         return $result;
@@ -207,7 +225,7 @@ final class ViewParser
     private function parseExpression(ViewToken $token): ExpressionNode
     {
         $this->position++;
-        return new ExpressionNode($token->value);
+        return new ExpressionNode($token->value, $this->template?->expression($token->position + 2));
     }
 
     private function parseRawText(ViewToken $token): RawTextNode
@@ -218,10 +236,11 @@ final class ViewParser
 
     private function parseElement(ViewToken $token): ElementNode
     {
+        $location = $this->template?->at($token->position);
         $this->position++;
 
         if ($token->selfClosing) {
-            return new ElementNode($token->value, $token->attributes, selfClosing: true);
+            return new ElementNode($token->value, $token->attributes, selfClosing: true, location: $location);
         }
 
         $children = $this->parseChildren($token->value);
@@ -229,7 +248,8 @@ final class ViewParser
         return new ElementNode(
             $token->value,
             $token->attributes,
-            $this->parseFragments($token->value, $children)
+            $this->parseFragments($token->value, $children),
+            location: $location
         );
     }
 
@@ -253,7 +273,7 @@ final class ViewParser
     private function rejectConditionalFragment(string $owner, ViewNodeInterface $node, bool $insideDirective = false): void
     {
         if ($insideDirective && $node instanceof ElementNode && $this->isFragmentElement($owner, $node)) {
-            throw new ViewParseException("Named fragment <{$node->name}> must be a direct child of <{$owner}>. Move the directive inside the fragment.");
+            throw (new ViewParseException("Named fragment <{$node->name}> must be a direct child of <{$owner}>. Move the directive inside the fragment."))->at($node->location);
         }
 
         if ($node instanceof IfNode) {
@@ -287,7 +307,7 @@ final class ViewParser
                 || $attribute->name !== "name" || !is_string($attribute->value)
                 || preg_match('/^[a-zA-Z][a-zA-Z0-9_-]*$/D', $attribute->value) !== 1
             ) {
-                throw new ViewParseException("A named Fragment requires one literal name attribute.");
+                throw (new ViewParseException("A named Fragment requires one literal name attribute."))->at($node->location);
             }
 
             return new FragmentNode($owner, $attribute->value, [], $node->children, $node->selfClosing);
@@ -319,23 +339,27 @@ final class ViewParser
         }
 
         $branches = [];
+        $location = $this->template?->expression($token->argumentPosition ?? $token->position);
         $this->position++;
         $branches[] = new IfBranchNode(
             $token->argument,
-            $this->parseChildren(untilDirectives: ["elseif", "else", "endif"])
+            $this->parseChildren(untilDirectives: ["elseif", "else", "endif"]),
+            $location
         );
         $else = [];
 
         while (!$this->eof() && $this->isCurrentDirective("elseif")) {
             $elseif = $this->current();
             if ($elseif->argument === null || $elseif->argument === "") {
-                throw new ViewParseException("Directive '@elseif' requires a condition.");
+                throw (new ViewParseException("Directive '@elseif' requires a condition."))->at($this->template?->at($elseif->position));
             }
 
+            $location = $this->template?->expression($elseif->argumentPosition ?? $elseif->position);
             $this->position++;
             $branches[] = new IfBranchNode(
                 $elseif->argument,
-                $this->parseChildren(untilDirectives: ["elseif", "else", "endif"])
+                $this->parseChildren(untilDirectives: ["elseif", "else", "endif"]),
+                $location
             );
         }
 
@@ -360,6 +384,7 @@ final class ViewParser
         }
 
         [$source, $key, $value] = $this->parseForEachArgument($token->argument);
+        $location = $this->template?->expression($token->argumentPosition ?? $token->position);
 
         $this->position++;
         $children = $this->parseChildren(untilDirectives: ["empty", "endforeach"]);
@@ -375,7 +400,7 @@ final class ViewParser
 
         $this->position++;
 
-        return new ForEachNode($source, $value, $key, $children, $empty);
+        return new ForEachNode($source, $value, $key, $children, $empty, $location);
     }
 
     /**

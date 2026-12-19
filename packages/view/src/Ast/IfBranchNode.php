@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Atom\View\Ast;
 
+use Atom\View\TemplateLocation;
+
 final readonly class IfBranchNode
 {
     /**
@@ -11,7 +13,8 @@ final readonly class IfBranchNode
      */
     public function __construct(
         public string $condition,
-        public array $children = []
+        public array $children = [],
+        public ?TemplateLocation $location = null
     ) {
     }
 }

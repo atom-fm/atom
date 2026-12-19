@@ -4,6 +4,8 @@
 
 Pages are the preferred way to build browser-facing screens.
 
+When a template loaded with `ViewParser::parseFile()` or `ViewRenderer::renderFile()` fails, use `getFile()` and `getLine()` on the `ViewParseException` or `ViewRenderException` to locate the offending markup. Line numbers start at one. Nested components retain their own template locations, including when a parsed template comes from the cache. For failed PHP expressions, `getPrevious()` provides the underlying exception.
+
 A page is a PHP class plus an adjacent `.atom.html` template:
 
 ```text

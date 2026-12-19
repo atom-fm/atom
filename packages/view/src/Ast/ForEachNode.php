@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Atom\View\Ast;
 
+use Atom\View\TemplateLocation;
+
 final readonly class ForEachNode implements ViewNodeInterface
 {
     /**
@@ -15,7 +17,8 @@ final readonly class ForEachNode implements ViewNodeInterface
         public string $value,
         public ?string $key = null,
         public array $children = [],
-        public array $empty = []
+        public array $empty = [],
+        public ?TemplateLocation $location = null
     ) {
     }
 }

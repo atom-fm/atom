@@ -16,6 +16,7 @@ use Atom\View\Parser\ExpressionDelimiter;
 use Atom\View\Render\ExpressionEvaluatorInterface;
 use Atom\View\Render\ViewContext;
 use Atom\View\Render\ViewRenderException;
+use Atom\View\TemplateLocation;
 use Closure;
 use ReflectionAttribute;
 use ReflectionProperty;
@@ -56,27 +57,30 @@ final readonly class ComponentHydrator
         $attributes = [];
 
         foreach ($node->attributes as $attribute) {
-            if ($attribute instanceof AttributeSpreadNode) {
-                $attributes = [...$attributes, ...$this->evaluateAttributeSpread($attribute, $context)];
-                continue;
-            }
+            try {
+                if ($attribute instanceof AttributeSpreadNode) {
+                    $attributes = [...$attributes, ...$this->evaluateAttributeSpread($attribute, $context)];
+                    continue;
+                }
+                if (!$attribute instanceof AttributeNode) {
+                    throw new ViewRenderException("Unsupported attribute node " . $attribute::class . ".");
+                }
 
-            if (!$attribute instanceof AttributeNode) {
-                throw new ViewRenderException("Unsupported attribute node " . $attribute::class . ".");
+                $value = $attribute->value;
+                $attributes[$attribute->name] = match (true) {
+                    $value instanceof ExpressionNode => $this->evaluator->evaluate($value->expression, $context),
+                    is_string($value) => $this->interpolate($value, $context, $attribute->location),
+                    default => $value,
+                };
+            } catch (ViewRenderException $error) {
+                throw $error->at($attribute->value->location ?? $attribute->location ?? null);
             }
-
-            $value = $attribute->value;
-            $attributes[$attribute->name] = match (true) {
-                $value instanceof ExpressionNode => $this->evaluator->evaluate($value->expression, $context),
-                is_string($value) => $this->interpolate($value, $context),
-                default => $value,
-            };
         }
 
         return $attributes;
     }
 
-    private function interpolate(string $value, ViewContext $context): string
+    private function interpolate(string $value, ViewContext $context, ?TemplateLocation $location): string
     {
         $result = "";
         $offset = 0;
@@ -95,7 +99,12 @@ final readonly class ComponentHydrator
                 throw new ViewRenderException("Attribute expression cannot be empty.");
             }
 
-            $result .= (string) $this->evaluator->evaluate($expression, $context);
+            try {
+                $result .= (string) $this->evaluator->evaluate($expression, $context);
+            } catch (ViewRenderException $error) {
+                $position = $start + 2 + strspn($value, " \t\r\n", $start + 2);
+                throw $error->at($location, substr_count($value, "\n", 0, $position));
+            }
             $offset = $end + 2;
         }
 
@@ -112,9 +121,13 @@ final readonly class ComponentHydrator
 
         foreach ($values as $name => $value) {
             $property = $this->propertyName($name);
-            if ($this->assignProperty($component, $property, $value)) {
-                $assigned[] = $property;
-                continue;
+            try {
+                if ($this->assignProperty($component, $property, $value)) {
+                    $assigned[] = $property;
+                    continue;
+                }
+            } catch (ViewRenderException $error) {
+                throw $error->at($this->attributeLocation($node, $name));
             }
 
             $unassigned[$name] = $value;
@@ -132,10 +145,20 @@ final readonly class ComponentHydrator
         $property = $this->propertyName($attribute);
         $componentClass = $component::class;
 
-        throw new ViewRenderException(
+        throw (new ViewRenderException(
             "Unknown attribute '{$attribute}' on component {$componentClass} rendered from <{$node->name}>. "
             . "Add public property \${$property}, add an AttributeBag property, or remove the attribute."
-        );
+        ))->at($this->attributeLocation($node, $attribute));
+    }
+
+    private function attributeLocation(ElementNode $node, string $name): ?TemplateLocation
+    {
+        foreach ($node->attributes as $attribute) {
+            if ($attribute instanceof AttributeNode && $attribute->name === $name) {
+                return $attribute->location;
+            }
+        }
+        return $node->location;
     }
 
     /**

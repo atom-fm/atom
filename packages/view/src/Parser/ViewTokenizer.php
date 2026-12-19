@@ -14,18 +14,35 @@ final class ViewTokenizer
     private string $source = "";
     private int $position = 0;
     private int $length = 0;
+    private int $start = 0;
+    private ?TemplateSource $template = null;
 
     /**
      * @return ViewToken[]
      */
-    public function tokenize(string $source): array
+    public function tokenize(string $source, ?TemplateSource $template = null): array
     {
         $this->source = $source;
         $this->position = 0;
         $this->length = strlen($source);
+        $this->template = $template;
+        try {
+            return $this->readTokens();
+        } catch (ViewParseException $error) {
+            throw $error->at($template?->at($this->start));
+        } finally {
+            $this->template = null;
+            $this->source = "";
+        }
+    }
+
+    /** @return ViewToken[] */
+    private function readTokens(): array
+    {
         $tokens = [];
 
         while (!$this->eof()) {
+            $this->start = $this->position;
             if ($this->startsWith("<!--")) {
                 $tokens[] = $this->readComment();
                 continue;
@@ -89,9 +106,14 @@ final class ViewTokenizer
                 return ViewToken::startTag($name, $attributes, $this->isVoidElement($name), $position);
             }
 
+            if ($this->eof()) {
+                break;
+            }
+            $this->start = $this->position;
             $attributes[] = $this->startsWith("{{")
                 ? $this->readAttributeSpread()
                 : $this->readAttribute();
+            $this->start = $position;
         }
 
         throw new ViewParseException("Unclosed opening tag '{$name}'.");
@@ -110,6 +132,7 @@ final class ViewTokenizer
 
     private function readAttribute(): AttributeNode
     {
+        $location = $this->template?->at($this->position);
         $name = $this->readName();
         $expressionBinding = str_starts_with($name, ":");
         if ($expressionBinding) {
@@ -127,23 +150,29 @@ final class ViewTokenizer
                 throw new ViewParseException("Bound attribute '{$name}' requires a value.");
             }
 
-            return new AttributeNode($expressionBinding ? ":" . $name : $name);
+            return new AttributeNode($expressionBinding ? ":" . $name : $name, location: $location);
         }
 
         $this->position++;
         $this->skipWhitespace();
 
+        $offset = $this->position + (int) in_array($this->peek(), ['"', "'"], true);
         $value = $this->readAttributeValue();
         if ($expressionBinding && trim($value) === "") {
             throw new ViewParseException("Bound attribute '{$name}' requires an expression.");
         }
 
-        return new AttributeNode($expressionBinding && in_array($name, ["if", "else-if", "else", "foreach", "empty"], true) ? ":" . $name : $name, $expressionBinding ? new ExpressionNode(trim($value)) : $value);
+        return new AttributeNode(
+            $expressionBinding && in_array($name, ["if", "else-if", "else", "foreach", "empty"], true) ? ":" . $name : $name,
+            $expressionBinding ? new ExpressionNode(trim($value), $this->template?->expression($offset)) : $value,
+            !$expressionBinding && str_contains($value, "{{") ? $this->template?->at($offset) : $location
+        );
     }
 
     private function readAttributeSpread(): AttributeSpreadNode
     {
-        return new AttributeSpreadNode($this->readExpressionValue());
+        $location = $this->template?->expression($this->position + 2);
+        return new AttributeSpreadNode($this->readExpressionValue(), $location);
     }
 
     private function readText(): ViewToken
@@ -201,7 +230,8 @@ final class ViewTokenizer
             return ViewToken::directive($name, null, $position);
         }
 
-        return ViewToken::directive($name, $this->readDirectiveArgument(), $position);
+        $argumentPosition = $this->position + 1;
+        return ViewToken::directive($name, $this->readDirectiveArgument(), $position, $argumentPosition);
     }
 
     private function readDirectiveArgument(): string
