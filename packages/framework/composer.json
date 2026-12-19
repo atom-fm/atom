@@ -15,7 +15,7 @@
         "atom-fm/console": "^1.1",
         "dragonmantank/cron-expression": "^3.6",
         "atom-fm/validation": "^1.0",
-        "atom-fm/view": "^1.0",
+        "atom-fm/view": "^1.1",
         "atom-fm/di": "^1.1",
         "atom-fm/profiler": "^1.0",
         "atom-fm/client": "^0.1",
@@ -123,7 +123,7 @@
             "options": {
                 "symlink": true,
                 "versions": {
-                    "atom-fm/view": "1.0.x-dev"
+                    "atom-fm/view": "1.1.x-dev"
                 },
                 "reference": "none"
             }
