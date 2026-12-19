@@ -65,9 +65,9 @@ final class InjectionContext
     {
         $singleton = $this->resolvingSingleton();
         if ($singleton !== null) {
-            $path = implode(" -> ", $this->resolvingPath($token));
             throw new ScopedDependencyException(
-                "Singleton '{$singleton}' cannot resolve scoped service '{$token}'. Resolution path: {$path}."
+                "Singleton '{$singleton}' cannot resolve scoped service '{$token}'.",
+                resolutionPath: $this->resolvingPath($token)
             );
         }
     }
@@ -102,7 +102,7 @@ final class InjectionContext
     }
 
     /**
-     * @return string[]
+     * @return list<string>
      */
     public function resolvingPath(?string $token = null): array
     {

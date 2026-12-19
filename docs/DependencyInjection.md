@@ -364,6 +364,10 @@ final class Application extends \Atom\Application
 
 The injector throws `DependencyResolutionException` when it cannot resolve a dependency, and `CircularDependencyException` when it detects a cycle.
 
+Read `$exception->resolutionPath` for the ordered list of dependency names, from the requested service or callable to the failing token. A required scalar appears as a parameter name such as `$dsn`. A cycle ends with the repeated token. The exception message includes the same path and identifies the parameter being resolved.
+
+For example, `ReportController -> ReportService -> ReportStore` means the controller needs the service and the service needs the store. If the failure says no provider was found for `ReportStore`, check its binding and the registration of the provider that supplies it.
+
 A nullable parameter resolved by type receives `null` when there is no context value, binding, matching type factory, or autowirable class. Failures during resolution propagate for both required and nullable dependencies. An explicit `#[Inject]` token must resolve even when the parameter is nullable.
 
 When a provider needs the caller to handle a specific resolution failure, its exception can extend `Atom\Di\Exception\UnrecoverableDependencyException`. The injector rethrows the same exception for required and nullable parameters.

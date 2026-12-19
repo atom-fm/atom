@@ -98,11 +98,10 @@ final class Injector
                     return null;
                 }
 
-                throw new DependencyResolutionException($this->formatMessage(
+                throw new DependencyResolutionException(
                     "No provider found for token '{$token}'.",
-                    $context,
-                    $token
-                ));
+                    resolutionPath: [$token]
+                );
             }
 
             $typeFactory = $this->findTypeFactory($token);
@@ -152,11 +151,10 @@ final class Injector
         $reflection = new ReflectionClass($className);
 
         if (!$reflection->isInstantiable()) {
-            throw new DependencyResolutionException($this->formatMessage(
+            throw new DependencyResolutionException(
                 "Class '{$className}' is not instantiable.",
-                $context,
-                $className
-            ));
+                resolutionPath: [$className]
+            );
         }
 
         $constructor = $reflection->getConstructor();
@@ -246,7 +244,8 @@ final class Injector
     {
         if ($context->isResolving($token)) {
             throw new CircularDependencyException(
-                "Circular dependency detected: " . implode(" -> ", $context->resolvingPath($token))
+                "Circular dependency detected.",
+                resolutionPath: $context->resolvingPath($token)
             );
         }
 
@@ -254,13 +253,22 @@ final class Injector
 
         try {
             return $resolve();
-        } catch (DependencyResolutionException $exception) {
+        } catch (CircularDependencyException|ScopedDependencyException|UnrecoverableDependencyException $exception) {
             throw $exception;
+        } catch (DependencyResolutionException $exception) {
+            // Constructor parameters already record their owner. Aliases and factories do not.
+            if (($exception->resolutionPath[0] ?? null) === $token) {
+                throw $exception;
+            }
+            throw new DependencyResolutionException(
+                $exception->reason, $exception, [$token, ...$exception->resolutionPath]
+            );
         } catch (\Throwable $exception) {
-            throw new DependencyResolutionException($this->formatMessage(
+            throw new DependencyResolutionException(
                 "Failed to resolve token '{$token}': {$exception->getMessage()}",
-                $context
-            ), $exception);
+                $exception,
+                [$token]
+            );
         } finally {
             $context->leave($token);
         }
@@ -309,13 +317,10 @@ final class Injector
         foreach ($function->getParameters() as $parameter) {
             try {
                 $arguments[$parameter->getPosition()] = $this->resolveParameter($parameter, $parameters, $context);
-            } catch (CircularDependencyException|ScopedDependencyException|UnrecoverableDependencyException $exception) {
+            } catch (UnrecoverableDependencyException $exception) {
                 throw $exception;
             } catch (DependencyResolutionException $exception) {
-                throw new DependencyResolutionException(
-                    $this->formatParameterMessage($function, $parameter, $exception->getMessage(), $context),
-                    $exception
-                );
+                throw $this->parameterFailure($function, $parameter, $exception, $context);
             }
         }
 
@@ -345,7 +350,10 @@ final class Injector
             return $parameter->getDefaultValue();
         }
 
-        throw new DependencyResolutionException("Unable to resolve parameter '{$parameter->getName()}'.");
+        throw new DependencyResolutionException(
+            "Unable to resolve parameter '{$parameter->getName()}'.",
+            resolutionPath: ['$' . $parameter->getName()]
+        );
     }
 
     private function reflectCallable(callable|array $callback): ReflectionFunction|ReflectionMethod
@@ -365,29 +373,28 @@ final class Injector
         return new ReflectionFunction($callback);
     }
 
-    private function formatMessage(string $message, InjectionContext $context, ?string $token = null): string
-    {
-        $path = $context->resolvingPath($token);
-        if ($path === []) {
-            return $message;
-        }
-
-        return $message . " Resolution path: " . implode(" -> ", $path) . ".";
-    }
-
-    private function formatParameterMessage(
+    private function parameterFailure(
         ReflectionFunctionAbstract $function,
         ReflectionParameter $parameter,
-        string $message,
+        DependencyResolutionException $exception,
         InjectionContext $context
-    ): string {
-        $owner = $function instanceof ReflectionMethod
-            ? $function->getDeclaringClass()->getName() . "::" . $function->getName()
-            : $function->getName();
-
-        return $this->formatMessage(
-            "Unable to resolve parameter '{$parameter->getName()}' for {$owner}: {$message}",
-            $context
+    ): DependencyResolutionException {
+        $owner = $step = $function->getName();
+        if ($function instanceof ReflectionMethod) {
+            $class = $function->getDeclaringClass()->getName();
+            $owner = $class . "::" . $function->getName();
+            $step = $function->isConstructor() ? $class : $owner;
+        }
+        $path = [$step, ...$exception->resolutionPath];
+        if ($exception instanceof CircularDependencyException || $exception instanceof ScopedDependencyException) {
+            // These failures already captured all active tokens, except a directly invoked caller.
+            return $context->resolvingPath() !== [] ? $exception
+                : new $exception($exception->reason, $exception, $path);
+        }
+        return new DependencyResolutionException(
+            "Unable to resolve parameter '{$parameter->getName()}' for {$owner}: {$exception->reason}",
+            $exception,
+            $path
         );
     }
 }

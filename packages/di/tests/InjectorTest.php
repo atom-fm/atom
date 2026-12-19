@@ -159,6 +159,7 @@ final class InjectorTest extends TestCase
             $this->fail("Expected singleton resolution to fail.");
         } catch (ScopedDependencyException $exception) {
             $this->assertStringContainsString("singleton -> scoped", $exception->getMessage());
+            self::assertSame(["singleton", "scoped"], $exception->resolutionPath);
         }
         $this->assertSame(0, $calls);
         $this->assertSame([], $context->resolvingPath());
@@ -333,6 +334,66 @@ final class InjectorTest extends TestCase
         }
     }
 
+    public function testDirectConstructionIncludesEveryServiceAndOnlyOnePath(): void
+    {
+        $context = new InjectionContext();
+        try {
+            Injector::create()->instantiate(DiReport::class, context: $context);
+            self::fail("Missing database binding should fail.");
+        } catch (DependencyResolutionException $failure) {
+            self::assertSame([DiReport::class, DiRepository::class, DiDatabaseInterface::class], $failure->resolutionPath);
+            self::assertStringContainsString(implode(" -> ", $failure->resolutionPath), $failure->getMessage());
+            self::assertSame(1, substr_count($failure->getMessage(), "Resolution path:"));
+            self::assertSame([], $context->resolvingPath());
+        }
+    }
+
+    public function testInvokedMethodPreservesCycleAndScopeFailures(): void
+    {
+        $injector = Injector::create([
+            Provider::existing("singleton", "request")->singleton(),
+            Provider::type("request", DiRequestState::class)->scoped(),
+        ]);
+        try {
+            $injector->invoke(static fn(DiCircularA $first) => $first);
+            self::fail("Expected a circular dependency.");
+        } catch (CircularDependencyException $failure) {
+            self::assertSame([DiCircularA::class, DiCircularB::class, DiCircularA::class], array_slice($failure->resolutionPath, 1));
+        }
+        try {
+            $injector->invoke(static fn(#[Inject("singleton")] object $item) => $item);
+            self::fail("Expected a scoped dependency failure.");
+        } catch (ScopedDependencyException $failure) {
+            self::assertSame(["singleton", "request"], array_slice($failure->resolutionPath, 1));
+        }
+    }
+
+    public function testInvokedMethodIncludesAliasFactoryAndExplicitInjectionToken(): void
+    {
+        $injector = Injector::create([
+            Provider::existing("report", "factory"),
+            Provider::factory("factory", static fn(Injector $di) => $di->get(DiConfiguredService::class)),
+        ]);
+        try {
+            $injector->invoke([DiReport::class, "show"]);
+            self::fail("Missing config should fail.");
+        } catch (DependencyResolutionException $failure) {
+            self::assertSame([
+                DiReport::class . "::show", "report", "factory", DiConfiguredService::class, "config",
+            ], $failure->resolutionPath);
+        }
+    }
+
+    public function testScalarFailureNamesTheParameter(): void
+    {
+        try {
+            Injector::create()->get(DiCreateUserDto::class);
+            self::fail("Required scalar should fail.");
+        } catch (DependencyResolutionException $failure) {
+            self::assertSame([DiCreateUserDto::class, '$name'], $failure->resolutionPath);
+        }
+    }
+
     public function testNullableTypedDependencyResolvesToNullWhenProviderIsMissing(): void
     {
         $injector = Injector::create();
@@ -372,6 +433,16 @@ final readonly class DiRepository
 {
     public function __construct(public DiDatabaseInterface $database)
     {
+    }
+}
+
+final readonly class DiReport
+{
+    public function __construct(public DiRepository $repository) {}
+
+    public static function show(#[Inject("report")] object $report): object
+    {
+        return $report;
     }
 }
 
