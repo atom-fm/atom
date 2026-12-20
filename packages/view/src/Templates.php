@@ -11,12 +11,35 @@ use Throwable;
 final class Templates
 {
     private static ?TemplateCache $fallback = null;
+    private static ?ViewObserverInterface $observer = null;
 
     /** @var (Closure(): ?TemplateCache)|null */
     private static ?Closure $resolver = null;
 
     /** @var (Closure(string, string, Closure(): TemplateNode): TemplateNode)|null */
     private static ?Closure $componentParser = null;
+
+    /**
+     * @template T
+     * @param Closure(): T $callback
+     * @return T
+     */
+    public static function withObserver(ViewObserverInterface $observer, Closure $callback): mixed
+    {
+        $previous = self::$observer;
+        self::$observer = $observer;
+        try {
+            return $callback();
+        } finally {
+            self::$observer = $previous;
+        }
+    }
+
+    /** @internal */
+    public static function observer(): ?ViewObserverInterface
+    {
+        return self::$observer;
+    }
 
     /**
      * @internal

@@ -57,7 +57,7 @@ final class ViewParser
         $this->tokens = array_values($tokens);
         $this->position = 0;
 
-        return new TemplateNode($this->parseChildren());
+        return new TemplateNode($this->parseChildren(), $this->template?->path);
     }
 
     /**

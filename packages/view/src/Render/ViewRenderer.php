@@ -25,6 +25,7 @@ use Atom\View\Component\StructuralComponentContext;
 use Atom\View\Component\StructuralComponentInterface;
 use Atom\View\Html;
 use Atom\View\Parser\ViewParser;
+use Atom\View\Templates;
 use ReflectionObject;
 use ReflectionProperty;
 
@@ -46,7 +47,14 @@ final readonly class ViewRenderer
     {
         $context = $variables instanceof ViewContext ? $variables : new ViewContext($variables);
 
-        return $this->renderNodes($template->children, $context);
+        $observer = Templates::observer();
+        if ($observer === null || $template->path === null) {
+            return $this->renderNodes($template->children, $context);
+        }
+        $start = hrtime(true);
+        $html = $this->renderNodes($template->children, $context);
+        $observer->templateRendered($template->path, (hrtime(true) - $start) / 1_000_000);
+        return $html;
     }
 
     /** @param array<string, mixed>|ViewContext $variables */
@@ -163,6 +171,16 @@ final readonly class ViewRenderer
      */
     private function renderComponentElement(ElementNode $node, ViewContext $context, string $className): string
     {
+        $observer = Templates::observer();
+        $start = $observer === null ? 0 : hrtime(true);
+        $html = $this->renderComponentContent($node, $context, $className);
+        $observer?->componentRendered($className, (hrtime(true) - $start) / 1_000_000);
+        return $html;
+    }
+
+    /** @param class-string<ComponentInterface> $className */
+    private function renderComponentContent(ElementNode $node, ViewContext $context, string $className): string
+    {
         $component = $this->componentFactory->create($className);
 
         if ($component instanceof StructuralComponentInterface) {
@@ -197,7 +215,7 @@ final readonly class ViewRenderer
         $componentContext = $this->componentContext($component, $context);
 
         if ($result instanceof TemplateNode) {
-            return $this->renderNodes($result->children, $componentContext);
+            return $this->render($result, $componentContext);
         }
 
         if ($result instanceof ViewNodeInterface) {

@@ -10,6 +10,7 @@ use Atom\View\Component\Fragment;
 use Atom\View\Component\ComponentTemplateContext;
 use Atom\View\Component\TemplateFragment;
 use Atom\View\Templates;
+use Atom\View\ViewObserverInterface;
 use Atom\View\Render\ViewRenderer;
 use PHPUnit\Framework\TestCase;
 
@@ -75,6 +76,49 @@ final class TemplateComponentTest extends TestCase
     {
         $component = new TestTemplateComponent();
         $this->assertSame($component->render(), $component->render());
+    }
+
+    public function testObserverMeasuresRendersAndRestoresAfterFailure(): void
+    {
+        $observer = new class implements ViewObserverInterface {
+            /** @var list<string> */
+            public array $events = [];
+
+            public function cacheLookup(string $path, bool $hit): void
+            {
+                $this->events[] = $hit ? "hit" : "miss";
+            }
+
+            public function templateRendered(string $path, float $ms): void
+            {
+                TestCase::assertGreaterThanOrEqual(0, $ms);
+                $this->events[] = basename($path);
+            }
+
+            public function componentRendered(string $class, float $ms): void
+            {
+                TestCase::assertGreaterThanOrEqual(0, $ms);
+                $this->events[] = $class;
+            }
+        };
+        $renderer = new ViewRenderer();
+        try {
+            Templates::withObserver($observer, static function () use ($renderer): void {
+                $renderer->renderComponent(TestTemplateComponent::class);
+                $renderer->renderComponent(TestTemplateComponent::class);
+                $renderer->renderFile(__DIR__ . "/TestTemplateComponent.atom.html", ["this" => new TestTemplateComponent()]);
+                throw new \RuntimeException("Stop");
+            });
+        } catch (\RuntimeException $error) {
+            self::assertSame("Stop", $error->getMessage());
+        }
+        $renderer->renderComponent(TestTemplateComponent::class);
+        self::assertSame([
+            "miss", "TestTemplateComponent.atom.html", TestTemplateComponent::class,
+            "hit", "TestTemplateComponent.atom.html", TestTemplateComponent::class,
+            "TestTemplateComponent.atom.html",
+        ], $observer->events);
+        self::assertNull(Templates::observer());
     }
 }
 

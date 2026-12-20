@@ -30,6 +30,15 @@ Use `renderFile()` to render from a path. If you render the same template
 with different variables, keep the parsed template and pass it to `render()`
 for each set of values.
 
+### Observe rendering
+
+Use `Templates::withObserver($observer, $callback)` to collect diagnostics during a
+synchronous render. Implement `Atom\View\ViewObserverInterface` to receive template
+cache lookups, completed file-backed template renders and completed component renders.
+Times are in milliseconds and include child renders. A direct `renderFile()` call
+does not consult the template cache. The previous observer is restored even if the
+callback throws. Keep observers lightweight and avoid throwing from them.
+
 ## Write template markup
 
 Supply `articles` and `listAttributes` as render variables:

@@ -12,7 +12,7 @@ final class TemplateSource
     private int $offset = 0;
     private int $line = 1;
 
-    public function __construct(private readonly string $path, private readonly string $source) {}
+    public function __construct(public readonly string $path, private readonly string $source) {}
 
     public function at(int $offset): TemplateLocation
     {

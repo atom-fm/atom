@@ -18,7 +18,9 @@ final class TemplateCache
     public function remember(string $path, callable $factory): TemplateNode
     {
         $key = $this->key($path);
-        if (!isset($this->items[$key])) {
+        $hit = isset($this->items[$key]);
+        Templates::observer()?->cacheLookup($path, $hit);
+        if (!$hit) {
             $this->items[$key] = $factory();
         }
 

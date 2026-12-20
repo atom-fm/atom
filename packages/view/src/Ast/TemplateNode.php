@@ -9,7 +9,7 @@ final readonly class TemplateNode
     /**
      * @param ViewNodeInterface[] $children
      */
-    public function __construct(public array $children = [])
+    public function __construct(public array $children = [], public ?string $path = null)
     {
     }
 }
