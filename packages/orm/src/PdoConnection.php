@@ -20,6 +20,8 @@ class PdoConnection
 {
     private ?PDO $pdo = null;
 
+    private ?QueryListenerInterface $queryListener = null;
+
     /** @var Closure(): PDO */
     private readonly Closure $connect;
 
@@ -27,6 +29,24 @@ class PdoConnection
     public function __construct(PDO|Closure $connection, private readonly QueryCompilerInterface $compiler)
     {
         $this->connect = $connection instanceof PDO ? static fn(): PDO => $connection : $connection;
+    }
+
+    /**
+     * Observe statement SQL and execute time in milliseconds for the duration of the callback.
+     *
+     * @template T
+     * @param Closure(): T $callback
+     * @return T
+     */
+    public function withQueryListener(QueryListenerInterface $listener, Closure $callback): mixed
+    {
+        $previous = $this->queryListener;
+        $this->queryListener = $listener;
+        try {
+            return $callback();
+        } finally {
+            $this->queryListener = $previous;
+        }
     }
 
     public function pdo(): PDO
@@ -147,6 +167,8 @@ class PdoConnection
     private function runStatement(string|SqlQueryInterface|Command $query, array $parameters): PDOStatement
     {
         $statement = $this->prepare($query, $parameters);
+        $listener = $this->queryListener;
+        $start = $listener === null ? 0 : hrtime(true);
 
         try {
             $statement->execute();
@@ -160,6 +182,10 @@ class PdoConnection
             };
 
             throw $isUniqueViolation ? new UniqueViolationException($exception) : $exception;
+        } finally {
+            if ($listener !== null) {
+                $listener->record($statement->queryString, (hrtime(true) - $start) / 1_000_000);
+            }
         }
 
         return $statement;

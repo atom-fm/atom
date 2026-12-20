@@ -22,6 +22,7 @@ use Atom\Orm\EntityMetadataFactory;
 use Atom\Orm\HydrationAwareInterface;
 use Atom\Orm\PdoConnection;
 use Atom\Orm\Provider\NowProvider;
+use Atom\Orm\QueryListenerInterface;
 use Atom\Orm\RowHydrator;
 use Atom\Sql\Compiler\SqliteCompiler;
 use Atom\Sql\Op;
@@ -36,6 +37,31 @@ require_once __DIR__ . "/GeneratedKeyMappingAssertions.php";
 final class DbTest extends TestCase
 {
     use GeneratedKeyMappingAssertions;
+
+    public function testQueryListenerIsRestoredAfterAnException(): void
+    {
+        $connection = self::memory();
+        $listener = new class implements QueryListenerInterface {
+            /** @var list<string> */
+            public array $observed = [];
+
+            public function record(string $sql, float $ms): void
+            {
+                TestCase::assertGreaterThanOrEqual(0, $ms);
+                $this->observed[] = $sql;
+            }
+        };
+        try {
+            $connection->withQueryListener($listener, static function () use ($connection): void {
+                $connection->scalar("SELECT :value", ["value" => "private"]);
+                throw new \RuntimeException("Stop");
+            });
+        } catch (\RuntimeException $error) {
+            self::assertSame("Stop", $error->getMessage());
+        }
+        $connection->scalar("SELECT 2");
+        self::assertSame(["SELECT :value"], $listener->observed);
+    }
 
     public function testQueriesAndHydrationShareMappingsButKeepSeparateModelState(): void
     {
