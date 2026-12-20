@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "f5e6a90af0ef3632b33f11837aa95488",
+    "content-hash": "92317dd5c79c65cd45ea8b593a9d7c50",
     "packages": [
         {
             "name": "atom-fm/client",
@@ -212,14 +212,14 @@
             },
             "conflict": {
                 "atom-fm/database": "<2.0 || >=3.0",
-                "atom-fm/orm": "<2.0 || >=3.0",
+                "atom-fm/orm": "<2.1 || >=3.0",
                 "atom-fm/sql": "<2.0 || >=3.0",
                 "symfony/mailer": ">=8.0.0 <8.1.12",
                 "symfony/mime": ">=7.4.0 <7.4.22 || >=8.0.0 <8.1.10"
             },
             "require-dev": {
                 "atom-fm/database": "^2.0",
-                "atom-fm/orm": "^2.0",
+                "atom-fm/orm": "^2.1",
                 "atom-fm/sql": "^2.0",
                 "phpbench/phpbench": "~1.4.0",
                 "phpstan/phpstan": "^2.2",
@@ -324,7 +324,7 @@
         },
         {
             "name": "atom-fm/orm",
-            "version": "2.0.x-dev",
+            "version": "2.1.x-dev",
             "dist": {
                 "type": "path",
                 "url": "../../packages/orm"
@@ -341,7 +341,7 @@
             "type": "library",
             "extra": {
                 "branch-alias": {
-                    "dev-master": "2.0.x-dev"
+                    "dev-master": "2.1.x-dev"
                 }
             },
             "autoload": {

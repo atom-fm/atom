@@ -86,7 +86,7 @@
             "options": {
                 "symlink": true,
                 "versions": {
-                    "atom-fm/orm": "2.0.x-dev"
+                    "atom-fm/orm": "2.1.x-dev"
                 },
                 "reference": "none"
             }
