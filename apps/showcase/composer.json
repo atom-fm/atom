@@ -120,7 +120,7 @@
             "options": {
                 "symlink": true,
                 "versions": {
-                    "atom-fm/view": "1.1.x-dev"
+                    "atom-fm/view": "1.2.x-dev"
                 },
                 "reference": "none"
             }
