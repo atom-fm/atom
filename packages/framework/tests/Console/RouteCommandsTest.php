@@ -115,7 +115,10 @@ final class RouteCommandsTest extends TestCase
         self::assertStringContainsString($issue ?? "No route conflicts found.", $output->output());
     }
 
-    public function testMatchInspectsParametersAndMiddlewareWithoutDispatching(): void
+    #[TestWith(["/api/files/a%2Fb?id=other"])]
+    #[TestWith(["/api/files/a%2Fb#preview"])]
+    #[TestWith(["https://localhost:8443/api/files/a%2Fb?id=other#preview"])]
+    public function testMatchInspectsParametersAndMiddlewareWithoutDispatching(string $path): void
     {
         $app = new Application();
         $app->initialize();
@@ -125,7 +128,7 @@ final class RouteCommandsTest extends TestCase
         $api->add(RouteEntry::get("/files/{id}", static fn() => self::fail("Handler executed"))->name("files.show"));
 
         $output = new BufferedConsoleOutput();
-        $code = $app->getConsole()->run(["atom", "routes:match", "get", "/api/files/a%2Fb?id=other"], $output);
+        $code = $app->getConsole()->run(["atom", "routes:match", "get", $path], $output);
 
         self::assertSame(0, $code, $output->errors());
         self::assertSame(implode(PHP_EOL, [
@@ -140,6 +143,22 @@ final class RouteCommandsTest extends TestCase
             "Route CorsMiddleware",
             "",
         ]), preg_replace('/ +/', ' ', $output->output()));
+    }
+
+    public function testMatchUsesRootForHostOnlyUrlsAndRejectsMalformedUrls(): void
+    {
+        $app = new Application();
+        $app->initialize();
+        $app->getRouter()->add(RouteEntry::get("/", self::class)->name("home"));
+        $console = $app->getConsole();
+
+        $output = new BufferedConsoleOutput();
+        self::assertSame(0, $console->run(["atom", "routes:match", "GET", "http://localhost:8000"], $output));
+        self::assertStringContainsString("home", $output->output());
+
+        $invalid = new BufferedConsoleOutput();
+        self::assertSame(1, $console->run(["atom", "routes:match", "GET", "https:///bad"], $invalid));
+        self::assertStringContainsString("Invalid URL", $invalid->errors());
     }
 
     public function testMatchDistinguishesMissingPathsFromUnsupportedMethods(): void

@@ -63,11 +63,20 @@ final readonly class RouteCommands
         return 1;
     }
 
-    #[ConsoleCommand("routes:match", "Match an HTTP method and path without running the handler")]
+    #[ConsoleCommand("routes:match", "Match an HTTP method and path or URL without running the handler")]
     public function match(string $method, string $path): int
     {
         $method = strtoupper(trim($method));
-        $path = explode("?", $path, 2)[0];
+        if (preg_match('~^https?://~i', $path)) {
+            $url = parse_url($path);
+            if (!isset($url["host"])) {
+                $this->output->errorLine("Invalid URL. Provide a path or a full HTTP or HTTPS URL.");
+                return 1;
+            }
+            $path = $url["path"] ?? "/";
+        } else {
+            $path = substr($path, 0, strcspn($path, "?#"));
+        }
         $result = (new RouteMatcher($this->application->getRouter()))->match($method, $path);
         $match = $result->matchedRoute;
         if ($match === null) {
