@@ -21,6 +21,29 @@ use PHPUnit\Framework\TestCase;
 
 final class InjectorTest extends TestCase
 {
+    #[TestWith([ProviderLifetime::Singleton])]
+    #[TestWith([ProviderLifetime::Scoped])]
+    #[TestWith([ProviderLifetime::Transient])]
+    public function testDecoratingAFactoryPreservesLazyResolutionAndLifetime(ProviderLifetime $lifetime): void
+    {
+        $bindings = new Bindings();
+        $calls = 0;
+        $bindings->setProvider(Provider::factory("service", static function () use (&$calls): int {
+            return ++$calls;
+        }, $lifetime));
+        $injector = Injector::create($bindings);
+        $bindings->setProvider($injector->decoratedProvider("service", static fn(int $value) => $value * 10));
+        self::assertSame(0, $calls);
+        $context = new InjectionContext();
+        self::assertSame(10, $injector->get("service", $context));
+        self::assertSame($lifetime === ProviderLifetime::Transient ? 20 : 10, $injector->get("service", $context));
+        self::assertSame(match ($lifetime) {
+            ProviderLifetime::Singleton => 10,
+            ProviderLifetime::Scoped => 20,
+            ProviderLifetime::Transient => 30,
+        }, $injector->get("service", new InjectionContext()));
+    }
+
     public function testResolvesClassProviderWithConstructorDependencies(): void
     {
         $injector = Injector::create([

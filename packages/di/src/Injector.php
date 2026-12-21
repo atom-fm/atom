@@ -76,6 +76,28 @@ final class Injector
         return $this->resolve($token, $context ?? self::implicitContext());
     }
 
+    /**
+     * Wrap a local registration without resolving it. Install the returned provider
+     * in the same bindings to retain its lifetime and any existing singleton.
+     */
+    public function decoratedProvider(string $token, Closure $decorate): Provider
+    {
+        $provider = $this->localProvider($token)
+            ?? throw new DependencyResolutionException("No local provider found for token '{$token}'.");
+        $cached = $this->singletons[$token] ?? null;
+        if ($cached !== null && $cached["revision"] === ($this->bindings?->revision($token) ?? 0)) {
+            return Provider::value($token, $decorate($cached["instance"]));
+        }
+        if ($provider->kind === ProviderKind::Value && $provider->lifetime === ProviderLifetime::Singleton) {
+            return Provider::value($token, $decorate($provider->value));
+        }
+        return Provider::factory(
+            $token,
+            static fn(self $injector, InjectionContext $context) => $decorate($injector->resolveProvider($provider, $context)),
+            $provider->lifetime
+        );
+    }
+
     private function resolve(string $token, InjectionContext $context, bool $optional = false): mixed
     {
         if ($context->has($token)) {

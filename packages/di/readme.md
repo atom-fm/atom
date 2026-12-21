@@ -94,6 +94,19 @@ $overrides = Bindings::create()->value(Clock::class, new FrozenClock());
 $testInjector = $injector->createChild($overrides);
 ```
 
+To wrap a registered service, install a decorated provider in the same bindings
+before resolving scoped services for the request.
+
+```php
+$bindings->setProvider($injector->decoratedProvider(
+    Clock::class,
+    static fn(Clock $clock) => new TracingClock($clock)
+));
+```
+
+The provider keeps its lifetime. Factories stay lazy, while existing singleton
+instances and bound values are wrapped immediately.
+
 Use child injectors to override selected tokens. A singleton inherited from the
 parent is resolved by the parent with its own dependencies. Register a service in
 the child if that service should be constructed using the child's overrides.
