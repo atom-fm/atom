@@ -16,6 +16,7 @@ use Atom\Page\PageDescriptor;
 use Atom\Page\PageRouteRegistrar;
 use Atom\Page\PageServices;
 use Atom\Session\SessionInterface;
+use Atom\Session\SessionServices;
 
 $framework = dirname(__DIR__, 4);
 require $framework . "/vendor/autoload.php";
@@ -76,7 +77,7 @@ $_SERVER["SCRIPT_NAME"] = "/server.php";
 (new class extends Application {
     protected function services(ServiceProviderRegistry $providers): void
     {
-        $providers->add(PageServices::class);
+        $providers->add(PageServices::class)->add(SessionServices::class);
     }
 
     protected function configure(Config $config): void
