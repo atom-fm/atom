@@ -1,9 +1,12 @@
 (function () {
     var script = document.currentScript;
     var interval = Number(script && script.getAttribute("data-interval") || 1000);
-    var endpoint = script && script.src
-        ? script.src.replace(/\/resources\/reload\.js(?:\?.*)?$/, "/reload-version")
-        : "/atom/dev/reload-version";
+    var endpoint = script && script.getAttribute("data-version-url");
+    if (!endpoint) {
+        endpoint = script && script.src
+            ? new URL("../reload-version", script.src).href
+            : "/atom/dev/reload-version";
+    }
     var current = null;
     var pending = false;
 

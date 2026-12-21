@@ -245,10 +245,40 @@ final class ModuleTest extends TestCase
 
         $this->assertSame(200, $version->getStatus());
         $this->assertSame("application/json", $version->headers()->get("Content-Type"));
-        $this->assertStringContainsString('"version"', $version->getContent());
+        $this->assertSame("no-store", $version->headers()->get("Cache-Control"));
+        $watcher = new DevReloadWatcher($app->getPaths());
+        $this->assertSame(
+            ["version" => $watcher->version(["@watched"])],
+            json_decode($version->getContent(), true, flags: JSON_THROW_ON_ERROR)
+        );
         $this->assertSame(200, $script->getStatus());
         $this->assertSame("application/javascript; charset=utf-8", $script->headers()->get("Content-Type"));
         $this->assertStringContainsString("window.location.reload()", $script->getContent());
+    }
+
+    public function testDevReloadIgnoresOnlyDirectoriesBelowTheWatchRoot(): void
+    {
+        $root = $this->tempDirectory();
+        $source = $root . "/var/www/vendor/atom-fm/framework/src";
+        mkdir($source . "/vendor", 0777, true);
+        $watcher = new DevReloadWatcher(new Paths($root));
+        $paths = ["@root/var/www/vendor/atom-fm/framework/src"];
+        $before = $watcher->version($paths);
+
+        file_put_contents($source . "/vendor/ignored.php", "<?php");
+        self::assertSame($before, $watcher->version($paths));
+
+        file_put_contents($source . "/Application.php", "<?php");
+        self::assertNotSame($before, $watcher->version($paths));
+    }
+
+    public function testDevReloadWatchesJavaScriptModulesByDefault(): void
+    {
+        $root = $this->tempDirectory();
+        $watcher = new DevReloadWatcher(new Paths($root));
+        $before = $watcher->version(["@root"]);
+        file_put_contents($root . "/module.mjs", "export default 42;");
+        self::assertNotSame($before, $watcher->version(["@root"]));
     }
 
     public function testDevReloadWatcherVersionChangesWhenWatchedFilesChange(): void

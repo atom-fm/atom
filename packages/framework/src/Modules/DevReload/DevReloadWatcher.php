@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Atom\Modules\DevReload;
 
 use Atom\Support\Paths;
+use RecursiveCallbackFilterIterator;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 use SplFileInfo;
@@ -17,7 +18,7 @@ final readonly class DevReloadWatcher
      */
     public function __construct(
         private Paths $paths,
-        private array $extensions = ["php", "atom.html", "atom.php", "html", "css", "js"],
+        private array $extensions = ["php", "atom.html", "atom.php", "html", "css", "js", "mjs"],
         private array $ignoredDirectories = [".git", "vendor", "node_modules", "var", "storage"]
     ) {
     }
@@ -58,16 +59,18 @@ final readonly class DevReloadWatcher
             return;
         }
 
-        $iterator = new RecursiveIteratorIterator(
-            new RecursiveDirectoryIterator($path, RecursiveDirectoryIterator::SKIP_DOTS)
+        $iterator = new RecursiveCallbackFilterIterator(
+            new RecursiveDirectoryIterator($path, RecursiveDirectoryIterator::SKIP_DOTS),
+            fn(SplFileInfo $file, $key, RecursiveDirectoryIterator $directory): bool =>
+                !$file->isDir() || !$this->isIgnored($directory->getSubPathname())
         );
 
-        foreach ($iterator as $file) {
+        foreach (new RecursiveIteratorIterator($iterator) as $file) {
             if (!$file instanceof SplFileInfo || !$file->isFile()) {
                 continue;
             }
 
-            if ($this->isIgnored($file) || !$this->shouldWatch($file)) {
+            if (!$this->shouldWatch($file)) {
                 continue;
             }
 
@@ -88,12 +91,12 @@ final readonly class DevReloadWatcher
         return false;
     }
 
-    private function isIgnored(SplFileInfo $file): bool
+    private function isIgnored(string $relativePath): bool
     {
-        $path = str_replace("\\", "/", $file->getPathname());
+        $path = "/" . str_replace("\\", "/", $relativePath);
 
         foreach ($this->ignoredDirectories as $directory) {
-            if (str_contains($path, "/" . trim($directory, "/") . "/")) {
+            if (str_ends_with($path, "/" . trim($directory, "/"))) {
                 return true;
             }
         }
