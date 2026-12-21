@@ -59,8 +59,11 @@ final class DbTest extends TestCase
         } catch (\RuntimeException $error) {
             self::assertSame("Stop", $error->getMessage());
         }
+        self::assertNull($connection->swapQueryListener($listener));
         $connection->scalar("SELECT 2");
-        self::assertSame(["SELECT :value"], $listener->observed);
+        self::assertSame($listener, $connection->swapQueryListener(null));
+        $connection->scalar("SELECT 3");
+        self::assertSame(["SELECT :value", "SELECT 2"], $listener->observed);
     }
 
     public function testQueriesAndHydrationShareMappingsButKeepSeparateModelState(): void

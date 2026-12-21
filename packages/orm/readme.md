@@ -156,6 +156,10 @@ Implement `Atom\Orm\QueryListenerInterface` and pass the instance to `$connectio
 
 `withQueryListener()` returns the callback result and restores the previous listener even if the callback throws. Keep listeners lightweight and avoid throwing exceptions or running queries on the observed connection.
 
+For instrumentation that attaches after a callback has already started, use
+`$previous = $connection->swapQueryListener($listener)` and restore the original
+listener with `$connection->swapQueryListener($previous)` in a `finally` block.
+
 When executing a query builder or a compiled `Command`, pass execution parameters to override bindings by placeholder name. For example, `["id" => 2]` and `[":id" => 2]` both override `:id`. Other bindings keep their compiled values.
 
 On PostgreSQL, entity inserts read generated primary keys directly from the inserted row using `RETURNING`.

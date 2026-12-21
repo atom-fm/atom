@@ -40,13 +40,20 @@ class PdoConnection
      */
     public function withQueryListener(QueryListenerInterface $listener, Closure $callback): mixed
     {
-        $previous = $this->queryListener;
-        $this->queryListener = $listener;
+        $previous = $this->swapQueryListener($listener);
         try {
             return $callback();
         } finally {
             $this->queryListener = $previous;
         }
+    }
+
+    /** Install a listener and return the previous one for restoration in a finally block. */
+    public function swapQueryListener(?QueryListenerInterface $listener): ?QueryListenerInterface
+    {
+        $previous = $this->queryListener;
+        $this->queryListener = $listener;
+        return $previous;
     }
 
     public function pdo(): PDO
