@@ -46,6 +46,17 @@ final class RequestHydratorTest extends TestCase
         self::assertSame(["id"], array_column($plans->for(BaseInput::class)->targets(), "name"));
     }
 
+    public function testHydratesVirtualSettersAndSkipsComputedGetters(): void
+    {
+        $plans = new HydrationPlanFactory();
+        $dto = (new RequestHydrator($plans))->hydrate(HookedInput::class, new HydrationContext(
+            body: ["alias" => "Atom"]
+        ));
+
+        self::assertSame("ATOM", $dto->displayName);
+        self::assertSame(["name", "alias"], array_column($plans->forDto(HookedInput::class)->targets(), "name"));
+    }
+
     public function testSharedPlansDoNotShareTransformerStateOrObjectDefaults(): void
     {
         $bindings = Bindings::create();
@@ -169,6 +180,21 @@ final class RequestHydratorTest extends TestCase
         self::assertSame("2026-06-24 13:42:07.123456 +02:00", $copy->birthDate->format("Y-m-d H:i:s.u P"));
     }
 
+    public function testArrayInputCannotInitializeADateThroughNestedHydration(): void
+    {
+        $handler = new \ReflectionFunction(static fn(#[FromBody] \DateTimeImmutable $created) => $created);
+        $target = HydrationTarget::fromParameter($handler->getParameters()[0]);
+        $context = new HydrationContext(body: ["created" => []]);
+
+        try {
+            (new RequestHydrator())->bindParameter($target, $context, "create");
+            self::fail("Expected an array to be rejected as a date.");
+        } catch (HydrationException $error) {
+            self::assertSame("created", $error->fieldPath);
+            self::assertSame("body", $error->source);
+        }
+    }
+
     public function testRequiredMissingPropertyThrowsHydrationException(): void
     {
         $this->expectException(HydrationException::class);
@@ -185,6 +211,36 @@ final class RequestHydratorTest extends TestCase
         (new RequestHydrator())->hydrate(CreateUserDto::class, new HydrationContext(
             body: ["name" => "Atom", "age" => "not-int"]
         ));
+    }
+
+    public function testStrictJsonIntegerErrorReportsTheBodyFieldAlias(): void
+    {
+        $handler = new \ReflectionFunction(static fn(#[FromBody("item_count")] int $count): int => $count);
+        $target = HydrationTarget::fromParameter($handler->getParameters()[0]);
+        $context = new HydrationContext(body: ["item_count" => "2"]);
+
+        try {
+            (new RequestHydrator())->bindParameter($target, $context, "create", strictJsonIntegers: true);
+            self::fail("Expected a JSON string to fail strict integer binding.");
+        } catch (HydrationException $exception) {
+            self::assertSame("item_count", $exception->fieldPath);
+            self::assertSame("body", $exception->source);
+        }
+    }
+
+    public function testAutomaticSourcePreservesExplicitNullAndInputPrecedence(): void
+    {
+        $context = new HydrationContext(
+            body: ["name" => null],
+            query: ["name" => "query", "page" => 2],
+            route: ["page" => 3, "id" => 4]
+        );
+
+        self::assertSame(["found" => true, "value" => null], $context->resolve("auto", "name"));
+        self::assertSame(2, $context->get("auto", "page"));
+        self::assertSame(4, $context->get("auto", "id"));
+        self::assertSame("body", $context->sourceFor("auto", "missing"));
+        self::assertSame(["found" => false, "value" => null], $context->resolve("auto", "missing"));
     }
 
     public function testBindingErrorReportsTheSelectedSourceWhenInputNamesOverlap(): void
@@ -505,6 +561,18 @@ final readonly class ConstructorDateDto
         #[DateFormat("d.m.Y")]
         public \DateTimeImmutable $created
     ) {
+    }
+}
+
+#[Dto]
+final class HookedInput
+{
+    public string $name = "";
+    public string $alias {
+        set => $this->name = $value;
+    }
+    public string $displayName {
+        get => strtoupper($this->name);
     }
 }
 

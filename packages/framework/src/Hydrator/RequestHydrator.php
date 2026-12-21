@@ -63,7 +63,11 @@ final readonly class RequestHydrator
 
         if ($strictJsonIntegers && $parameter->source === "body" && $parameter->typeName === "int"
             && !$parameter->hasTransformers() && $resolved["value"] !== null && !is_int($resolved["value"])) {
-            throw new HydrationException("Body field {$parameter->sourceName} must be an integer.");
+            throw new HydrationException(
+                "Body field {$parameter->sourceName} must be an integer.",
+                fieldPath: $parameter->sourceName,
+                source: $source
+            );
         }
 
         return $this->coerce($resolved["value"], $context, $parameter, $handler, $source);

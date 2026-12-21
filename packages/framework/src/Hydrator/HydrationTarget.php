@@ -36,10 +36,13 @@ final class HydrationTarget
 
     /** @var list<ValueTransformerInterface> */
     public array $transformers {
-        get => array_map(
-            static fn(ReflectionAttribute $attribute): ValueTransformerInterface => $attribute->newInstance(),
-            $this->transformerAttributes
-        );
+        get {
+            $transformers = [];
+            foreach ($this->transformerAttributes as $attribute) {
+                $transformers[] = $attribute->newInstance();
+            }
+            return $transformers;
+        }
     }
 
     private function __construct(

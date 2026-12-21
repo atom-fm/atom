@@ -94,7 +94,7 @@ final readonly class RouteInvoker
                     $input,
                     $handler->getName(),
                     preserveQueryStrings: true,
-                    strictJsonIntegers: $input->request?->hasJsonContentType() ?? false,
+                    strictJsonIntegers: $source === "body" && $input->request?->hasJsonContentType(),
                     fallbackSource: $source
                 );
             } catch (HydrationException $exception) {

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Atom\Hydrator;
 
 use Atom\Hydrator\Attributes\Dto;
+use PropertyHookType;
 use ReflectionClass;
 
 final class HydrationPlanFactory
@@ -50,6 +51,9 @@ final class HydrationPlanFactory
         $properties = [];
         foreach ($reflection->getProperties() as $property) {
             if ($property->isStatic() || $property->isReadOnly() || isset($promoted[$property->getName()])) {
+                continue;
+            }
+            if ($property->isVirtual() && !$property->hasHook(PropertyHookType::Set)) {
                 continue;
             }
 

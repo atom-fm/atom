@@ -94,12 +94,11 @@ final readonly class HydrationContext
     /** @return "body"|"query"|"route" */
     private function automaticSource(string $name): string
     {
-        foreach (["body" => $this->body, "query" => $this->query, "route" => $this->route] as $source => $values) {
-            if (array_key_exists($name, $values)) {
-                return $source;
-            }
-        }
-
-        return "body";
+        return match (true) {
+            array_key_exists($name, $this->body) => "body",
+            array_key_exists($name, $this->query) => "query",
+            array_key_exists($name, $this->route) => "route",
+            default => "body",
+        };
     }
 }

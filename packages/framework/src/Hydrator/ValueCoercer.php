@@ -133,9 +133,7 @@ final class ValueCoercer
                     return $this->fail($className, $property, $property->typeName, $value);
                 }
             }
-        }
-
-        if (is_array($value) && $objectHydrator !== null) {
+        } elseif (is_array($value) && $objectHydrator !== null) {
             return $objectHydrator($property->typeName, $value);
         }
 
