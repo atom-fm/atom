@@ -111,6 +111,11 @@ final class ModuleTest extends TestCase
         $this->assertSame("text/css; charset=utf-8", $response->headers()->get("Content-Type"));
         $this->assertSame("body { color: red; }", $response->getContent());
 
+        file_put_contents($directory . DIRECTORY_SEPARATOR . "module.mjs", "export default 42;");
+        $script = $app->handle(new Request("GET", "/dev/resources/module.mjs"));
+        self::assertSame("application/javascript; charset=utf-8", $script->headers()->get("Content-Type"));
+        self::assertSame("export default 42;", $script->getContent());
+
         file_put_contents($directory . DIRECTORY_SEPARATOR . "literal%20name.css", "literal");
         $literal = $app->handle(new Request("GET", "/dev/resources/literal%2520name.css"));
         $this->assertSame("literal", $literal->getContent());
@@ -138,6 +143,9 @@ final class ModuleTest extends TestCase
         $this->assertSame("/tools/blog/assets/app.css", $context->resourcePath("/assets", "app.css"));
         $this->assertSame("/", $context->root()->mountedPath());
         $this->assertSame("/resources/app.css", $context->root()->resourcePath("/resources", "app.css"));
+        $this->assertSame("/tools/blog/0", $context->resourcePath(" / ", " /0/ "));
+        $this->assertSame("/tools/blog/assets/img/logo.svg", $context->withBasePath(" /tools/blog/ ")->resourcePath("/assets/", "/img/logo.svg/"));
+        $this->assertSame("/", $context->root()->resourcePath("/", ""));
     }
 
     public function testClientModuleRegistersOnlyBrowserResources(): void

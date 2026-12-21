@@ -59,7 +59,7 @@ final readonly class StaticFileHandler
     {
         return match (strtolower(pathinfo($file, PATHINFO_EXTENSION))) {
             "css" => "text/css; charset=utf-8",
-            "js" => "application/javascript; charset=utf-8",
+            "js", "mjs" => "application/javascript; charset=utf-8",
             "json" => "application/json; charset=utf-8",
             "svg" => "image/svg+xml",
             "png" => "image/png",

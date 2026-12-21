@@ -69,11 +69,7 @@ final readonly class ModuleContext
 
     public function mountedPath(string $relativePath = ""): string
     {
-        $base = rtrim($this->basePath, " /");
-        $relativePath = trim($relativePath, " /");
-        $segments = array_filter([$base, $relativePath], static fn(string $segment): bool => $segment !== "");
-
-        return "/" . implode("/", array_map(static fn(string $segment): string => trim($segment, " /"), $segments));
+        return "/" . $this->joinRelative($this->basePath, $relativePath);
     }
 
     public function resourcePath(string $path = "/resources", string $file = ""): string
@@ -225,11 +221,7 @@ final readonly class ModuleContext
 
     private function joinRelative(string $path, string $relativePath): string
     {
-        $path = trim($path, " /");
-        $relativePath = ltrim($relativePath, " /");
-        $segments = array_filter([$path, $relativePath], static fn(string $segment): bool => trim($segment, " /") !== "");
-
-        return implode("/", array_map(static fn(string $segment): string => trim($segment, " /"), $segments));
+        return trim(trim($path, " /") . "/" . trim($relativePath, " /"), "/");
     }
 
     private function applicationComponents(): ComponentRegistry
