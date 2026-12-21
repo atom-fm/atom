@@ -17,7 +17,10 @@ final readonly class LoggingModule implements ModuleInterface
 
     public function register(ModuleContext $context): void
     {
-        $options = $this->options ?? $context->config->options(LoggingOptions::class);
+        if ($this->options !== null) {
+            $context->config->set($this->options);
+        }
+        $options = $context->config->options(LoggingOptions::class);
 
         $context->bind(LoggerInterface::class)
             ->toFactory(fn(): LoggerInterface => new FileLogger($options->path))

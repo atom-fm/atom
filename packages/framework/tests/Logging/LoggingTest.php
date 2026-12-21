@@ -91,6 +91,7 @@ final class LoggingTest extends TestCase
         $app->initialize();
         $app->registerModule(Logging::file($path));
 
+        $this->assertSame($path, $app->getConfig()->options(LoggingOptions::class)->path);
         $logger = $app->getInjector()->get(LoggerInterface::class);
 
         $this->assertInstanceOf(FileLogger::class, $logger);
