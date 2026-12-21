@@ -26,7 +26,7 @@ final readonly class ApiExplorer
         $applicationComponents = new ComponentRegistry();
         $moduleComponents = new ComponentRegistry($applicationComponents);
         $scope = new ModuleScope($module, $path, $moduleComponents);
-        $module->register(new ModuleContext(
+        $redirect = $module->registerRoutes(new ModuleContext(
             $router,
             Injector::create($bindings),
             $moduleComponents,
@@ -37,12 +37,6 @@ final readonly class ApiExplorer
         ));
         $moduleComponents->seal();
 
-        foreach ($router->routes() as $route) {
-            if ($route->getName() === "atom.api-explorer") {
-                return $route;
-            }
-        }
-
-        throw new \RuntimeException("API explorer route was not registered.");
+        return $redirect;
     }
 }

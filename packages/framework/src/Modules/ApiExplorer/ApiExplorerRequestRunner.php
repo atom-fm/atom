@@ -27,17 +27,15 @@ final readonly class ApiExplorerRequestRunner
 
     public function preview(string $method, string $url, string $body): string
     {
-        $options = $this->route->getRouteEntry()->getMetadataOfType(ApiExplorerOptions::class);
-        if (!$options instanceof ApiExplorerOptions) {
-            throw new \RuntimeException("API Explorer route is missing configuration.");
-        }
-        if (trim($url) === "" || parse_url($url) === false) {
+        $options = ApiExplorerOptions::fromRoute($this->route);
+        $parts = trim($url) === "" ? false : parse_url($url);
+        if ($parts === false) {
             return $this->formatResponse(
                 (new Response())->status(HttpStatus::BadRequest)->content("Invalid request URL.")
             );
         }
         try {
-            $request = $this->requestFromForm($method, $url, $body);
+            $request = $this->requestFromForm($method, $parts, $body);
             $dispatcher = $this->injector->get(Dispatcher::class, new InjectionContext());
             $response = $dispatcher->handle(
                 $request,
@@ -51,14 +49,14 @@ final readonly class ApiExplorerRequestRunner
         }
     }
 
-    private function requestFromForm(string $method, string $url, string $rawBody): Request
+    /** @param array{path?: string, query?: string} $parts */
+    private function requestFromForm(string $method, array $parts, string $rawBody): Request
     {
-        $parts = parse_url($url);
-        $path = (string) ($parts["path"] ?? "/");
+        $path = $parts["path"] ?? "/";
         $query = [];
 
         if (isset($parts["query"])) {
-            parse_str((string) $parts["query"], $query);
+            parse_str($parts["query"], $query);
         }
 
         if ($path === "" || $path[0] !== "/") {

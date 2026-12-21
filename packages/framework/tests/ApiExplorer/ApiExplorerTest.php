@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Atom\Tests\ApiExplorer;
 
+use Atom\Api\ApiModelBuilder;
 use Atom\Api\Attributes\ArrayOf;
 use Atom\Api\Attributes\ErrorResponse;
 use Atom\Api\Attributes\ResponseOf;
@@ -51,6 +52,16 @@ final class ApiExplorerTest extends TestCase
         $this->assertSame("GET", $entry->getMethod());
         $this->assertSame(ApiExplorerRedirectHandler::class, $entry->getRouteAction()->controllerType);
         $this->assertSame("redirect", $entry->getRouteAction()->methodName);
+    }
+
+    public function testRegisterReturnsTheRedirectForTheCurrentMount(): void
+    {
+        $router = new Router();
+        ApiExplorer::register($router, "/first", "/v1");
+        $second = ApiExplorer::register($router, "/second", "/v2");
+
+        self::assertSame($this->routeByPath($router, "/second"), $second);
+        self::assertSame("/v2", $second->getMetadataOfType(ApiExplorerOptions::class)->apiPathPrefix);
     }
 
     public function testCreatesExplorerModule(): void
@@ -156,6 +167,15 @@ final class ApiExplorerTest extends TestCase
         $output = new BufferedConsoleOutput();
         self::assertSame(1, $app->getConsole()->run(["atom", "api:export", __DIR__], $output));
         self::assertStringContainsString("Specify a file path", $output->errors());
+    }
+
+    public function testCatalogRejectsMissingExplorerConfiguration(): void
+    {
+        $route = new MatchedRoute(RouteEntry::get("/catalog", [ApiExplorerController::class, "catalog"]));
+
+        $this->expectException(\RuntimeException::class);
+        $this->expectExceptionMessage("API Explorer route is missing configuration.");
+        (new ApiExplorerController())->catalog(new Router(), new ApiModelBuilder(), $route, new Response());
     }
 
     public function testCatalogIncludesDocumentedFieldsAndErrors(): void

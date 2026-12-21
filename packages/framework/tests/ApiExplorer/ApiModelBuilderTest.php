@@ -31,6 +31,18 @@ use PHPUnit\Framework\TestCase;
 
 final class ApiModelBuilderTest extends TestCase
 {
+    public function testResponseSchemasSkipInternalClassesAtEveryLevel(): void
+    {
+        $router = new Router();
+        $router->add(RouteEntry::get("/internal", static fn(): \ReflectionClass => throw new \LogicException())->api());
+        $router->add(RouteEntry::get("/nested", static fn(): ApiMetadataResponse => new ApiMetadataResponse())->api());
+
+        [$internal, $nested] = (new ApiModelBuilder())->describe($router)->endpoints;
+        self::assertSame([], $internal->responseFields);
+        self::assertSame("metadata", $nested->responseFields[0]->name);
+        self::assertSame([], $nested->responseFields[0]->children);
+    }
+
     public function testRequestCatalogUsesHydrationTargetsAndConstructorDefaults(): void
     {
         $plans = new HydrationPlanFactory();
@@ -271,6 +283,11 @@ final class ApiCreateUserDto
 
     #[FromQuery("invite")]
     public ?string $inviteCode = null;
+}
+
+final class ApiMetadataResponse
+{
+    public \ReflectionClass $metadata;
 }
 
 final class ApiUserResponse

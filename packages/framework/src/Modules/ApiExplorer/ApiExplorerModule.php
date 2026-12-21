@@ -18,6 +18,12 @@ final readonly class ApiExplorerModule implements ModuleInterface
 
     public function register(ModuleContext $context): void
     {
+        $this->registerRoutes($context);
+    }
+
+    /** @internal */
+    public function registerRoutes(ModuleContext $context): RouteEntry
+    {
         $resourcePath = $context->resourcePath();
         $pagePath = $context->mountedPath("/explorer");
         $options = new ApiExplorerOptions($resourcePath, $pagePath, $this->apiPathPrefix);
@@ -33,12 +39,8 @@ final readonly class ApiExplorerModule implements ModuleInterface
             $context->route($entry->metadata($options)->metadata(new ApiHidden()));
         }
 
-        $context->route(
-            RouteEntry::create(
-                "GET",
-                $context->mountedPath(),
-                [ApiExplorerRedirectHandler::class, "redirect"]
-            )
+        return $context->route(
+            RouteEntry::get($context->mountedPath(), [ApiExplorerRedirectHandler::class, "redirect"])
                 ->name("atom.api-explorer")
                 ->title("API Explorer")
                 ->description("Inspect registered API routes.")

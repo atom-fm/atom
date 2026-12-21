@@ -126,9 +126,9 @@ final class ApiModelBuilder
             $explicitPayload ? $responseOf . ($returnType === "array" ? "[]" : "") : ($unionPayload ?? $returnType),
             $this->fieldsFromHandler($handler, $route),
             $explicitPayload
-                ? $this->fieldsFromClassName($responseOf, null, [], 0)
+                ? $this->fieldsFromClass($responseOf, null)
                 : ($unionPayload !== null
-                    ? $this->fieldsFromClassName($unionPayload, $responseOf, [], 0)
+                    ? $this->fieldsFromClass($unionPayload, $responseOf)
                     : $this->fieldsFromReturnType($reflectionType, $responseOf)),
             $errors,
             $successStatus
@@ -224,8 +224,24 @@ final class ApiModelBuilder
             return [];
         }
 
-        $className = $type->getName();
-        if (!class_exists($className)) {
+        return $this->fieldsFromClass($type->getName(), $responseType);
+    }
+
+    /**
+     * @param array<string, true> $visited
+     * @return ApiFieldDescriptor[]
+     */
+    private function fieldsFromClass(string $className, ?string $responseType, array $visited = [], int $depth = 0): array
+    {
+        if ($depth >= self::MAX_SCHEMA_DEPTH || !class_exists($className)) {
+            return [];
+        }
+
+        if ($className === PageResult::class || is_a($className, PagedCollection::class, true)) {
+            $className = PagePayload::class;
+        }
+
+        if (isset($visited[$className])) {
             return [];
         }
 
@@ -234,26 +250,7 @@ final class ApiModelBuilder
             return [];
         }
 
-        return $this->fieldsFromClass($className, $responseType);
-    }
-
-    /**
-     * @param class-string $className
-     * @param array<string, true> $visited
-     * @return ApiFieldDescriptor[]
-     */
-    private function fieldsFromClass(string $className, ?string $responseType, array $visited = [], int $depth = 0): array
-    {
-        if ($className === PageResult::class || is_a($className, PagedCollection::class, true)) {
-            $className = PagePayload::class;
-        }
-
-        if ($depth >= self::MAX_SCHEMA_DEPTH || isset($visited[$className])) {
-            return [];
-        }
-
         $visited[$className] = true;
-        $reflection = new ReflectionClass($className);
         $fields = [];
 
         foreach ($reflection->getProperties(ReflectionProperty::IS_PUBLIC) as $property) {
@@ -273,29 +270,11 @@ final class ApiModelBuilder
                 $this->isPropertyRequired($property),
                 $className,
                 [],
-                $nestedType !== null ? $this->fieldsFromClassName($nestedType, $responseType, $visited, $depth + 1) : []
+                $nestedType !== null ? $this->fieldsFromClass($nestedType, $responseType, $visited, $depth + 1) : []
             );
         }
 
         return $fields;
-    }
-
-    /**
-     * @param array<string, true> $visited
-     * @return ApiFieldDescriptor[]
-     */
-    private function fieldsFromClassName(string $type, ?string $responseType, array $visited, int $depth): array
-    {
-        if (!class_exists($type)) {
-            return [];
-        }
-
-        $reflection = new ReflectionClass($type);
-        if ($reflection->isInternal()) {
-            return [];
-        }
-
-        return $this->fieldsFromClass($type, $responseType, $visited, $depth);
     }
 
     private function responseType(ReflectionFunctionAbstract $handler): ?string
@@ -322,7 +301,7 @@ final class ApiModelBuilder
                 $error->status,
                 $error->type,
                 $error->description,
-                $this->fieldsFromClassName($error->type, $this->responseType($handler), [], 0)
+                $this->fieldsFromClass($error->type, $this->responseType($handler))
             );
         }
 

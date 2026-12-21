@@ -14,7 +14,7 @@ final class ApiExplorerController
 {
     public function index(MatchedRoute $route, Response $response): Response
     {
-        $options = $route->getRouteEntry()->getMetadataOfType(ApiExplorerOptions::class);
+        $options = ApiExplorerOptions::fromRoute($route);
         $html = file_get_contents(__DIR__ . "/Resources/index.html");
         if ($html === false) {
             throw new \RuntimeException("API Explorer assets are missing.");
@@ -26,7 +26,7 @@ final class ApiExplorerController
 
     public function catalog(Router $router, ApiModelBuilder $builder, MatchedRoute $route, Response $response): Response
     {
-        $options = $route->getRouteEntry()->getMetadataOfType(ApiExplorerOptions::class);
+        $options = ApiExplorerOptions::fromRoute($route);
         return $response->json($builder->describe($router, $options->apiPathPrefix));
     }
 
