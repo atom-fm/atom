@@ -165,6 +165,30 @@ final class ModuleTest extends TestCase
         $this->assertFalse($app->getInjector()->get(ComponentRegistry::class)->has("Button"));
     }
 
+    public function testStyleBuildRejectsAnOutputOptionWithoutAPath(): void
+    {
+        $app = new ModuleTestApplication();
+        $app->initialize();
+        $console = $app->getConsole();
+        $directory = $this->tempDirectory();
+        $previous = getcwd();
+        chdir($directory);
+        try {
+            foreach (["--output", "--output=", "--output=   "] as $option) {
+                $output = new BufferedConsoleOutput();
+                self::assertSame(1, $console->run(["atom", "styles:build", $option], $output));
+                self::assertStringContainsString("Specify a file path", $output->errors());
+                self::assertFileDoesNotExist($directory . "/1");
+            }
+        } finally {
+            chdir($previous);
+            if (is_file($directory . "/1")) {
+                unlink($directory . "/1");
+            }
+            rmdir($directory);
+        }
+    }
+
     public function testComponentStylesModuleServesTheSameStylesheetAsTheBuildCommand(): void
     {
         $app = new ModuleTestApplication();

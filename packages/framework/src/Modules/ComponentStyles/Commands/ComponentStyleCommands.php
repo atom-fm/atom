@@ -20,7 +20,12 @@ final readonly class ComponentStyleCommands
     public function build(ConsoleInput $input): int
     {
         $output = $input->option("output", $input->argument(0) ?? "@public/assets/components.css");
-        $destination = $this->paths->resolve((string) $output);
+        if (!is_string($output) || trim($output) === "") {
+            $this->output->errorLine("Specify a file path with --output=path/to/components.css.");
+            return 1;
+        }
+
+        $destination = $this->paths->resolve($output);
         $this->composer->build($destination);
         $this->output->line("Component styles written to {$destination}");
         return 0;
