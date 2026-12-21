@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Pages;
 
 use App\Models\Article;
+use Atom\Logging\Log;
 use Atom\Page\FormModel;
 use Atom\Page\PageAction;
 use Atom\Page\PageRoute;
@@ -139,5 +140,6 @@ final class ArticlesPage extends AppPage
             ->orderByDesc("created_at")
             ->with("category")
             ->all();
+        Log::info("Loaded published articles", ["count" => count($this->articles)]);
     }
 }

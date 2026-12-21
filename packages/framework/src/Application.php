@@ -98,7 +98,9 @@ class Application
         Log::resolveUsing(static function (): ?LoggerInterface {
             $injector = self::$app?->getInjector();
 
-            return $injector?->has(LoggerInterface::class) ? $injector->get(LoggerInterface::class) : null;
+            return $injector?->has(LoggerInterface::class)
+                ? $injector->get(LoggerInterface::class, self::$app?->currentContext)
+                : null;
         });
         Profile::resolveUsing(static fn(): ?Profiler => self::$app?->activeProfiler());
         Templates::resolveUsing(static function (): ?TemplateCache {

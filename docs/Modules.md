@@ -5,6 +5,131 @@
 Modules are pluggable framework or application features. A module can register bindings, routes,
 components, resources, pages, commands, background jobs, and scheduled tasks.
 
+## Development toolbar
+
+Register the toolbar only for local development. The sample app requires both
+`APP_DEBUG=true` and `ATOM_DEVTOOLS=true`. It leaves the toolbar disabled by default.
+
+```php
+use Atom\Config\Env;
+use Atom\Module\ModuleRegistry;
+use Atom\Modules\DevTools\DevTools;
+
+protected function modules(ModuleRegistry $modules): void
+{
+    if (Env::bool("APP_DEBUG") && Env::bool("ATOM_DEVTOOLS")) {
+        $modules->add(DevTools::module());
+    }
+}
+```
+
+Select the status to inspect the route pattern, route name and handler. Select the
+clock to open the request timeline. Each completed profiler span has a bar on the
+same time scale, with its start offset and duration in milliseconds. Indentation
+indicates spans contained within another span. Nested timings overlap. Repeated
+calls appear separately. Expand **Summary by name** for counts and totals.
+
+To time application code, wrap it in `Profile::measure()`.
+
+```php
+use Atom\Profiler\Profile;
+
+$articles = Profile::measure("articles.load", fn() => $repository->all());
+```
+
+The timeline starts with the request profiler and stops before the toolbar renders.
+Blank intervals are time outside completed spans. Bootstrap, response emission
+and spans still running at capture time are excluded.
+The memory panel shows current PHP usage, peak usage and the configured limit.
+Long-running workers can report peaks from earlier requests. Select the Atom icon
+to collapse the toolbar.
+
+With DatabaseServices, the database icon shows the statement count and combined execution time. Open it
+to see the first 100 statements in execution order with individual timings.
+DevTools attaches to registered `PdoConnection` and Database `Connection` instances
+as the application resolves them. Opening a page that uses no database leaves
+the connection factory untouched. DevTools reuses existing singletons and restores
+previous listeners after the request. Independently constructed connections are excluded.
+Timings cover `PDOStatement::execute()`, excluding preparation
+and fetching. Direct PDO calls bypass the listener. Bound values stay hidden,
+but SQL literals and comments are visible. Use placeholders for sensitive values.
+
+Below each statement, the toolbar shows the nearest application call site as
+`file:line`. Paths are relative to the application root. Files outside that root
+show only their filename. Eager-loaded relationships can share the same call site
+as the main query. The toolbar inspects up to 40 stack frames without arguments
+and omits the location if no application frame is found.
+
+Choose **VS Code** or **PhpStorm** in the database panel and click a file location.
+The toolbar defaults to VS Code and remembers the choice in browser local storage
+when available. Links use the local `vscode://` or `jetbrains://` handler. For
+PhpStorm, open the application root as a project named after its directory.
+The browser may ask for permission to open the editor. These links assume a local
+checkout. DevTools includes absolute server paths in the page markup, so enable it
+only for local development.
+
+A dot on the database icon indicates repeated or slow statements. Each repeat
+points to the first execution of the same SQL after trimming surrounding whitespace.
+Different bound values can produce the same SQL, so a duplicate may be intentional.
+Executions taking 100 ms or more are highlighted in amber. Both counts include
+executions beyond the first 100 and a statement can trigger both warnings.
+
+Open the database panel to highlight SQL. **Copy SQL** copies just that statement,
+including placeholders, whitespace and comments. If the browser denies clipboard
+access, the toolbar selects the statement for manual copying. These enhancements
+use inline JavaScript. The plain SQL remains readable when scripts are disabled.
+
+The module adds inline styles and native HTML disclosure controls to buffered HTML
+documents and marks those responses private and non-cacheable. API routes,
+downloads, streams and fragments are skipped. Request values and profiler metadata
+are omitted. Keep secrets out of custom span names because the toolbar displays them.
+
+DevTools inserts the toolbar just inside the first `atom:update-root` element so
+it refreshes with Atom navigation. Without an update root, the toolbar appears
+just before `</body>`. DevTools skips documents without an explicit opening and
+closing body tag or with an existing toolbar.
+
+### Views
+
+Select the layers icon to see file-backed templates and components rendered during
+the request. The toolbar count combines both kinds of render calls. The panel groups
+templates by path and components by PHP class. Times are cumulative per row and
+include nested renders, so adding them together can overstate request time.
+
+A cache hit means Atom reused a parsed template. A miss means it needed to build
+one. Direct file renders bypassing the template cache appear as **Uncached**.
+Repeated PHP component calls do not imply cache hits. The panel excludes its own
+rendering.
+
+### Request logs
+
+Open **Logs** to see messages emitted while DevTools handles the request.
+The panel shows server time to the millisecond, PSR-3 severity and the message.
+Expand **Context** for structured values. The toolbar count includes all messages,
+turns amber for warnings and red for errors or higher. The panel retains the first
+100 entries and limits each displayed message to 4096 bytes.
+
+```php
+use Atom\Logging\Log;
+
+Log::info("Loaded published articles", ["count" => count($articles)]);
+```
+
+The panel captures the Atom log facade and injected PSR-3 loggers. Register
+DevTools before middleware that logs. The wrapper preserves the configured
+logger's lifetime and leaves its factory idle until the application requests a logger.
+Singleton services can retain a singleton logger across requests,
+scoped loggers are shared within a request, and transient loggers are resolved
+on each lookup. The configured logger receives the original messages and context.
+Logger references obtained before DevTools installs its wrapper still write
+directly to the original logger. With no configured logger,
+DevTools collects entries in memory for this request only. Independent logger
+instances and messages written before request processing are outside this capture.
+
+The panel masks common sensitive context keys and authorization values using the
+debug request sanitizer. It omits objects and bounds nested data. Message text
+is displayed verbatim, so keep secrets out of messages and use DevTools locally.
+
 ## Mount an editorial checklist
 
 Package a publishing checklist with a small module. An editor can request the module's URL to discover where to fetch the current checklist. The application chooses the URL prefix when it installs the module.

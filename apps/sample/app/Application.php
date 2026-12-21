@@ -8,6 +8,7 @@ use App\Components\ConfirmDialog;
 use App\Components\Table;
 use App\Controllers\ApiController;
 use Atom\Components\Components;
+use Atom\Config\Env;
 use Atom\Database\DatabaseServices;
 use Atom\Di\Injector;
 use Atom\Di\ServiceProviderRegistry;
@@ -15,6 +16,7 @@ use Atom\Integration\View\ComponentModule;
 use Atom\Module\ModuleRegistry;
 use Atom\Modules\ApiExplorer\ApiExplorer;
 use Atom\Modules\Client\Client;
+use Atom\Modules\DevTools\DevTools;
 use Atom\Page\PageRegistry;
 use Atom\Page\PageServices;
 use Atom\Router\Route;
@@ -38,6 +40,10 @@ final class Application extends \Atom\Application
 
     protected function modules(ModuleRegistry $modules): void
     {
+        if (Env::bool("APP_DEBUG") && Env::bool("ATOM_DEVTOOLS")) {
+            $modules->add(DevTools::module());
+        }
+
         $modules
             ->add(Client::module())
             ->add(new ComponentModule(

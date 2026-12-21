@@ -1,0 +1,252 @@
+#atom-devtools {
+    --atom-dev-border: #344256;
+    --atom-dev-muted: #a6b6ca;
+    --atom-dev-accent: #67dcff;
+    position: fixed;
+    z-index: 2147483646;
+    bottom: max(12px, env(safe-area-inset-bottom));
+    left: 50%;
+    transform: translateX(-50%);
+    width: max-content;
+    max-width: calc(100vw - 20px);
+    min-width: 44px;
+    min-height: 42px;
+    margin: 0;
+    padding: 0;
+    color-scheme: dark;
+    color: #edf4fc;
+    font: 500 12px/1.5 ui-monospace, Consolas, monospace;
+    text-align: left;
+    font-variant-numeric: tabular-nums;
+}
+
+#atom-devtools, #atom-devtools .atom-dev-panel {
+    background: #111925;
+    border: 1px solid var(--atom-dev-border);
+    border-radius: 12px;
+    box-shadow: 0 6px 22px #0003, 0 2px 5px #0002;
+}
+
+#atom-devtools, #atom-devtools * { box-sizing: border-box; }
+#atom-devtools :is(details, summary, dl, dt, dd, h2, p) { margin: 0; padding: 0; color: inherit; font: inherit; }
+#atom-devtools summary {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 13px;
+    height: 40px;
+    cursor: pointer;
+    list-style: none;
+    white-space: nowrap;
+    user-select: none;
+    border-radius: 10px;
+}
+
+#atom-devtools summary::-webkit-details-marker { display: none; }
+#atom-devtools summary:hover, #atom-devtools details[open] > summary { background: #20334a; }
+#atom-devtools summary:focus-visible { outline: 2px solid var(--atom-dev-accent); }
+#atom-devtools svg {
+    width: 16px;
+    height: 16px;
+    flex: none;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.65;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    color: var(--atom-dev-accent);
+}
+
+#atom-devtools > summary { position: absolute; inset: 0 auto auto 0; width: 42px; padding: 0 10px; }
+#atom-devtools > summary svg { width: 22px; height: 22px; }
+#atom-devtools .atom-dev-bar { display: flex; padding-left: 42px; }
+#atom-devtools details { min-width: 0; border-left: 1px solid var(--atom-dev-border); }
+#atom-devtools details + details { flex: none; }
+#atom-devtools summary span { max-width: 34ch; overflow: hidden; text-overflow: ellipsis; color: var(--atom-dev-muted); }
+#atom-devtools summary b { padding: 1px 6px; border-radius: 5px; color: #76ebbd; background: #12382f; }
+#atom-devtools summary b[data-error] { color: #ffb3ae; background: #482429; }
+#atom-devtools .atom-dev-panel {
+    position: absolute;
+    bottom: calc(100% + 8px);
+    left: 50%;
+    transform: translateX(-50%);
+    width: min(460px, 100vw - 20px);
+    max-height: 60vh;
+    overflow: auto;
+    padding: 16px;
+    overflow-wrap: anywhere;
+}
+
+#atom-devtools h2 { display: flex; justify-content: space-between; font: 600 14px system-ui, sans-serif; margin-bottom: 12px; }
+#atom-devtools h2 span { color: var(--atom-dev-accent); }
+#atom-devtools dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 8px 20px; }
+#atom-devtools :is(dt, p, small) { color: var(--atom-dev-muted); }
+#atom-devtools p { margin-top: 10px; font: 12px/1.5 system-ui, sans-serif; }
+#atom-devtools .atom-dev-timeline { width: min(820px, 100vw - 20px); }
+#atom-devtools .atom-dev-row {
+    display: grid;
+    grid-template-columns: 26% 1fr 10ch 11ch;
+    align-items: center;
+    gap: 12px;
+    min-height: 30px;
+    text-align: right;
+    border-bottom: 1px solid #253449;
+}
+#atom-devtools .atom-dev-row > :first-child { text-align: left; padding-left: min(35%, calc(var(--depth, 0) * 12px)); }
+#atom-devtools .atom-dev-row small { font: inherit; }
+#atom-devtools .atom-dev-axis { color: var(--atom-dev-muted); }
+#atom-devtools .atom-dev-axis div { display: flex; justify-content: space-between; }
+#atom-devtools .atom-dev-track {
+    align-self: stretch;
+    display: flex;
+    align-items: center;
+    background: linear-gradient(to right, var(--atom-dev-border) 1px, transparent 1px) 0 0 / 25% 100%;
+    border-right: 1px solid var(--atom-dev-border);
+}
+#atom-devtools .atom-dev-track::before {
+    content: "";
+    height: 9px;
+    border-radius: 3px;
+    margin-left: min(var(--start), 100% - 2px);
+    width: max(2px, var(--duration));
+    background: var(--atom-dev-accent);
+}
+#atom-devtools .atom-dev-row:hover { background: #20334a; }
+#atom-devtools .atom-dev-row:hover .atom-dev-track::before { background: #76ebbd; }
+#atom-devtools .atom-dev-totals { border: 0; margin-top: 8px; }
+#atom-devtools .atom-dev-totals summary { height: 32px; padding-inline: 6px; color: var(--atom-dev-accent); }
+#atom-devtools .atom-dev-totals summary::before { content: "+"; }
+#atom-devtools .atom-dev-totals[open] summary::before { content: "−"; }
+#atom-devtools .atom-dev-span { display: grid; grid-template-columns: 1fr auto auto; gap: 2px 12px; margin-top: 7px; }
+#atom-devtools meter { grid-column: 1 / -1; width: 100%; height: 8px; }
+#atom-devtools meter::-webkit-meter-bar { border: 0; background: #253449; }
+#atom-devtools meter::-webkit-meter-optimum-value { background: var(--atom-dev-accent); }
+
+#atom-devtools :is(.atom-dev-queries, .atom-dev-logs, .atom-dev-views) .atom-dev-panel { width: min(660px, 100vw - 20px); }
+#atom-devtools .atom-dev-view-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 5ch 11ch;
+    gap: 12px;
+    align-items: baseline;
+    padding: 7px 0;
+    text-align: right;
+    border-bottom: 1px solid #253449;
+}
+#atom-devtools .atom-dev-view-row > :first-child { text-align: left; }
+#atom-devtools .atom-dev-view-head { margin-top: 10px; color: var(--atom-dev-muted); }
+#atom-devtools .atom-dev-view-head strong { color: var(--atom-dev-accent); }
+#atom-devtools .atom-dev-view-row small { display: flex; gap: 8px; font-size: 11px; }
+#atom-devtools .atom-dev-view-row small span { color: #76ebbd; }
+#atom-devtools .atom-dev-log {
+    display: grid;
+    grid-template-columns: auto 10ch minmax(0, 1fr);
+    gap: 4px 12px;
+    align-items: baseline;
+    padding: 10px 0;
+    border-top: 1px solid var(--atom-dev-border);
+}
+#atom-devtools .atom-dev-log time { color: var(--atom-dev-muted); }
+#atom-devtools .atom-dev-log strong {
+    color: var(--atom-dev-accent);
+    background: #ffffff0d;
+    border-radius: 4px;
+    font-size: 11px;
+    text-align: center;
+    text-transform: uppercase;
+    padding: 2px;
+}
+#atom-devtools .atom-dev-logs [data-severity="debug"] { color: var(--atom-dev-muted); }
+#atom-devtools .atom-dev-logs [data-severity="notice"] { color: #76ebbd; }
+#atom-devtools .atom-dev-logs [data-severity="warning"] { color: #ffbb71; }
+#atom-devtools .atom-dev-logs :is([data-severity="error"], [data-severity="critical"], [data-severity="alert"], [data-severity="emergency"]) { color: #ff9b99; }
+#atom-devtools .atom-dev-logs summary svg { color: inherit; }
+#atom-devtools .atom-dev-message { white-space: pre-wrap; }
+#atom-devtools .atom-dev-context { grid-column: 3; border: 0; }
+#atom-devtools .atom-dev-context summary { width: fit-content; height: 26px; color: var(--atom-dev-accent); padding: 0 4px; }
+#atom-devtools .atom-dev-context summary::before { content: "+"; }
+#atom-devtools .atom-dev-context[open] summary::before { content: "−"; }
+#atom-devtools .atom-dev-context pre { margin: 6px 0 0; padding: 10px; background: #0b121d; color: inherit; font: inherit; white-space: pre-wrap; }
+#atom-devtools .atom-dev-alert { width: 6px; height: 6px; background: #ffbb71; border-radius: 50%; }
+#atom-devtools .atom-dev-query-stats, #atom-devtools .atom-dev-query-label {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 10px;
+    color: var(--atom-dev-muted);
+}
+#atom-devtools .atom-dev-query-stats { margin-bottom: 10px; }
+#atom-devtools .atom-dev-query { padding: 10px 0; border-top: 1px solid var(--atom-dev-border); }
+#atom-devtools .atom-dev-query-label { margin-bottom: 5px; }
+#atom-devtools .atom-dev-query-label small { font: inherit; }
+#atom-devtools .atom-dev-query-label strong { margin-left: auto; }
+#atom-devtools .atom-dev-queries [data-duplicate] { color: #c7afff; }
+#atom-devtools .atom-dev-queries [data-slow] { color: #ffbb71; }
+#atom-devtools .atom-dev-query-label span { padding: 0 5px; background: #ffffff0d; border-radius: 4px; }
+#atom-devtools .atom-dev-query code { font: inherit; color: inherit; background: none; padding: 0; white-space: pre-wrap; }
+#atom-devtools .atom-dev-editor {
+    margin-left: auto;
+    padding: 3px 6px;
+    border: 1px solid var(--atom-dev-border);
+    border-radius: 5px;
+    background: #1b293a;
+    color: inherit;
+    font: 12px system-ui, sans-serif;
+    cursor: pointer;
+}
+#atom-devtools .atom-dev-query-source {
+    display: block;
+    width: fit-content;
+    max-width: 100%;
+    margin-top: 6px;
+    font: inherit;
+    font-size: 11px;
+    color: var(--atom-dev-muted);
+    text-decoration: none;
+}
+#atom-devtools .atom-dev-query-source[href]:is(:hover, :focus-visible) { color: var(--atom-dev-accent); text-decoration: underline; }
+#atom-devtools .atom-dev-query-source[href]::after { content: " ↗"; }
+#atom-devtools .atom-dev-query-source::before { content: "↳ "; color: var(--atom-dev-accent); }
+#atom-devtools .atom-dev-copy {
+    border: 1px solid var(--atom-dev-border);
+    background: #1b293a;
+    color: var(--atom-dev-accent);
+    border-radius: 5px;
+    padding: 3px 8px;
+    min-width: 74px;
+    font: 600 12px/1.4 system-ui, sans-serif;
+    cursor: pointer;
+}
+#atom-devtools .atom-dev-copy:hover { background: #263c54; }
+#atom-devtools .atom-dev-copy:focus-visible { outline: 2px solid var(--atom-dev-accent); }
+#atom-devtools [data-sql="keyword"] { color: #c7afff; font-weight: 700; }
+#atom-devtools [data-sql="identifier"] { color: #a4d9ff; }
+#atom-devtools [data-sql="function"] { color: var(--atom-dev-accent); }
+#atom-devtools [data-sql="string"] { color: #76ebbd; }
+#atom-devtools [data-sql="number"] { color: #ffbb71; }
+#atom-devtools [data-sql="parameter"] { color: #ffa6cc; }
+#atom-devtools [data-sql="comment"] { color: var(--atom-dev-muted); font-style: italic; }
+
+@media (max-width: 740px) {
+    #atom-devtools .atom-dev-log { grid-template-columns: auto 10ch 1fr; }
+    #atom-devtools .atom-dev-message, #atom-devtools .atom-dev-context { grid-column: 1 / -1; }
+    #atom-devtools .atom-dev-row { grid-template-columns: 1fr 9ch 10ch; gap: 4px; padding-block: 6px; font-size: 11px; }
+    #atom-devtools .atom-dev-axis div { display: none; }
+    #atom-devtools .atom-dev-track { grid-area: 2 / 1 / 3 / -1; height: 12px; background-color: #1b293a; }
+    #atom-devtools summary { gap: 5px; padding-inline: 8px; font-size: 11px; }
+    #atom-devtools summary span { display: none; }
+}
+
+@media (max-width: 460px) {
+    #atom-devtools details:not(.atom-dev-queries, .atom-dev-logs, .atom-dev-views) svg { display: none; }
+    #atom-devtools .atom-dev-view-row { font-size: 11px; gap: 3px 12px; grid-template-columns: 1fr auto; }
+    #atom-devtools .atom-dev-view-row > :first-child { grid-column: 1 / -1; }
+    #atom-devtools .atom-dev-view-head span { display: none; }
+    #atom-devtools .atom-dev-view-row > span { text-align: left; color: var(--atom-dev-muted); }
+    #atom-devtools .atom-dev-view-row > span::before { content: "Calls · "; }
+    #atom-devtools details summary { padding-inline: 5px; }
+    #atom-devtools .atom-dev-bar > details:first-child strong { display: none; }
+}
+
+@media (max-width: 360px) {
+    #atom-devtools details summary { padding-inline: 3px; gap: 3px; }
+}

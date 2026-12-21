@@ -1,0 +1,206 @@
+<details id="atom-devtools" open>
+    <summary aria-label="Toggle Atom developer tools" title="Toggle Atom developer tools">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+            <ellipse cx="12" cy="12" rx="10.5" ry="4.2" />
+            <ellipse cx="12" cy="12" rx="10.5" ry="4.2" transform="rotate(60 12 12)" />
+            <ellipse cx="12" cy="12" rx="10.5" ry="4.2" transform="rotate(-60 12 12)" />
+            <circle cx="12" cy="12" r="1" fill="currentColor" />
+        </svg>
+    </summary>
+    <div class="atom-dev-bar">
+        <details name="atom-dev-panel">
+            <summary title="Request details">
+                <b :data-error="$status >= 400">{{ $status }}</b>
+                <strong>{{ $method }}</strong>
+                <span>{{ $route }}</span>
+            </summary>
+            <div class="atom-dev-panel">
+                <h2>Request</h2>
+                <dl>
+                    <dt>Route</dt><dd>{{ $method }} {{ $route }}</dd>
+                    <dt>Status</dt><dd>{{ $status }} {{ $reason }}</dd>
+                    <dt>Name</dt><dd>{{ $name }}</dd>
+                    <dt>Handler</dt><dd>{{ $handler }}</dd>
+                </dl>
+            </div>
+        </details>
+        <details name="atom-dev-panel">
+            <summary title="Request timeline" aria-label="Request timeline">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 6v6l4 2" /></svg>
+                {{ number_format($elapsed, 2) }} ms
+            </summary>
+            <div class="atom-dev-panel atom-dev-timeline">
+                <h2>Request timeline <span>{{ number_format($elapsed, 2) }} ms</span></h2>
+                @if($timeline)
+                    <div class="atom-dev-row atom-dev-axis">
+                        <span>Span</span>
+                        <div><span>0 ms</span><span>{{ number_format($elapsed / 2, 2) }}</span><span>{{ number_format($elapsed, 2) }} ms</span></div>
+                        <span>Start</span><span>Duration</span>
+                    </div>
+                    @foreach($timeline as $row)
+                        <div class="atom-dev-row" :style="$row['style']">
+                            <span>{{ $row["name"] }}</span>
+                            <div class="atom-dev-track" aria-hidden="true"></div>
+                            <small>{{ number_format($row["start"], 2) }} ms</small>
+                            <strong>{{ number_format($row["duration"], 2) }} ms</strong>
+                        </div>
+                    @endforeach
+                    <details class="atom-dev-totals">
+                        <summary>Summary by name</summary>
+                        @foreach($spans as $span)
+                            <div class="atom-dev-span">
+                                <span>{{ $span->name }}</span>
+                                <small>×{{ $span->count }}</small>
+                                <strong>{{ number_format($span->totalMs, 2) }} ms</strong>
+                                <meter min="0" :max="max($elapsed, $span->totalMs, 0.01)" :value="$span->totalMs"></meter>
+                            </div>
+                        @endforeach
+                    </details>
+                @else
+                    <p>No spans completed before rendering.</p>
+                @endif
+                <p>Elapsed time before toolbar rendering. Nested timings overlap.</p>
+            </div>
+        </details>
+        @if($queries !== null)
+            <details name="atom-dev-panel" class="atom-dev-queries">
+                <summary title="Database queries" aria-label="Database queries">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <ellipse cx="12" cy="5" rx="8" ry="3" />
+                        <path d="M4 5v14c0 4 16 4 16 0V5M4 12c0 4 16 4 16 0" />
+                    </svg>
+                    {{ $queries->count }}
+                    <span>· {{ number_format($queries->totalMs, 2) }} ms</span>
+                    @if($queries->duplicates || $queries->slow)
+                        <i class="atom-dev-alert" aria-label="Query warnings"></i>
+                    @endif
+                </summary>
+                <div class="atom-dev-panel">
+                    <h2>Queries ({{ $queries->count }}) <span>{{ number_format($queries->totalMs, 2) }} ms</span></h2>
+                    @if($queries->count)
+                        <div class="atom-dev-query-stats">
+                            <span :data-duplicate="$queries->duplicates > 0">{{ $queries->duplicates }} {{ $queries->duplicates === 1 ? "duplicate" : "duplicates" }}</span>
+                            <span :data-slow="$queries->slow > 0">{{ $queries->slow }} slow (≥ {{ $queries::SLOW_MS }} ms)</span>
+                            <select class="atom-dev-editor" aria-label="Open query source in" :data-root="$queries->root" hidden></select>
+                        </div>
+                    @endif
+                    @if($queries->count > count($queries->entries))
+                        <p>Showing the first {{ count($queries->entries) }} statements. Totals include all queries.</p>
+                    @endif
+                    @foreach($queries->entries as $index => $query)
+                        <div class="atom-dev-query">
+                            <div class="atom-dev-query-label">
+                                <small>#{{ $index + 1 }}</small>
+                                @if($query["duplicateOf"] !== null)
+                                    <span data-duplicate>Duplicate of #{{ $query["duplicateOf"] }}</span>
+                                @endif
+                                @if($query["slow"])
+                                    <span data-slow>Slow</span>
+                                @endif
+                                <strong :data-slow="$query['slow']">{{ number_format($query["ms"], 2) }} ms</strong>
+                                <button type="button" class="atom-dev-copy" aria-live="polite" hidden>Copy SQL</button>
+                            </div>
+                            <code>{{ $query["sql"] }}</code>
+                            @if($query["source"] !== null)
+                                <a class="atom-dev-query-source" :data-file="$query['source']['file']" :data-line="$query['source']['line']">{{ $query["source"]["label"] }}</a>
+                            @endif
+                        </div>
+                    @empty
+                        <p>No queries executed.</p>
+                    @endforeach
+                </div>
+            </details>
+        @endif
+        <details name="atom-dev-panel" class="atom-dev-views">
+            <summary title="Views" aria-label="Views">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M12 3 2 8l10 5 10-5-10-5ZM2 12l10 5 10-5M2 16l10 5 10-5" />
+                </svg>
+                <span>{{ $views->templateCount + $views->componentCount }}</span>
+            </summary>
+            <div class="atom-dev-panel">
+                <h2>Views <span>Cache · {{ $views->hits }} {{ $views->hits === 1 ? "hit" : "hits" }} · {{ $views->misses }} {{ $views->misses === 1 ? "miss" : "misses" }}</span></h2>
+                @if($views->templates || $views->components)
+                    @foreach(["Templates" => $views->templates, "Components" => $views->components] as $label => $rows)
+                        @if($rows)
+                            <div class="atom-dev-view-row atom-dev-view-head">
+                                <strong>{{ $label }} ({{ $label === "Templates" ? $views->templateCount : $views->componentCount }})</strong>
+                                <span>Calls</span><span>Time</span>
+                            </div>
+                            @foreach($rows as $name => $row)
+                                <div class="atom-dev-view-row">
+                                    <div>{{ $name }}
+                                        @if(isset($row["hits"]))
+                                            <small>
+                                                @if($row["hits"])
+                                                    <span>{{ $row["hits"] }} {{ $row["hits"] === 1 ? "hit" : "hits" }}</span>
+                                                @endif
+                                                @if($row["misses"])
+                                                    {{ $row["misses"] }} {{ $row["misses"] === 1 ? "miss" : "misses" }}
+                                                @endif
+                                                @if(!$row["hits"] && !$row["misses"])
+                                                    Uncached
+                                                @endif
+                                            </small>
+                                        @endif
+                                    </div>
+                                    <span>{{ $row["count"] }}</span>
+                                    <strong>{{ number_format($row["ms"], 2) }} ms</strong>
+                                </div>
+                            @endforeach
+                        @endif
+                    @endforeach
+                    <p>Times include nested renders. Cache hits reuse parsed templates.</p>
+                @else
+                    <p>No templates or components rendered during this request.</p>
+                @endif
+            </div>
+        </details>
+        <details name="atom-dev-panel" class="atom-dev-logs">
+            <summary title="Logs" aria-label="Logs" :data-severity="$logs->errors ? 'error' : ($logs->warnings ? 'warning' : 'info')">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <rect x="3" y="4" width="18" height="16" rx="3" />
+                    <path d="M7 9l3 3-3 3m6 0h4" />
+                </svg>
+                {{ $logs->count }}
+            </summary>
+            <div class="atom-dev-panel">
+                <h2>Logs ({{ $logs->count }}) <span>PSR-3</span></h2>
+                @if($logs->count > count($logs->entries))
+                    <p>Showing the first {{ count($logs->entries) }} messages.</p>
+                @endif
+                @foreach($logs->entries as $log)
+                    <div class="atom-dev-log">
+                        <time>{{ $log["time"] }}</time>
+                        <strong :data-severity="$log['level']">{{ $log["level"] }}</strong>
+                        <div class="atom-dev-message">{{ $log["message"] }}</div>
+                        @if($log["context"] !== "")
+                            <details class="atom-dev-context">
+                                <summary>Context</summary>
+                                <pre>{{ $log["context"] }}</pre>
+                            </details>
+                        @endif
+                    </div>
+                @empty
+                    <p>No messages logged during this request.</p>
+                @endforeach
+            </div>
+        </details>
+        <details name="atom-dev-panel">
+            <summary title="PHP memory">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <rect x="5" y="5" width="14" height="14" rx="2" /><path d="M9 9h6v6H9zM9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3" />
+                </svg>
+                {{ $memory }}
+            </summary>
+            <div class="atom-dev-panel">
+                <h2>PHP memory</h2>
+                <dl>
+                    <dt>Current</dt><dd>{{ $memory }}</dd>
+                    <dt>Peak</dt><dd>{{ $peak }}</dd>
+                    <dt>PHP limit</dt><dd>{{ $limit === "-1" ? "Unlimited" : $limit }}</dd>
+                </dl>
+            </div>
+        </details>
+    </div>
+</details>
