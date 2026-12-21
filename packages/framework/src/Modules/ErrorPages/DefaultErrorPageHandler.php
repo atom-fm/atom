@@ -4,10 +4,14 @@ declare(strict_types=1);
 
 namespace Atom\Modules\ErrorPages;
 
+use Atom\Di\Exception\CircularDependencyException;
+use Atom\Di\Exception\DependencyResolutionException;
+use Atom\Di\Exception\ScopedDependencyException;
 use Atom\Http\AccessFailure;
 use Atom\Http\ErrorPageHandlerInterface;
 use Atom\Http\HttpExceptionInterface;
 use Atom\Http\HttpStatus;
+use Atom\Http\MiddlewareRegistry;
 use Atom\Http\Request;
 use Atom\Http\Response;
 use Atom\Http\RequestIdOptions;
@@ -15,12 +19,15 @@ use Atom\Di\InjectionContext;
 use Atom\Di\Injector;
 use Atom\Modules\ErrorPages\Views\ErrorDiagnostics;
 use Atom\Modules\ErrorPages\Views\ErrorPageView;
+use Atom\Modules\ErrorPages\Views\ErrorSource;
 use Atom\Modules\ErrorPages\Views\ErrorStyles;
 use Atom\Modules\ErrorPages\Views\ErrorSummary;
 use Atom\Modules\ErrorPages\Views\Layout;
 use Atom\Page\PageRenderer;
 use Atom\Router\MatchedRoute;
+use Atom\Support\Paths;
 use Atom\View\Component\ComponentRegistry;
+use Atom\View\Parser\ViewParseException;
 use Atom\View\Render\ViewRenderException;
 use Atom\View\Render\ViewRenderer;
 use Psr\Log\LoggerInterface;
@@ -29,16 +36,18 @@ use WeakMap;
 
 final readonly class DefaultErrorPageHandler implements ErrorPageHandlerInterface
 {
-    /** @var WeakMap<Throwable, bool> */
-    private WeakMap $logged;
+    /** @var WeakMap<Throwable, string> */
+    private WeakMap $loggedIds;
 
     public function __construct(
         private ErrorPagesOptions $options,
         private ?LoggerInterface $logger = null,
         private ?InjectionContext $context = null,
-        private ?RequestIdOptions $requestIds = null
+        private ?RequestIdOptions $requestIds = null,
+        private ?Paths $paths = null,
+        private ?MiddlewareRegistry $middlewares = null
     ) {
-        $this->logged = new WeakMap();
+        $this->loggedIds = new WeakMap();
     }
 
     public function forStatus(int $status, Request $request, array $headers = []): Response
@@ -72,7 +81,7 @@ final readonly class DefaultErrorPageHandler implements ErrorPageHandlerInterfac
             $status,
             $title,
             $message,
-            $this->errorId(),
+            $this->loggedIds[$exception] ?? $this->errorId(),
             $request,
             $headers,
             $exception
@@ -146,9 +155,32 @@ final readonly class DefaultErrorPageHandler implements ErrorPageHandlerInterfac
 
         if ($this->options->debug) {
             $error["debug"] = $this->diagnostics($page);
+            if ($page->exception !== null) {
+                $error["debug"]["trace"] = $this->traceWithoutArguments($page->exception);
+                foreach ($page->causes() as $cause) {
+                    $error["debug"]["causes"][] = [
+                        "exception" => $cause::class,
+                        "message" => $cause->getMessage(),
+                        "file" => $cause->getFile(),
+                        "line" => $cause->getLine(),
+                    ];
+                }
+            }
         }
 
         return ["error" => $error];
+    }
+
+    private function traceWithoutArguments(Throwable $exception): string
+    {
+        $lines = [];
+        foreach ($exception->getTrace() as $index => $frame) {
+            $location = isset($frame["file"]) ? $frame["file"] . "(" . ($frame["line"] ?? 0) . ")" : "[internal function]";
+            $call = ($frame["class"] ?? "") . ($frame["type"] ?? "") . $frame["function"];
+            $lines[] = "#{$index} {$location}: {$call}()";
+        }
+        $lines[] = "#" . count($lines) . " {main}";
+        return implode("\n", $lines);
     }
 
     private function html(ErrorPage $page): string
@@ -158,6 +190,7 @@ final readonly class DefaultErrorPageHandler implements ErrorPageHandlerInterfac
             ->register("ErrorPages.Styles", ErrorStyles::class)
             ->register("ErrorPages.Summary", ErrorSummary::class)
             ->register("ErrorPages.Diagnostics", ErrorDiagnostics::class)
+            ->register("ErrorPages.Source", ErrorSource::class)
             ->seal();
 
         $renderer = new PageRenderer(
@@ -165,7 +198,11 @@ final readonly class DefaultErrorPageHandler implements ErrorPageHandlerInterfac
             new InjectionContext(),
             renderer: new ViewRenderer(components: $components)
         );
-        $view = new ErrorPageView($page, $this->options->debug ? $this->diagnostics($page) : []);
+        $view = new ErrorPageView(
+            $page,
+            $this->options->debug ? $this->diagnostics($page) : [],
+            $this->paths?->has("root") ? $this->paths->get("root") : null
+        );
         $html = $renderer->renderPage($view, invokeGet: false);
         if (!is_string($html)) {
             throw new ViewRenderException("The error page did not render HTML.");
@@ -175,37 +212,95 @@ final readonly class DefaultErrorPageHandler implements ErrorPageHandlerInterfac
     }
 
     /**
-     * @return array<string, int|string>
+     * @return array<string, mixed>
      */
     private function diagnostics(ErrorPage $page): array
     {
+        $route = $this->context?->get(MatchedRoute::class);
+        $match = $route instanceof MatchedRoute ? $route : null;
+        $request = (new RequestDiagnostics())->describe($page->request, $match, $this->middlewares);
+        // A concrete URL can expose a redacted route parameter or query string.
+        $path = $request["route"] ?? explode("?", $page->request->getPath(), 2)[0];
         $diagnostics = [
             "method" => $page->request->getMethod(),
-            "path" => $page->request->getPath(),
+            "path" => $path,
+            "request" => $request,
         ];
 
-        $allow = $page->headers["Allow"] ?? $page->headers["allow"] ?? null;
+        $allow = array_change_key_case($page->headers)["allow"] ?? null;
         if ($allow !== null) {
             $diagnostics["allowed methods"] = $allow;
         }
 
+        $suggestion = $this->suggestion($page, $allow);
+        if ($suggestion !== null) {
+            $diagnostics["suggestion"] = $suggestion;
+        }
+
         if ($page->exception !== null) {
+            for ($failure = $page->exception; $failure !== null; $failure = $failure->getPrevious()) {
+                if (($failure instanceof ViewParseException || $failure instanceof ViewRenderException)
+                    && str_ends_with($failure->getFile(), ".atom.html")) {
+                    $diagnostics["template"] = ["file" => $failure->getFile(), "line" => $failure->getLine()];
+                }
+                if ($failure instanceof DependencyResolutionException && $failure->resolutionPath !== []) {
+                    $diagnostics["resolutionPath"] ??= $failure->resolutionPath;
+                }
+            }
             $diagnostics["exception"] = $page->exception::class;
             $diagnostics["exception message"] = $page->exception->getMessage();
             $diagnostics["file"] = $page->exception->getFile();
             $diagnostics["line"] = $page->exception->getLine();
-            $diagnostics["trace"] = $page->exception->getTraceAsString();
         }
 
         return $diagnostics;
     }
 
+    private function suggestion(ErrorPage $page, ?string $allow): ?string
+    {
+        foreach ([...$page->causes(), $page->exception] as $cause) {
+            if ($cause instanceof CircularDependencyException) {
+                return "Find the repeated service in the resolution chain. Break the cycle by moving shared work into a separate service.";
+            }
+            if ($cause instanceof ScopedDependencyException) {
+                return "Make the consuming service scoped or pass the request-specific value to a method on the singleton.";
+            }
+            if ($cause instanceof DependencyResolutionException) {
+                return "Run php atom services:list and check the binding for the missing dependency. "
+                    . "Verify that its service provider is registered.";
+            }
+            if ($cause instanceof ViewParseException) {
+                return "Check the highlighted template line and its matching tag or directive. A missing closing tag points to its opener.";
+            }
+            if ($cause instanceof ViewRenderException) {
+                return "Check the failing template expression against the data passed to the view. "
+                    . "For a component tag, verify its registered name and attributes.";
+            }
+        }
+
+        return match (HttpStatus::tryFrom($page->status)) {
+            HttpStatus::NotFound => $page->exception === null
+                ? "Run php atom routes:list and compare the path with the registered routes, including group and module prefixes."
+                : "Check that the requested resource exists and that the handler received the expected identifier.",
+            HttpStatus::MethodNotAllowed => $allow !== null && trim($allow) !== ""
+                ? "Use one of the allowed methods ($allow) or register the intended method for this path."
+                : "Run php atom routes:list to check which methods are registered for this path.",
+            HttpStatus::BadRequest => $page->request->hasInvalidJsonBody()
+                ? "Send a valid JSON object or array. Check for trailing commas and double-quote property names."
+                : "Compare route, query and form values with the handler’s parameter names and types.",
+            HttpStatus::Unauthorized => "Check that the request includes the credentials or session cookie required by the authentication middleware.",
+            HttpStatus::Forbidden => "Check the route’s authorization middleware and the permissions granted to the current user.",
+            HttpStatus::UnprocessableContent => "Compare the submitted fields with the request model’s required fields, types and validation rules.",
+            default => null,
+        };
+    }
+
     private function log(ErrorPage $page): void
     {
-        if ($this->logger === null || $page->exception === null || isset($this->logged[$page->exception])) {
+        if ($this->logger === null || $page->exception === null || $page->id === null || isset($this->loggedIds[$page->exception])) {
             return;
         }
-        $this->logged[$page->exception] = true;
+        $this->loggedIds[$page->exception] = $page->id;
 
         try {
             $context = [

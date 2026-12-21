@@ -22,4 +22,14 @@ final readonly class ErrorPage
         public ?Throwable $exception = null
     ) {
     }
+
+    /** @return list<Throwable> Previous exceptions, starting with the original cause. */
+    public function causes(): array
+    {
+        $causes = [];
+        for ($cause = $this->exception?->getPrevious(); $cause !== null; $cause = $cause->getPrevious()) {
+            $causes[] = $cause;
+        }
+        return array_reverse($causes);
+    }
 }

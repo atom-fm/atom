@@ -1,0 +1,5 @@
+<div class="atom-error-source">
+    @foreach($this->lines as $number => $text)
+        <div aria-current="{{ $number === $this->line ? 'true' : 'false' }}"><span>{{ $number }}</span><code>{{ $text }}</code></div>
+    @endforeach
+</div>

@@ -85,13 +85,13 @@ final class Dispatcher implements RequestHandlerInterface
             return $this->errors()->forStatus(HttpStatus::NotFound->value, $request);
         }
 
+        $matchedRoute = $match->matchedRoute;
+        $context = $this->context;
+        $context->set(MatchedRoute::class, $matchedRoute);
         if ($request->hasInvalidJsonBody()) {
             return $this->errors()->forStatus(HttpStatus::BadRequest->value, $request);
         }
 
-        $matchedRoute = $match->matchedRoute;
-        $context = $this->context;
-        $context->set(MatchedRoute::class, $matchedRoute);
         $scope = $matchedRoute->getRouteEntry()->getMetadataOfType(ModuleScope::class);
         if ($scope instanceof ModuleScope) {
             $context->set(ModuleScope::class, $scope);

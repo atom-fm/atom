@@ -119,14 +119,263 @@ summary:focus-visible {
     outline-offset: 2px;
 }
 
-pre {
+.atom-error-share {
+    padding: 0 var(--atom-error-inset) 1rem;
+    font-size: 0.8125rem;
+}
+
+.atom-error-share button,
+.atom-error-share select {
+    padding: 0.5rem 0.75rem;
+    border: 1px solid #325674;
+    border-radius: 5px;
+    background: #162b3d;
+    color: #b6e3ff;
+    font: 600 0.8125rem system-ui, sans-serif;
+    cursor: pointer;
+}
+
+.atom-error-share select {
+    margin-left: 0.375rem;
+}
+
+.atom-error-share button:hover,
+.atom-error-share select:hover {
+    background: #1c3b54;
+}
+
+.atom-error a[data-file][href] {
+    color: #91d5ff;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+}
+
+.atom-error a[data-file][href]::after {
+    content: " ↗";
+}
+
+.atom-error a[data-file][href]:is(:hover, :focus-visible) {
+    text-decoration: underline;
+}
+
+.atom-error-share [role="status"] {
+    margin-left: 0.5rem;
+    color: #a9e5aa;
+}
+
+.atom-error-share details {
+    margin-top: 0.625rem;
+}
+
+.atom-error-share textarea {
+    display: block;
+    width: 100%;
+    margin-top: 0.5rem;
+    padding: 0.75rem;
+    border: 1px solid var(--atom-error-border);
+    border-radius: 5px;
+    background: #070b12;
+    color: inherit;
+    font: 0.8125rem/1.5 var(--atom-error-mono);
+    resize: vertical;
+}
+
+.atom-error-template p {
+    color: #ffaaaa;
+    font: 0.8125rem/1.5 var(--atom-error-mono);
+}
+
+.atom-error-template,
+.atom-error-resolution {
+    padding: var(--atom-error-inset);
+    border-top: 1px solid var(--atom-error-border);
+}
+
+.atom-error-resolution ol {
+    margin: 0.75rem 0 0;
+    padding-left: 2.25rem;
+    font: 0.8125rem/1.5 var(--atom-error-mono);
+}
+
+.atom-error-resolution li {
+    padding: 0.375rem 0.5rem;
+}
+
+.atom-error-resolution li::marker {
+    color: #91d5ff;
+}
+
+.atom-error-resolution li:last-child {
+    color: #ffaaaa;
+    background: #381d26;
+    border-radius: 4px;
+    font-weight: 600;
+}
+
+.atom-error-request {
+    padding: 0.75rem 1rem;
+    border: 1px solid var(--atom-error-border);
+    border-radius: 5px;
+    background: #0d1117;
+}
+
+.atom-error-request dd {
+    white-space: pre-wrap;
+    font-size: 0.8125rem;
+}
+
+.atom-error-cause {
+    margin: 0;
+    border-top: 1px solid var(--atom-error-border);
+}
+
+.atom-error-cause > summary {
+    width: 100%;
+    padding: 1rem var(--atom-error-inset);
+    font: 0.8125rem/1.5 var(--atom-error-mono);
+}
+
+.atom-error-cause > summary strong {
+    color: #f6c177;
+    margin-right: 0.5rem;
+    font: 600 0.875rem system-ui, sans-serif;
+}
+
+.atom-error-cause > summary:hover {
+    background: #ffffff08;
+}
+
+.atom-cause-message {
+    display: block;
+    margin-top: 0.375rem;
+    color: #f5f7fa;
+}
+
+.atom-error-cause .atom-error-diagnostics {
+    padding-block: 0.125rem 1rem;
+}
+
+.atom-error-trace > summary {
+    margin-bottom: 0.5rem;
+}
+
+.atom-trace-group {
+    margin: 0.5rem 0;
+    border: 1px solid var(--atom-error-border);
+    border-radius: 5px;
+}
+
+.atom-trace-group > summary {
+    width: 100%;
+    padding: 0.5rem 0.75rem;
+    font-size: 0.8125rem;
+}
+
+.atom-trace-group > summary span {
+    margin-left: 0.25rem;
+    padding: 0.0625rem 0.4rem;
+    border-radius: 1rem;
+    background: #ffffff12;
+    font: 0.75rem var(--atom-error-mono);
+}
+
+.atom-trace-group[data-kind="app"] {
+    border-left: 3px solid #38bdf8;
+    background: #101e2c;
+}
+
+.atom-trace-group[data-kind="app"] > summary {
+    color: #91d5ff;
+}
+
+.atom-trace-group > summary:hover {
+    background: #ffffff08;
+}
+
+.atom-error-frame {
+    margin: 0;
+    border-top: 1px solid var(--atom-error-border);
+    font: 0.8125rem/1.5 var(--atom-error-mono);
+}
+
+div.atom-error-frame,
+.atom-error-frame > summary {
+    width: 100%;
+    padding: 0.625rem 0.5rem;
+}
+
+.atom-error-frame > summary {
+    color: #d8dee9;
+}
+
+.atom-error-frame > summary:hover,
+.atom-error-frame[open] > summary {
+    color: #91d5ff;
+    background: #162130;
+}
+
+.atom-error-frame small {
+    display: block;
+    color: var(--atom-error-muted);
+    font: 400 0.75rem/1.5 var(--atom-error-mono);
+}
+
+.atom-error-frame .atom-error-source {
+    margin: 0 0 0.625rem;
+}
+
+.atom-error-source {
     margin: 0.5rem 0 0;
     padding: 0.75rem;
     border-radius: 6px;
     background: #070b12;
     font: 0.8125rem/1.5 var(--atom-error-mono);
+}
+
+.atom-error-source code {
     white-space: pre-wrap;
 }
+
+.atom-error-source {
+    padding-inline: 0;
+    tab-size: 4;
+}
+
+.atom-error-source > div {
+    display: grid;
+    grid-template-columns: 7ch minmax(0, 1fr);
+    gap: 1ch;
+    padding: 0.1rem 0.75rem 0.1rem 0;
+    border-left: 3px solid transparent;
+}
+
+.atom-error-source > div > span {
+    color: var(--atom-error-muted);
+    text-align: right;
+    user-select: none;
+}
+
+.atom-error-source code {
+    font: inherit;
+}
+
+.atom-error-source [aria-current="true"] {
+    border-color: #ff8585;
+    background: #381d26;
+    color: #fff1f1;
+}
+
+.atom-error-source [aria-current="true"] > span {
+    color: #ffaaaa;
+    font-weight: 700;
+}
+
+.atom-error-source .php-keyword { color: #ff97b8; }
+.atom-error-source .php-variable { color: #91d5ff; }
+.atom-error-source .php-name { color: #ceb6ff; }
+.atom-error-source .php-string { color: #a9e5aa; }
+.atom-error-source .php-number { color: #ffd292; }
+.atom-error-source .php-comment { color: #a0afc0; font-style: italic; }
 
 @media (max-width: 32rem) {
     dl {

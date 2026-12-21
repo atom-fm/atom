@@ -1,4 +1,67 @@
 <ErrorPages.Summary :page="$this->error" />
 @if($this->diagnostics !== [])
-    <ErrorPages.Diagnostics :fields="$this->diagnostics" class="atom-error-diagnostics" />
+    <div class="atom-error-share">
+        <button type="button" hidden>Copy error details</button>
+        @if(isset($this->diagnostics["exception"]))
+            <select class="atom-dev-editor" aria-label="Open source in" :data-root="$this->root ?? getcwd()" hidden></select>
+        @endif
+        <span role="status"></span>
+        <details>
+            <summary>Review sanitized details</summary>
+            <textarea readonly rows="8" spellcheck="false" aria-label="Sanitized error details">{{ $this->shareableDetails() }}</textarea>
+        </details>
+    </div>
+    <script>
+        (function () {
+            const panel = document.currentScript.previousElementSibling;
+            const button = panel.querySelector("button");
+            const status = panel.querySelector("[role=status]");
+            const text = panel.querySelector("textarea");
+            button.hidden = false;
+            button.addEventListener("click", async function () {
+                try {
+                    await navigator.clipboard.writeText(text.value);
+                    status.textContent = "Copied";
+                } catch {
+                    panel.querySelector("details").open = true;
+                    text.focus();
+                    text.select();
+                    status.textContent = "Copy the selected text manually.";
+                }
+            });
+        })();
+    </script>
+    @if(isset($this->diagnostics["template"]))
+        <section class="atom-error-template">
+            <h2>Template error</h2>
+            <p><a :data-file="$this->diagnostics['template']['file']" :data-line="$this->diagnostics['template']['line']">{{ $this->diagnostics["template"]["file"] }}:{{ $this->diagnostics["template"]["line"] }}</a></p>
+            @if($this->templateSource !== [])
+                <ErrorPages.Source :lines="$this->templateSource" :line="$this->diagnostics['template']['line']" />
+            @endif
+        </section>
+    @endif
+    @if(isset($this->diagnostics["resolutionPath"]))
+        <section class="atom-error-resolution">
+            <h2>Dependency resolution chain</h2>
+            <ol>
+                @foreach($this->diagnostics["resolutionPath"] as $step)
+                    <li>{{ $step }}</li>
+                @endforeach
+            </ol>
+        </section>
+    @endif
+    @foreach($this->causes as $index => $cause)
+        <details class="atom-error-cause" :open="$index === 0">
+            <summary>
+                <strong>{{ $index === 0 ? "Root cause" : "Wrapped by" }}</strong>
+                <span>{{ $cause["fields"]["exception"] }}</span>
+                <span class="atom-cause-message">{{ $cause["message"] }}</span>
+            </summary>
+            <ErrorPages.Diagnostics :fields="$cause['fields']" :source="$cause['source']" :frames="$cause['frames']" :cause="true" class="atom-error-diagnostics" />
+        </details>
+    @endforeach
+    <ErrorPages.Diagnostics :fields="$this->diagnostics" :source="$this->source" :frames="$this->frames" class="atom-error-diagnostics" />
+    @if(isset($this->diagnostics["exception"]))
+        {{ $this->editorScript() }}
+    @endif
 @endif

@@ -16,7 +16,20 @@ APP_DEBUG=true
 
 Normal status pages contain only a friendly message. Exception pages also contain an error reference, and debug pages show the request method and path, exception type, message, file, line, and trace.
 
+On a local debug page, choose **VS Code** or **PhpStorm** beside **Copy error details**.
+Select a file location to open the reported line, or select the frame name to toggle
+its source preview. Links also work for chained exceptions and file-backed template
+errors. Internal calls have no file to open.
+
+The picker shares the [development toolbar](Modules.md#development-toolbar) editor
+preference on the same browser origin. The toolbar module is optional. The browser
+needs a local editor protocol handler. For PhpStorm, open the application root as
+a project named after that directory. Copied diagnostics omit editor links and
+absolute paths.
+
 Do not enable debug output in production.
+
+For a file-backed `.atom.html` parse or render error, the debug page highlights the failing line alongside the surrounding template markup. The JSON response includes `error.debug.template.file` and `error.debug.template.line`. A missing closing tag or directive points to its opener.
 
 ## JSON Errors
 
@@ -33,6 +46,8 @@ Requests whose `Accept` header contains `application/json` or a `+json` media ty
 ```
 
 Debug details are included under `error.debug` only when `APP_DEBUG` is enabled.
+
+When the injector supplies a resolution path, the debug page lists the dependency chain in order and highlights its final step. The JSON response exposes the same list under `error.debug.resolutionPath`. This also works when another exception wraps the injection failure. Production responses omit this information.
 
 ## Access failures
 

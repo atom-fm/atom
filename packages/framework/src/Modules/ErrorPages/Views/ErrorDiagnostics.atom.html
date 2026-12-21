@@ -1,17 +1,57 @@
 <section {{ $this->attributes->all() }}>
-    <h2>Diagnostics</h2>
+    @if(isset($this->fields["suggestion"]))
+        <h2>Suggested fix</h2>
+        <p>{{ $this->fields["suggestion"] }}</p>
+    @endif
+    @if(!$this->cause)
+        <h2>Diagnostics</h2>
+    @endif
     <dl>
-        @foreach($this->fields as $name => $value)
-            @if($name !== "trace")
-                <dt>{{ ucfirst($name) }}</dt>
+        @foreach($this->diagnosticRows() as $name => $value)
+            <dt>{{ ucfirst($name) }}</dt>
+            @if($name === "file" && isset($this->fields["line"]))
+                <dd><a :data-file="$value" :data-line="$this->fields['line']">{{ $value }}</a></dd>
+            @else
                 <dd>{{ $value }}</dd>
             @endif
         @endforeach
     </dl>
-    @if(isset($this->fields["trace"]))
+    @if(isset($this->fields["request"]))
+        <details class="atom-error-request" open>
+            <summary>Request context</summary>
+            <dl>
+                @foreach($this->requestRows() as $label => $text)
+                    <dt>{{ $label }}</dt>
+                    <dd>{{ $text }}</dd>
+                @endforeach
+            </dl>
+        </details>
+    @endif
+    @if($this->source !== [])
         <details open>
+            <summary>Source code</summary>
+            <ErrorPages.Source :lines="$this->source" :line="$this->fields['line']" />
+        </details>
+    @endif
+    @if(isset($this->fields["exception"]))
+        <details class="atom-error-trace" :open="!$this->cause">
             <summary>Stack trace</summary>
-            <pre>{{ $this->fields["trace"] }}</pre>
+            @foreach($this->groups() as $group)
+                <details class="atom-trace-group" :open="$group['application']" :data-kind="$group['application'] ? 'app' : 'library'">
+                    <summary>{{ $group["label"] }} <span>{{ count($group["indices"]) }}</span></summary>
+                    @foreach($group["indices"] as $index)
+                        @if($this->frames[$index]["source"] !== [])
+                            <details class="atom-error-frame">
+                                <summary>#{{ $index }} {{ $this->frames[$index]["call"] }}<small>{{ $this->frameLocation($index) }}</small></summary>
+                                <ErrorPages.Source :lines="$this->frames[$index]['source']" :line="$this->frames[$index]['line']" />
+                            </details>
+                        @else
+                            <div class="atom-error-frame">#{{ $index }} {{ $this->frames[$index]["call"] }}<small>{{ $this->frameLocation($index) }}</small></div>
+                        @endif
+                    @endforeach
+                </details>
+            @endforeach
+            <div class="atom-error-frame">{main}</div>
         </details>
     @endif
 </section>
