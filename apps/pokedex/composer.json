@@ -53,7 +53,7 @@
             "options": {
                 "symlink": true,
                 "versions": {
-                    "atom-fm/di": "1.1.x-dev"
+                    "atom-fm/di": "1.2.x-dev"
                 },
                 "reference": "none"
             }
@@ -86,7 +86,7 @@
             "options": {
                 "symlink": true,
                 "versions": {
-                    "atom-fm/orm": "2.1.x-dev"
+                    "atom-fm/orm": "2.2.x-dev"
                 },
                 "reference": "none"
             }

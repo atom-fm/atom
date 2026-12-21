@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "779bb1869295bac2aafcca4d03f05d74",
+    "content-hash": "49df0f25cd2d2fd3a3a318ff7d625fd6",
     "packages": [
         {
             "name": "atom-fm/client",
@@ -198,7 +198,7 @@
         },
         {
             "name": "atom-fm/di",
-            "version": "1.1.x-dev",
+            "version": "1.2.x-dev",
             "dist": {
                 "type": "path",
                 "url": "../../packages/di"
@@ -213,7 +213,7 @@
             "type": "library",
             "extra": {
                 "branch-alias": {
-                    "dev-master": "0.1.x-dev"
+                    "dev-master": "1.2.x-dev"
                 }
             },
             "autoload": {
@@ -253,12 +253,12 @@
             "dist": {
                 "type": "path",
                 "url": "../../packages/framework",
-                "reference": "984df999363a819a35dbf1ea2137aa5150c8a6cc"
+                "reference": "82db0af417c4b2bde498be7c90deed71809845b9"
             },
             "require": {
                 "atom-fm/client": "^0.1",
                 "atom-fm/console": "^1.1",
-                "atom-fm/di": "^1.1",
+                "atom-fm/di": "^1.2",
                 "atom-fm/mail": "^1.0",
                 "atom-fm/page": "^1.0",
                 "atom-fm/profiler": "^1.0",
@@ -271,14 +271,14 @@
             },
             "conflict": {
                 "atom-fm/database": "<2.0 || >=3.0",
-                "atom-fm/orm": "<2.1 || >=3.0",
+                "atom-fm/orm": "<2.2 || >=3.0",
                 "atom-fm/sql": "<2.0 || >=3.0",
                 "symfony/mailer": ">=8.0.0 <8.1.12",
                 "symfony/mime": ">=7.4.0 <7.4.22 || >=8.0.0 <8.1.10"
             },
             "require-dev": {
                 "atom-fm/database": "^2.0",
-                "atom-fm/orm": "^2.1",
+                "atom-fm/orm": "^2.2",
                 "atom-fm/sql": "^2.0",
                 "phpbench/phpbench": "~1.4.0",
                 "phpstan/phpstan": "^2.2",
@@ -383,7 +383,7 @@
         },
         {
             "name": "atom-fm/orm",
-            "version": "2.1.x-dev",
+            "version": "2.2.x-dev",
             "dist": {
                 "type": "path",
                 "url": "../../packages/orm"
@@ -400,7 +400,7 @@
             "type": "library",
             "extra": {
                 "branch-alias": {
-                    "dev-master": "2.1.x-dev"
+                    "dev-master": "2.2.x-dev"
                 }
             },
             "autoload": {

@@ -26,7 +26,7 @@
                     "atom-fm/client": "0.1.x-dev",
                     "atom-fm/page": "1.0.x-dev",
                     "atom-fm/view": "1.2.x-dev",
-                    "atom-fm/di": "1.1.x-dev",
+                    "atom-fm/di": "1.2.x-dev",
                     "atom-fm/validation": "1.0.x-dev",
                     "atom-fm/profiler": "1.0.x-dev",
                     "atom-fm/mail": "1.0.x-dev",
