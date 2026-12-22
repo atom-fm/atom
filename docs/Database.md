@@ -199,7 +199,7 @@ The email worker ticket has the highest priority overall, but its status is `clo
 Apps that use Framework database services, migrations, or the database queue driver need `atom-fm/database`. Composer installs ORM and SQL with it.
 
 ```bash
-composer require "atom-fm/database:^2.0"
+composer require "atom-fm/database:^2.1"
 ```
 
 Then register database services in the application. The provider configures the connection and adds the migration and seeder commands to `php atom`.

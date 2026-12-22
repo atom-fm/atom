@@ -2,7 +2,7 @@
 
 Atom SQL builds parameterized statements for SQLite, MySQL, PostgreSQL, and Firebird 5 (SQL dialect 3). It returns the SQL and parameters so the application can execute them using its own connection.
 
-Install with `composer require "atom-fm/sql:^2.0"`. PHP 8.4 is required.
+Install with `composer require "atom-fm/sql:^2.1"`. PHP 8.4 is required.
 
 ```php
 use Atom\Sql\Compiler\SqliteCompiler;

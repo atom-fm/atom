@@ -7,7 +7,7 @@ Enable the PDO extension for the database you want to use.
 ## Installation
 
 ```sh
-composer require "atom-fm/database:^2.0"
+composer require "atom-fm/database:^2.1"
 ```
 
 Composer installs `atom-fm/orm` and `atom-fm/sql` as dependencies.

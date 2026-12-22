@@ -6,7 +6,7 @@
     "require": {
         "php": "^8.4",
         "atom-fm/framework": "^0.5",
-        "atom-fm/database": "^2.0",
+        "atom-fm/database": "^2.1",
         "league/commonmark": "^2.9",
         "symfony/yaml": "^7.3 || ^8.0",
         "phiki/phiki": "^2.2"
@@ -45,7 +45,7 @@
             "options": {
                 "symlink": true,
                 "versions": {
-                    "atom-fm/database": "2.0.x-dev"
+                    "atom-fm/database": "2.1.x-dev"
                 },
                 "reference": "none"
             }
@@ -89,7 +89,7 @@
             "options": {
                 "symlink": true,
                 "versions": {
-                    "atom-fm/orm": "2.2.x-dev"
+                    "atom-fm/orm": "2.3.x-dev"
                 },
                 "reference": "none"
             }
@@ -111,7 +111,7 @@
             "options": {
                 "symlink": true,
                 "versions": {
-                    "atom-fm/sql": "2.0.x-dev"
+                    "atom-fm/sql": "2.1.x-dev"
                 },
                 "reference": "none"
             }

@@ -4,17 +4,17 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "a56b973f781822ea9079e29e42137071",
+    "content-hash": "5ec8c38e9cd0a3a83d7b4fbd74cf47ed",
     "packages": [
         {
             "name": "atom-fm/orm",
-            "version": "2.2.x-dev",
+            "version": "2.3.x-dev",
             "dist": {
                 "type": "path",
                 "url": "../orm"
             },
             "require": {
-                "atom-fm/sql": "^2.0",
+                "atom-fm/sql": "^2.1",
                 "ext-pdo": "*",
                 "php": "^8.4"
             },
@@ -25,7 +25,7 @@
             "type": "library",
             "extra": {
                 "branch-alias": {
-                    "dev-master": "2.2.x-dev"
+                    "dev-master": "2.3.x-dev"
                 }
             },
             "autoload": {
@@ -56,7 +56,7 @@
         },
         {
             "name": "atom-fm/sql",
-            "version": "2.0.x-dev",
+            "version": "2.1.x-dev",
             "dist": {
                 "type": "path",
                 "url": "../sql"
@@ -71,7 +71,7 @@
             "type": "library",
             "extra": {
                 "branch-alias": {
-                    "dev-master": "2.0.x-dev"
+                    "dev-master": "2.1.x-dev"
                 }
             },
             "autoload": {

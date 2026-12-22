@@ -5,7 +5,7 @@ Atom ORM provides attribute-based entity mapping, models, relations, and PDO per
 ## Installation
 
 ```sh
-composer require "atom-fm/orm:^2.0"
+composer require "atom-fm/orm:^2.3"
 ```
 
 Use PHP 8.4 with the PDO driver for your database. Composer installs Atom SQL automatically. Atom Database can manage schema and migrations for the same connection.
