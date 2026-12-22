@@ -22,10 +22,6 @@ final readonly class DatabaseDriverFactory
 
     public function create(DatabaseConfig $config): DriverInterface
     {
-        if (!interface_exists(DriverInterface::class)) {
-            throw new DatabaseDriverFactoryException("Database services require atom-fm/database. Install it with composer require atom-fm/database.");
-        }
-
         $driver = strtolower($config->driver);
         if ($driver === "sqlite") {
             return new SqliteDriver($this->path($config->database), $config->options);

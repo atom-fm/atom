@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "b3b7a0c23907cd4b953ffb52f70db16b",
+    "content-hash": "f6e70aa6e608a313e6651a603ee2e78b",
     "packages": [
         {
             "name": "atom-fm/client",
@@ -142,6 +142,60 @@
             }
         },
         {
+            "name": "atom-fm/database",
+            "version": "2.1.x-dev",
+            "dist": {
+                "type": "path",
+                "url": "../../packages/database"
+            },
+            "require": {
+                "atom-fm/orm": "^2.3",
+                "atom-fm/sql": "^2.1",
+                "ext-pdo": "*",
+                "php": "^8.4"
+            },
+            "require-dev": {
+                "phpstan/phpstan": "^2.2",
+                "phpunit/phpunit": "^11.0"
+            },
+            "type": "library",
+            "extra": {
+                "branch-alias": {
+                    "dev-master": "2.1.x-dev"
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Atom\\Database\\": "src/"
+                }
+            },
+            "autoload-dev": {
+                "psr-4": {
+                    "Atom\\Tests\\Database\\": "tests/"
+                }
+            },
+            "scripts": {
+                "test": [
+                    "phpunit"
+                ],
+                "analyse": [
+                    "phpstan analyse --memory-limit=512M"
+                ],
+                "check": [
+                    "@analyse",
+                    "@test"
+                ]
+            },
+            "license": [
+                "MIT"
+            ],
+            "description": "PDO drivers, schema tools, and migrations for PHP",
+            "transport-options": {
+                "symlink": true,
+                "relative": true
+            }
+        },
+        {
             "name": "atom-fm/di",
             "version": "1.2.x-dev",
             "dist": {
@@ -202,10 +256,13 @@
             "require": {
                 "atom-fm/client": "^0.1",
                 "atom-fm/console": "^1.1",
+                "atom-fm/database": "^2.1",
                 "atom-fm/di": "^1.2",
                 "atom-fm/mail": "^1.0",
+                "atom-fm/orm": "^2.3",
                 "atom-fm/page": "^1.0",
                 "atom-fm/profiler": "^1.0",
+                "atom-fm/sql": "^2.1",
                 "atom-fm/validation": "^1.0",
                 "atom-fm/view": "^1.2",
                 "dragonmantank/cron-expression": "^3.6",
@@ -214,22 +271,13 @@
                 "psr/log": "^3.0"
             },
             "conflict": {
-                "atom-fm/database": "<2.0 || >=3.0",
-                "atom-fm/orm": "<2.2 || >=3.0",
-                "atom-fm/sql": "<2.0 || >=3.0",
                 "symfony/mailer": ">=8.0.0 <8.1.12",
                 "symfony/mime": ">=7.4.0 <7.4.22 || >=8.0.0 <8.1.10"
             },
             "require-dev": {
-                "atom-fm/database": "^2.0",
-                "atom-fm/orm": "^2.2",
-                "atom-fm/sql": "^2.0",
                 "phpbench/phpbench": "~1.4.0",
                 "phpstan/phpstan": "^2.2",
                 "phpunit/phpunit": "^11.0"
-            },
-            "suggest": {
-                "atom-fm/database": "Version ^2.0 enables Atom database services and migrations. Installs ORM and SQL."
             },
             "type": "library",
             "extra": {
@@ -367,6 +415,54 @@
             }
         },
         {
+            "name": "atom-fm/orm",
+            "version": "2.3.x-dev",
+            "dist": {
+                "type": "path",
+                "url": "../../packages/orm"
+            },
+            "require": {
+                "atom-fm/sql": "^2.1",
+                "ext-pdo": "*",
+                "php": "^8.4"
+            },
+            "require-dev": {
+                "phpstan/phpstan": "^2.2",
+                "phpunit/phpunit": "^11.0"
+            },
+            "type": "library",
+            "extra": {
+                "branch-alias": {
+                    "dev-master": "2.3.x-dev"
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Atom\\Orm\\": "src/"
+                }
+            },
+            "scripts": {
+                "test": [
+                    "phpunit"
+                ],
+                "analyse": [
+                    "phpstan analyse --memory-limit=512M"
+                ],
+                "check": [
+                    "@analyse",
+                    "@test"
+                ]
+            },
+            "license": [
+                "MIT"
+            ],
+            "description": "Attribute-based PHP models and persistence using PDO",
+            "transport-options": {
+                "symlink": true,
+                "relative": true
+            }
+        },
+        {
             "name": "atom-fm/page",
             "version": "v1.0.0",
             "source": {
@@ -449,6 +545,52 @@
                 "MIT"
             ],
             "description": "In-process timing spans and summaries for PHP",
+            "transport-options": {
+                "symlink": true,
+                "relative": true
+            }
+        },
+        {
+            "name": "atom-fm/sql",
+            "version": "2.1.x-dev",
+            "dist": {
+                "type": "path",
+                "url": "../../packages/sql"
+            },
+            "require": {
+                "php": "^8.4"
+            },
+            "require-dev": {
+                "phpstan/phpstan": "^2.2",
+                "phpunit/phpunit": "^11.0"
+            },
+            "type": "library",
+            "extra": {
+                "branch-alias": {
+                    "dev-master": "2.1.x-dev"
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Atom\\Sql\\": "src/"
+                }
+            },
+            "scripts": {
+                "test": [
+                    "phpunit"
+                ],
+                "analyse": [
+                    "phpstan analyse --memory-limit=512M"
+                ],
+                "check": [
+                    "@analyse",
+                    "@test"
+                ]
+            },
+            "license": [
+                "MIT"
+            ],
+            "description": "Parameterized SQL query builder and dialect compilers for PHP",
             "transport-options": {
                 "symlink": true,
                 "relative": true

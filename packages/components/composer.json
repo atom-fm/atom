@@ -8,6 +8,39 @@
     "repositories": [
         {
             "type": "path",
+            "url": "../database",
+            "options": {
+                "symlink": true,
+                "versions": {
+                    "atom-fm/database": "2.1.x-dev"
+                },
+                "reference": "none"
+            }
+        },
+        {
+            "type": "path",
+            "url": "../orm",
+            "options": {
+                "symlink": true,
+                "versions": {
+                    "atom-fm/orm": "2.3.x-dev"
+                },
+                "reference": "none"
+            }
+        },
+        {
+            "type": "path",
+            "url": "../sql",
+            "options": {
+                "symlink": true,
+                "versions": {
+                    "atom-fm/sql": "2.1.x-dev"
+                },
+                "reference": "none"
+            }
+        },
+        {
+            "type": "path",
             "url": "../client",
             "options": {
                 "symlink": true,

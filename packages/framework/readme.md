@@ -14,7 +14,7 @@ Add the stable framework to a PHP 8.4 or later project.
 composer require atom-fm/framework
 ```
 
-For database services and migrations, install `atom-fm/database`. It brings in `atom-fm/sql` and `atom-fm/orm`. For a complete application, create a project with Atom Starter.
+The 0.5 development line includes `atom-fm/database`, `atom-fm/orm`, and `atom-fm/sql` as runtime dependencies. Register `DatabaseServices` in applications that use a connection or run migrations. For a complete application, create a project with Atom Starter.
 
 ```bash
 composer create-project atom-fm/starter my-app
