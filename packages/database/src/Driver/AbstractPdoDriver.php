@@ -22,7 +22,13 @@ abstract class AbstractPdoDriver implements DriverInterface
 
     public function connect(): PDO
     {
-        $pdo = new PDO($this->dsn, $this->username, $this->password, $this->options);
+        return $this->openConnection($this->options);
+    }
+
+    /** @param array<int, mixed> $options */
+    protected function openConnection(array $options): PDO
+    {
+        $pdo = new PDO($this->dsn, $this->username, $this->password, $options);
         $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
         $pdo->setAttribute(PDO::ATTR_DEFAULT_FETCH_MODE, PDO::FETCH_ASSOC);
 

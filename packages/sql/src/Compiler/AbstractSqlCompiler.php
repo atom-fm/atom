@@ -29,6 +29,7 @@ use RuntimeException;
 abstract class AbstractSqlCompiler implements QueryCompilerInterface
 {
     protected const string IDENTIFIER_QUOTE = "`";
+    protected const string SINGLE_ROW_FROM = "";
     protected const ?string UNBOUNDED_LIMIT = null;
     protected const ?string DELETE_LIMIT_ERROR = null;
 
@@ -68,13 +69,15 @@ abstract class AbstractSqlCompiler implements QueryCompilerInterface
 
     protected function compileSelect(SelectQuery $query): Command
     {
-        $sql = "SELECT " . $this->compileColumns($query->getColumns());
+        $columns = $query->getColumns();
         $from = $query->getFrom();
-        if ($from === null) {
+        if ($from === null && ($columns === [] || $query->getJoins() !== []
+            || array_any($columns, static fn($column) => $column instanceof Column))) {
             throw new RuntimeException("Select query must define a table.");
         }
 
-        $sql .= " FROM " . $this->compileTable($from);
+        $sql = "SELECT " . $this->compileColumns($columns);
+        $sql .= $from === null ? static::SINGLE_ROW_FROM : " FROM " . $this->compileTable($from);
 
         $sql .= $this->clause("", $this->compileJoins($query->getJoins()));
         $sql .= $this->clause("WHERE ", $this->compileWhere($query->getWhere()));
@@ -83,7 +86,7 @@ abstract class AbstractSqlCompiler implements QueryCompilerInterface
         $sql .= $this->clause("ORDER BY ", $this->compileOrderBy($query->getOrderBy()));
         $sql .= $this->compileLimit($query->getLimit(), $query->getOffset());
 
-        return $this->bindings->command($sql);
+        return $this->boundCommand($sql);
     }
 
     protected function compileInsert(InsertQuery $query): Command
@@ -107,7 +110,7 @@ abstract class AbstractSqlCompiler implements QueryCompilerInterface
         $sql .= " (" . implode(", ", array_map(fn(string $column) => $this->compileColumn(Column::from($column)), $columns)) . ")";
         $sql .= " VALUES " . $this->compileValueList(array_values($values));
 
-        return $this->bindings->command($sql);
+        return $this->boundCommand($sql);
     }
 
     protected function defaultValuesClause(): string
@@ -128,7 +131,7 @@ abstract class AbstractSqlCompiler implements QueryCompilerInterface
         if ($query->update !== []) {
             $sql .= $this->compileUpsertConflict($query);
         }
-        return $this->bindings->command($sql);
+        return $this->boundCommand($sql);
     }
 
     protected function compileUpsertConflict(UpsertQuery $query): string
@@ -162,7 +165,7 @@ abstract class AbstractSqlCompiler implements QueryCompilerInterface
         $sql = "UPDATE " . $this->compileTable($table) . " SET " . implode(", ", $assignments);
         $sql .= $this->clause("WHERE ", $this->compileWhere($query->getWhere()));
 
-        return $this->bindings->command($sql);
+        return $this->boundCommand($sql);
     }
 
     protected function compileDelete(DeleteQuery $query): Command
@@ -177,7 +180,7 @@ abstract class AbstractSqlCompiler implements QueryCompilerInterface
 
         $sql .= $this->compileDeleteLimit($query->getLimit());
 
-        return $this->bindings->command($sql);
+        return $this->boundCommand($sql);
     }
 
     /**
@@ -346,6 +349,11 @@ abstract class AbstractSqlCompiler implements QueryCompilerInterface
     protected function compileGroupBy(array $columns): string
     {
         return implode(", ", array_map(fn(Column $column) => $this->compileColumn($column), $columns));
+    }
+
+    protected function boundCommand(string $sql): Command
+    {
+        return $this->bindings->command($sql);
     }
 
     protected function bind(mixed $value): string

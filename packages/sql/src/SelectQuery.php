@@ -83,7 +83,7 @@ final class SelectQuery implements SqlQueryInterface
     }
 
     /** @param array<string, mixed> $parameters */
-    public function scalarColumn(string $expression, string $alias, array $parameters = []): self
+    public function scalarColumn(string $expression, ?string $alias = null, array $parameters = []): self
     {
         $this->columns[] = SelectExpression::scalar($expression, $alias, $parameters);
         return $this;

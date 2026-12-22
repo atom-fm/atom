@@ -30,7 +30,7 @@ final readonly class SelectExpression
     }
 
     /** @param array<string, mixed> $parameters */
-    public static function scalar(string $expression, string $alias, array $parameters = []): self
+    public static function scalar(string $expression, ?string $alias = null, array $parameters = []): self
     {
         return new self($expression, $alias, aggregate: false, parameters: $parameters);
     }

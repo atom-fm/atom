@@ -1,5 +1,27 @@
 # Database
 
+To evaluate an expression once across the supported databases, use
+`$connection->scalar(Query::select()->scalarColumn("1"))`. The SQL compiler
+supplies a one-row source when the database requires one.
+
+The query builder quotes table and column names for the active database.
+In handwritten SQL, use `Connection::quoteIdentifier()` for one literal name
+at a time. For a qualified name, quote the table and column separately and
+join them with a dot. Bind data values as parameters.
+
+```php
+$table = $connection->quoteIdentifier("articles");
+$status = $connection->quoteIdentifier("status");
+$rows = $connection->all("SELECT * FROM {$table} WHERE {$status} = :status", ["status" => "published"]);
+```
+
+For Firebird 5, use `Connection::firebird()` with an existing database
+and the `pdo_firebird` extension. Pass the connection to `Migrator::create()`
+to run migrations, then use the declared table and column names in queries.
+See the [database package guide](../packages/database/README.md) for connection
+and migration options and the [SQL package guide](../packages/sql/readme.md)
+for identifier casing and dialect limits.
+
 ## Column converters
 
 Use the existing Column converter argument for bidirectional property/storage conversion:
@@ -214,6 +236,9 @@ Supported driver values:
 - `pgsql`
 - `postgres`
 - `postgresql`
+- `firebird`
+
+For Firebird 5, set `DB_DRIVER=firebird`, `DB_DATABASE` to an existing database alias or server-side file path, and supply `DB_USERNAME` and `DB_PASSWORD`. The connection defaults to localhost and UTF8. Set `DB_HOST`, `DB_PORT`, or `DB_CHARSET` to override those settings.
 
 PostgreSQL has unit-level driver, SQL compiler, schema compiler, migration repository, inspector, resetter, and lock support. Real PostgreSQL integration tests are still optional and not part of the default test suite.
 

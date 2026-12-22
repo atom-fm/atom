@@ -8,6 +8,7 @@ use Atom\Sql\Column;
 use Atom\Sql\Command;
 use Atom\Sql\Join;
 use Atom\Sql\Op;
+use Atom\Sql\Query;
 use Atom\Sql\SelectQuery;
 use Atom\Sql\WhereGroup;
 use InvalidArgumentException;
@@ -483,10 +484,10 @@ final class DbSelect
     public function exists(): bool
     {
         $command = $this->db->compile($this->query);
-        return (bool) $this->db->scalar(
-            "SELECT CASE WHEN EXISTS ({$command->sql}) THEN 1 ELSE 0 END",
-            $command->parameters
-        );
+        return (bool) $this->db->scalar(Query::select()->scalarColumn(
+            "CASE WHEN EXISTS ({$command->sql}) THEN 1 ELSE 0 END",
+            parameters: $command->parameters
+        ));
     }
 
     public function total(string $column = "*"): int

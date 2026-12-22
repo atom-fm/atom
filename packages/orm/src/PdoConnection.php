@@ -137,7 +137,7 @@ class PdoConnection
      */
     public function insertWithGeneratedKey(InsertQuery $query, string $column): array
     {
-        if ($this->pdo()->getAttribute(PDO::ATTR_DRIVER_NAME) === "pgsql") {
+        if (in_array($this->pdo()->getAttribute(PDO::ATTR_DRIVER_NAME), ["pgsql", "firebird"], true)) {
             $command = $this->compile($query);
             $identifier = '"' . str_replace('"', '""', $column) . '"';
             $id = $this->scalar(new Command($command->sql . " RETURNING " . $identifier, $command->parameters));
@@ -185,6 +185,7 @@ class PdoConnection
                 "sqlite" => in_array((int) $driverCode, [1555, 2067], true),
                 "mysql" => (int) $driverCode === 1062,
                 "pgsql" => $sqlState === "23505",
+                "firebird" => (int) $driverCode === -803,
                 default => false,
             };
 

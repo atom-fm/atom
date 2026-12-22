@@ -6,9 +6,10 @@ namespace Atom\Sql;
 
 final class Query
 {
-    public static function select(string $table): SelectQuery
+    public static function select(?string $table = null): SelectQuery
     {
-        return (new SelectQuery())->from($table);
+        $query = new SelectQuery();
+        return $table === null ? $query : $query->from($table);
     }
 
     public static function insert(string $table): InsertQuery

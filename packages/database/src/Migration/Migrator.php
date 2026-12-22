@@ -7,6 +7,7 @@ namespace Atom\Database\Migration;
 use Atom\Database\Connection;
 use Atom\Database\Driver\TransactionalSchemaInterface;
 use Atom\Database\Lock\LockManagerInterface;
+use Atom\Database\Migration\Driver\FirebirdMigrationDriver;
 use Atom\Database\Schema\Schema;
 use Atom\Database\Schema\SchemaPlan;
 use RuntimeException;
@@ -107,6 +108,16 @@ final readonly class Migrator
                 return new MigrationRunResult([]);
             }
 
+            // Firebird needs committed table metadata before it can prepare the history insert.
+            if ($history instanceof MigrationRepository
+                && $history->driver() instanceof FirebirdMigrationDriver
+                && !$history->exists()
+            ) {
+                if ($this->connection->pdo()->inTransaction()) {
+                    throw new RuntimeException("Create the Firebird migration history table before starting the outer transaction.");
+                }
+                $history->create();
+            }
             $batch = $history->latestBatch() + 1;
             $migrated = [];
 

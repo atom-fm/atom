@@ -12,6 +12,7 @@ use Atom\Database\Connection;
 use Atom\Database\Driver\AbstractPdoDriver;
 use Atom\Database\Driver\SqliteDriver;
 use Atom\Router\RouteConflictChecker;
+use Atom\Sql\Query;
 use PDO;
 use Throwable;
 
@@ -83,7 +84,7 @@ final readonly class DoctorCommand
                 }
             }
 
-            if ((string) $connection->scalar("SELECT 1") !== "1") {
+            if ((string) $connection->scalar(Query::select()->scalarColumn("1")) !== "1") {
                 return ["Database", "FAIL", "Unexpected result from SELECT 1"];
             }
             $name = $connection->pdo()->getAttribute(PDO::ATTR_DRIVER_NAME);

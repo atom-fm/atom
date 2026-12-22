@@ -1,6 +1,6 @@
 # Atom Database
 
-Use PDO drivers, schema tools, and migrations for SQLite, MySQL, and PostgreSQL.
+Use PDO drivers, schema tools, and migrations for SQLite, MySQL, PostgreSQL, and Firebird 5.
 The package uses Atom ORM for PDO execution and Atom SQL for query compilation.
 Enable the PDO extension for the database you want to use.
 
@@ -76,6 +76,17 @@ $connection = Connection::postgres("app", username: $username, password: $passwo
 Both default to `localhost` and accept named `host`, `port`, and `options`
 arguments. MySQL also accepts `charset`, which defaults to `utf8mb4`.
 
+For Firebird, enable `pdo_firebird` and pass an existing database alias or
+server-side file path. The driver uses SQL dialect 3 and defaults to UTF8.
+
+```php
+$connection = Connection::firebird("app", username: $username, password: $password);
+```
+
+Supply `host: null` and a local database path for an embedded connection.
+Migrations quote table and column names exactly as declared, so a migration
+that creates `articles` works with `Query::select("articles")`.
+
 For named migration classes, pass the directory's root namespace as a third
 argument, for example `namespace: "App\\Migrations"`. The factory uses the
 `migrations` history table and the connection driver's lock manager. Use
@@ -84,6 +95,11 @@ the constructor to supply a custom repository or lock manager.
 SQLite stores locks beside each database file. Connections to the same file
 share migration locks, while separate files in the same directory can migrate
 independently. Each `:memory:` connection has its own locks.
+
+Firebird migration runners on any host coordinate through a database row lock.
+The driver creates the reserved table `"atom_migration_locks"` on first use.
+A dedicated connection holds the lock until release or disconnect. Schema
+reset preserves this table so the lock covers the entire rebuild.
 
 ## Inspect, preview, and roll back
 
@@ -119,18 +135,24 @@ documentation for the APIs below.
 
 | Area | API |
 | --- | --- |
-| Connections | Construct `Connection` with `SqliteDriver`, `MySqlDriver`, or `PostgresDriver`. Use the inherited ORM connection API for queries and transactions. |
+| Connections | Construct `Connection` with `SqliteDriver`, `MySqlDriver`, `PostgresDriver`, or `FirebirdDriver`. Use the inherited ORM connection API for queries and transactions. |
 | Schema | Define changes with `Schema`, `Table`, and their column and index builders. Use the driver's schema inspector to check tables and columns. |
 | Migrations | Implement `Migration::up()` and supply `down()` for reversible migrations. Discover anonymous or named migrations using `MigrationDiscovery` and `MigrationOptions`. Use `Migrator` to inspect status, preview SQL, apply pending migrations, or roll back batches. |
 | History and locks | Use `MigrationRepository` for history and the driver's lock manager for migration coordination. The migrator accepts the repository and lock-manager interfaces for custom implementations. |
 
 `hasTable()` checks for tables and returns false for views on SQLite,
-MySQL, and PostgreSQL.
+MySQL, PostgreSQL, and Firebird.
 
 Discovery rejects duplicate migration filenames across subdirectories before
 applying any migration or invoking the reset callback. Rollback stops at a
-migration without `down()` and keeps its history entry. SQLite and PostgreSQL apply each migration's schema
+migration without `down()` and keeps its history entry. SQLite, PostgreSQL, and Firebird apply each migration's schema
 and history changes together. MySQL DDL can commit implicitly.
+
+Firebird creates the history table before the first migration transaction.
+If you wrap the first run in your own transaction, create the history table
+with `MigrationRepository::create()` before opening that transaction.
+Put data writes that use newly created Firebird tables in a later migration
+so the table definitions are committed before the writes are prepared.
 
 The concrete dialect compilers, schema operation and batch representations,
 history SQL drivers, and lock implementations are implementation details.
@@ -149,6 +171,12 @@ database while holding the migration lock. Framework's database queue uses
 `Connection` for its queries and transactions.
 
 ## Local verification
+
+To include the embedded Firebird round-trip test in `composer check`, set
+`ATOM_FIREBIRD_TEST_FILE` to the path of an empty disposable Firebird 5
+database and enable the embedded engine for the PHP Firebird client.
+For TCP, also set `ATOM_FIREBIRD_TEST_HOST`, `ATOM_FIREBIRD_TEST_USER`,
+and `ATOM_FIREBIRD_TEST_PASSWORD`.
 
 From the monorepo root, run the smoke script with this package's autoloader
 after installing its Composer dependencies.

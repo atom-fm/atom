@@ -21,6 +21,10 @@ use Atom\Sql\Command;
 
 abstract class AbstractSchemaCompiler implements SchemaCompilerInterface
 {
+    protected const string ADD_COLUMN = " ADD COLUMN ";
+    protected const string DROP_COLUMN = " DROP COLUMN ";
+    protected const bool UNIQUE_AS_CONSTRAINT = false;
+
     public function compile(Schema $schema): SchemaPlan
     {
         $plan = new SchemaPlan();
@@ -62,9 +66,7 @@ abstract class AbstractSchemaCompiler implements SchemaCompilerInterface
             $table->columns()
         );
 
-        foreach ($table->foreignKeys() as $foreignKey) {
-            $columns[] = $this->compileForeignKey($foreignKey);
-        }
+        array_push($columns, ...$this->compileConstraints($table));
 
         return $this->command("CREATE TABLE " . $this->name($table->name) . " (" . implode(", ", $columns) . ")");
     }
@@ -78,23 +80,42 @@ abstract class AbstractSchemaCompiler implements SchemaCompilerInterface
 
         foreach ($table->columns() as $column) {
             $commands[] = $this->command(
-                "ALTER TABLE " . $this->name($table->name) . " ADD COLUMN " . $this->compileColumn($column, false)
+                "ALTER TABLE " . $this->name($table->name) . static::ADD_COLUMN . $this->compileColumn($column, false)
             );
         }
 
-        foreach ($table->foreignKeys() as $foreignKey) {
+        foreach ($this->compileConstraints($table) as $constraint) {
             $commands[] = $this->command(
-                "ALTER TABLE " . $this->name($table->name) . " ADD " . $this->compileForeignKey($foreignKey)
+                "ALTER TABLE " . $this->name($table->name) . " ADD " . $constraint
             );
         }
 
         foreach ($table->droppedColumns() as $column) {
             $commands[] = $this->command(
-                "ALTER TABLE " . $this->name($table->name) . " DROP COLUMN " . $this->name($column)
+                "ALTER TABLE " . $this->name($table->name) . static::DROP_COLUMN . $this->name($column)
             );
         }
 
         return $commands;
+    }
+
+    /** @return list<string> */
+    private function compileConstraints(Table $table): array
+    {
+        $constraints = [];
+        if (static::UNIQUE_AS_CONSTRAINT) {
+            foreach ($this->indexDefinitions($table) as $index) {
+                if ($index->unique) {
+                    $name = $index->name ?? $this->defaultIndexName($table->name, $index);
+                    $columns = implode(", ", array_map($this->name(...), $index->columns));
+                    $constraints[] = "CONSTRAINT " . $this->name($name) . " UNIQUE ({$columns})";
+                }
+            }
+        }
+        foreach ($table->foreignKeys() as $foreignKey) {
+            $constraints[] = $this->compileForeignKey($foreignKey);
+        }
+        return $constraints;
     }
 
     private function compileForeignKey(ForeignKeyDefinition $foreignKey): string
@@ -141,6 +162,18 @@ abstract class AbstractSchemaCompiler implements SchemaCompilerInterface
         }
 
         $table = $operation->table;
+        $commands = [];
+        foreach ($this->indexDefinitions($table) as $index) {
+            if (!static::UNIQUE_AS_CONSTRAINT || !$index->unique) {
+                $commands[] = $this->compileIndex($table->name, $index);
+            }
+        }
+        return $commands;
+    }
+
+    /** @return IndexDefinition[] */
+    private function indexDefinitions(Table $table): array
+    {
         $indexes = $table->indexes();
 
         foreach ($table->columns() as $column) {
@@ -151,10 +184,7 @@ abstract class AbstractSchemaCompiler implements SchemaCompilerInterface
             }
         }
 
-        return array_map(
-            fn(IndexDefinition $index): Command => $this->compileIndex($table->name, $index),
-            $indexes
-        );
+        return $indexes;
     }
 
     protected function compileIndex(string $table, IndexDefinition $index): Command

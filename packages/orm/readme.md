@@ -162,7 +162,7 @@ listener with `$connection->swapQueryListener($previous)` in a `finally` block.
 
 When executing a query builder or a compiled `Command`, pass execution parameters to override bindings by placeholder name. For example, `["id" => 2]` and `[":id" => 2]` both override `:id`. Other bindings keep their compiled values.
 
-On PostgreSQL, entity inserts read generated primary keys directly from the inserted row using `RETURNING`.
+On PostgreSQL and Firebird 5, entity inserts read generated primary keys directly from the inserted row using `RETURNING`. For standalone Firebird connections, pair `pdo_firebird` with `Atom\Sql\Compiler\FirebirdCompiler`.
 
 When an entity has a generated primary key and no insertable columns, `save()` lets the database supply the defaults and assigns the generated key to the entity.
 
@@ -200,7 +200,12 @@ SQL `NULL` stays `null`, and JSON `[]` stays an empty list. Malformed or non-arr
 
 Custom stateless converters implement `Atom\Orm\ColumnConverterInterface` (`fromDatabase()` and `toDatabase()`) and have a parameterless constructor. Values pass through the column converter before the model's general toDatabaseValue conversion.
 
-## MySQL and PostgreSQL integration tests
+## Database integration tests
+
+To run the separate Firebird model test from the ORM package, set
+`ATOM_FIREBIRD_TEST_DSN` to a PDO DSN for a disposable Firebird 5 database
+and supply `ATOM_FIREBIRD_TEST_USER` and `ATOM_FIREBIRD_TEST_PASSWORD`.
+Run `php vendor/bin/phpunit -c phpunit.integration.xml --filter FirebirdModelTest`.
 
 From a monorepo checkout, run these commands in this package directory. Use Docker Compose and PHP 8.4 with `pdo_mysql` and `pdo_pgsql` enabled.
 

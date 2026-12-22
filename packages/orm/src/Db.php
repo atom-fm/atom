@@ -279,19 +279,18 @@ final readonly class Db
             return [];
         }
 
-        $columns = [];
-        $parameters = [];
+        $select = Query::select();
+        $index = 0;
         foreach ($queries as $name => $query) {
             if (!is_string($name) || $name === "" || !$query instanceof DbSelect) {
                 throw new \InvalidArgumentException("Counts require a query for each non-empty string key.");
             }
-            $index = count($columns);
             $command = $query->countCommand($this->connection)->withParameterPrefix("c{$index}_");
-            $columns[] = "({$command->sql}) AS c{$index}";
-            $parameters += $command->parameters;
+            $select->scalarColumn("({$command->sql})", "c{$index}", $command->parameters);
+            $index++;
         }
 
-        $row = $this->first("SELECT " . implode(", ", $columns), $parameters);
+        $row = $this->first($select);
         return array_combine(array_keys($queries), array_map("intval", array_values($row)));
     }
 

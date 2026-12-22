@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Atom\Queue;
 
 use Atom\Database\Connection;
+use Atom\Sql\Op;
+use Atom\Sql\Query;
 use JsonException;
 use Throwable;
 
@@ -25,17 +27,17 @@ final readonly class DatabaseQueue implements DeferrableQueueInterface
     public function push(JobEnvelope $job): void
     {
         $this->connection->execute(
-            "INSERT INTO {$this->table} (id, queue, type, payload, attempts, available_at, reserved_at, reservation_id, created_at) " .
-            "VALUES (:id, :queue, :type, :payload, :attempts, :available_at, NULL, NULL, :created_at)",
-            [
+            Query::insert($this->table)->values([
                 "id" => $job->id,
                 "queue" => $job->queue,
                 "type" => $job->type,
                 "payload" => $this->payloadJson($job),
                 "attempts" => $job->attempts,
                 "available_at" => $job->availableAt,
+                "reserved_at" => null,
+                "reservation_id" => null,
                 "created_at" => $job->createdAt,
-            ]
+            ])
         );
     }
 
@@ -45,10 +47,13 @@ final readonly class DatabaseQueue implements DeferrableQueueInterface
             $now = time();
             $expired = $now - max(1, $retryAfter);
             $row = $this->connection->first(
-                "SELECT id, queue, type, payload, attempts, available_at, reserved_at, reservation_id, created_at " .
-                "FROM {$this->table} WHERE queue = :queue AND available_at <= :now " .
-                "AND (reserved_at IS NULL OR reserved_at <= :expired) ORDER BY available_at, id LIMIT 1",
-                ["queue" => $queue, "now" => $now, "expired" => $expired]
+                Query::select($this->table)
+                    ->columns("id", "queue", "type", "payload", "attempts", "available_at", "reserved_at", "reservation_id", "created_at")
+                    ->where("queue", $queue)
+                    ->where("available_at", Op::lte($now))
+                    ->whereExp("(reserved_at IS NULL OR reserved_at <= :expired)", ["expired" => $expired])
+                    ->orderBy("available_at", "id")
+                    ->limit(1)
             );
             if ($row === null) {
                 return null;
@@ -56,17 +61,12 @@ final readonly class DatabaseQueue implements DeferrableQueueInterface
 
             $reservationId = bin2hex(random_bytes(16));
             $affected = $this->connection->execute(
-                "UPDATE {$this->table} SET reserved_at = :now, reservation_id = :reservation_id, attempts = attempts + 1 " .
-                "WHERE id = :id AND available_at <= :available_by AND attempts = :expected_attempts " .
-                "AND (reserved_at IS NULL OR reserved_at <= :expired)",
-                [
-                    "now" => $now,
-                    "reservation_id" => $reservationId,
-                    "id" => (string) $row["id"],
-                    "available_by" => $now,
-                    "expected_attempts" => (int) $row["attempts"],
-                    "expired" => $expired,
-                ]
+                Query::update($this->table)
+                    ->set(["reserved_at" => $now, "reservation_id" => $reservationId, "attempts" => (int) $row["attempts"] + 1])
+                    ->where("id", $row["id"])
+                    ->where("available_at", Op::lte($now))
+                    ->where("attempts", (int) $row["attempts"])
+                    ->whereExp("(reserved_at IS NULL OR reserved_at <= :expired)", ["expired" => $expired])
             );
             if ($affected === 1) {
                 $job = $this->job($row)->reserved($reservationId, $now);
@@ -79,47 +79,39 @@ final readonly class DatabaseQueue implements DeferrableQueueInterface
 
     public function complete(ReservedJob $job): void
     {
-        $this->guardedExecute(
-            "DELETE FROM {$this->table} WHERE id = :id AND reservation_id = :reservation_id",
-            $job,
-            "complete"
-        );
+        $this->deleteReserved($job, "complete");
     }
 
     public function release(ReservedJob $job, int $delay = 0): void
     {
-        $this->guardedExecute(
-            "UPDATE {$this->table} SET available_at = :available_at, reserved_at = NULL, reservation_id = NULL " .
-            "WHERE id = :id AND reservation_id = :reservation_id",
-            $job,
-            "release",
-            ["available_at" => time() + max(0, $delay)]
+        $affected = $this->connection->execute(
+            Query::update($this->table)
+                ->set(["available_at" => time() + max(0, $delay), "reserved_at" => null, "reservation_id" => null])
+                ->where("id", $job->job->id)
+                ->where("reservation_id", $job->reservationId)
         );
+        $this->checkOwnership($affected, $job, "release");
     }
 
     public function defer(ReservedJob $job, int $delay): void
     {
-        $this->guardedExecute(
-            "UPDATE {$this->table} SET available_at = :available_at, reserved_at = NULL, reservation_id = NULL, attempts = attempts - 1 " .
-            "WHERE id = :id AND reservation_id = :reservation_id",
-            $job,
-            "defer",
-            ["available_at" => time() + max(0, $delay)]
+        $quote = $this->connection->quoteIdentifier(...);
+        $attempts = $quote("attempts");
+        $affected = $this->connection->execute(
+            "UPDATE {$quote($this->table)} SET {$quote('available_at')} = :available_at, {$quote('reserved_at')} = NULL,"
+            . " {$quote('reservation_id')} = NULL, {$attempts} = {$attempts} - 1"
+            . " WHERE {$quote('id')} = :id AND {$quote('reservation_id')} = :reservation_id",
+            ["available_at" => time() + max(0, $delay), "id" => $job->job->id, "reservation_id" => $job->reservationId]
         );
+        $this->checkOwnership($affected, $job, "defer");
     }
 
     public function fail(ReservedJob $job, Throwable $exception): void
     {
         $this->connection->transaction(function () use ($job, $exception): void {
-            $this->guardedExecute(
-                "DELETE FROM {$this->table} WHERE id = :id AND reservation_id = :reservation_id",
-                $job,
-                "fail"
-            );
+            $this->deleteReserved($job, "fail");
             $this->connection->execute(
-                "INSERT INTO {$this->failedTable} (id, queue, type, payload, attempts, exception, failed_at) " .
-                "VALUES (:id, :queue, :type, :payload, :attempts, :exception, :failed_at)",
-                [
+                Query::insert($this->failedTable)->values([
                     "id" => $job->job->id,
                     "queue" => $job->job->queue,
                     "type" => $job->job->type,
@@ -127,7 +119,7 @@ final readonly class DatabaseQueue implements DeferrableQueueInterface
                     "attempts" => $job->job->attempts,
                     "exception" => $exception::class . ": " . $exception->getMessage(),
                     "failed_at" => time(),
-                ]
+                ])
             );
         });
     }
@@ -135,9 +127,9 @@ final readonly class DatabaseQueue implements DeferrableQueueInterface
     public function failed(string $queue = "default"): array
     {
         $rows = $this->connection->all(
-            "SELECT id, queue, type, payload, attempts, exception, failed_at FROM {$this->failedTable} " .
-            "WHERE queue = :queue ORDER BY failed_at DESC, id",
-            ["queue" => $queue]
+            Query::select($this->failedTable)
+                ->columns("id", "queue", "type", "payload", "attempts", "exception", "failed_at")
+                ->where("queue", $queue)->orderByDesc("failed_at")->orderBy("id")
         );
 
         return array_map(function (array $row): FailedJob {
@@ -214,18 +206,15 @@ final readonly class DatabaseQueue implements DeferrableQueueInterface
         }
     }
 
-    /** @param array<string, mixed> $parameters */
-    private function guardedExecute(
-        string $sql,
-        ReservedJob $job,
-        string $operation,
-        array $parameters = []
-    ): void {
-        $affected = $this->connection->execute($sql, [
-            ...$parameters,
-            "id" => $job->job->id,
-            "reservation_id" => $job->reservationId,
-        ]);
+    private function deleteReserved(ReservedJob $job, string $operation): void
+    {
+        $affected = $this->connection->execute(Query::delete($this->table)
+            ->where("id", $job->job->id)->where("reservation_id", $job->reservationId));
+        $this->checkOwnership($affected, $job, $operation);
+    }
+
+    private function checkOwnership(int $affected, ReservedJob $job, string $operation): void
+    {
         if ($affected !== 1) {
             throw new ReservationLostException("Cannot {$operation} job '{$job->job->id}'; its reservation is no longer owned.");
         }

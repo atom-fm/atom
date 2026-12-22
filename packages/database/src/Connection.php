@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Atom\Database;
 
+use Atom\Database\Driver\FirebirdDriver;
 use Atom\Database\Driver\MySqlDriver;
 use Atom\Database\Driver\PostgresDriver;
 use Atom\Database\Driver\SqliteDriver;
@@ -47,8 +48,27 @@ final class Connection extends PdoConnection
         return new self(new PostgresDriver($database, $host, $username, $password, $port, $options));
     }
 
+    /** @param array<int, mixed> $options */
+    public static function firebird(
+        string $database,
+        ?string $host = "localhost",
+        ?string $username = null,
+        ?string $password = null,
+        ?int $port = null,
+        string $charset = "UTF8",
+        array $options = []
+    ): self {
+        return new self(new FirebirdDriver($database, $host, $username, $password, $port, $charset, $options));
+    }
+
     public function driver(): DriverInterface
     {
         return $this->driver;
+    }
+
+    /** Quote one literal identifier. Quote each part of a qualified name separately. */
+    public function quoteIdentifier(string $identifier): string
+    {
+        return $this->driver->migrationRepositoryDriver()->quoteIdentifier($identifier);
     }
 }

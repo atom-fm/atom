@@ -9,6 +9,7 @@ use Atom\Config\Config;
 use Atom\Database\DatabaseConfig;
 use Atom\Database\DatabaseDriverFactory;
 use Atom\Database\DatabaseDriverFactoryException;
+use Atom\Database\Driver\FirebirdDriver;
 use Atom\Database\Driver\MySqlDriver;
 use Atom\Database\Driver\PostgresDriver;
 use Atom\Database\Driver\SqliteDriver;
@@ -130,6 +131,18 @@ final class DatabaseDriverFactoryTest extends TestCase
         $this->assertSame(5432, $config->port);
         $this->assertNull($config->username);
         $this->assertNull($config->password);
+    }
+
+    public function testCreatesFirebirdDriverFromEnvironment(): void
+    {
+        $env = ["DB_DRIVER" => "firebird", "DB_DATABASE" => "articles", "DB_HOST" => "db", "DB_PORT" => "3051"];
+        foreach ([[], ["DB_CHARSET" => "WIN1252"]] as $override) {
+            $config = Config::fromEnv($override + $env)->options(DatabaseConfig::class);
+            $driver = (new DatabaseDriverFactory())->create($config);
+            self::assertInstanceOf(FirebirdDriver::class, $driver);
+            $charset = $override["DB_CHARSET"] ?? "UTF8";
+            self::assertSame("firebird:dbname=db/3051:articles;charset={$charset};dialect=3", $driver->dsn());
+        }
     }
 
     public function testCreatesPostgresDriver(): void

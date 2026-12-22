@@ -14,6 +14,15 @@ use RuntimeException;
 
 final class ConnectionTest extends TestCase
 {
+    public function testQuotesOneLiteralIdentifierWithoutOpeningAConnection(): void
+    {
+        $name = 'Order.Item`"';
+        foreach ([Connection::sqlite(":memory:"), Connection::postgres("app"), Connection::firebird("app")] as $connection) {
+            self::assertSame('"Order.Item`"""', $connection->quoteIdentifier($name));
+        }
+        self::assertSame('`Order.Item``"`', Connection::mysql("app")->quoteIdentifier($name));
+    }
+
     public function testSqliteFactoryPreservesPathAndOptions(): void
     {
         $driver = Connection::sqlite("app.sqlite")->driver();

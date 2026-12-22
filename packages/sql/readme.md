@@ -1,6 +1,6 @@
 # Atom SQL
 
-Atom SQL builds parameterized statements for SQLite, MySQL, and PostgreSQL. It returns the SQL and parameters so the application can execute them using its own connection.
+Atom SQL builds parameterized statements for SQLite, MySQL, PostgreSQL, and Firebird 5 (SQL dialect 3). It returns the SQL and parameters so the application can execute them using its own connection.
 
 Install with `composer require "atom-fm/sql:^2.0"`. PHP 8.4 is required.
 
@@ -34,12 +34,17 @@ $query = Query::upsert("stock", [
 
 SQL is in maintenance mode. Routine changes focus on fixes, compatibility, and documentation for the APIs below.
 
+Use `Query::select()->scalarColumn("1")` for a query that evaluates an
+expression once. Firebird adds `FROM RDB$DATABASE` to that query block.
+SQLite, MySQL, and PostgreSQL omit the clause. A query with an explicit
+table uses that table as its source.
+
 | Area | Contract |
 | --- | --- |
 | Query construction | Use `Query::select()`, `insert()`, `upsert()`, `update()`, and `delete()`. The fluent builders are mutable. `upsert()` returns a readonly `UpsertQuery`. |
 | Select composition | Use projections, aggregates, joins, grouped conditions, ordering, grouping, pagination, and subqueries. `Op` provides comparison, range, null, list, and pattern predicates. An empty `IN` list matches no rows. |
 | SQL expressions | Use expression methods such as `whereExp()`, `havingExp()`, `scalarColumn()`, and `orderByExp()` with application-authored SQL and bound values. Fragments with their own bindings can reuse a placeholder name. The compiler keeps the values separate. |
-| Compilation | `QueryCompilerInterface::compile()` accepts a `SqlQueryInterface` and returns a `Command` with `sql` and `parameters`. Choose `SqliteCompiler`, `MySqlCompiler`, or `PostgresCompiler` to match the connection. Dialect-specific features depend on the target database. |
+| Compilation | `QueryCompilerInterface::compile()` accepts a `SqlQueryInterface` and returns a `Command` with `sql` and `parameters`. Choose `SqliteCompiler`, `MySqlCompiler`, `PostgresCompiler`, or `FirebirdCompiler` to match the connection. Dialect-specific features depend on the target database. |
 
 Table and column names accept either `users u` or `users AS u` style aliases.
 Clone a select, update, or delete before adding filters to a separate branch.
@@ -53,5 +58,6 @@ Changes to the clone's filters leave the original query unchanged.
 
 ## Dialect limits
 
-- `Op::ilike()` is supported by the PostgreSQL compiler. The SQLite and MySQL compilers throw during compilation.
-- `DeleteQuery::limit()` is supported by the MySQL compiler. The SQLite and PostgreSQL compilers throw during compilation. The SQLite compiler uses the same rule across builds, including those with optional support for limited deletes.
+- `Op::ilike()` is supported by the PostgreSQL compiler. The SQLite, MySQL, and Firebird compilers throw during compilation.
+- `DeleteQuery::limit()` is supported by the MySQL and Firebird compilers. The SQLite and PostgreSQL compilers throw during compilation. The SQLite compiler uses the same rule across builds, including those with optional support for limited deletes.
+- `FirebirdCompiler` quotes identifiers exactly as supplied. For a table created with unquoted identifiers such as `CREATE TABLE stock (id INTEGER)`, use `Query::select("STOCK")->columns("ID")`. For quoted identifiers, use the case from the table definition.

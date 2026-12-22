@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Atom\Database;
 
+use Atom\Database\Driver\FirebirdDriver;
 use Atom\Database\Driver\MySqlDriver;
 use Atom\Database\Driver\PostgresDriver;
 use Atom\Database\Driver\SqliteDriver;
@@ -40,6 +41,7 @@ final readonly class DatabaseDriverFactory
         ];
 
         return match ($driver) {
+            "firebird" => new FirebirdDriver(...$settings, charset: strcasecmp($config->charset, "utf8mb4") === 0 ? "UTF8" : $config->charset),
             "mysql", "mariadb" => new MySqlDriver(...$settings, charset: $config->charset),
             "pgsql", "postgres", "postgresql" => new PostgresDriver(...$settings),
             default => throw new DatabaseDriverFactoryException("Unsupported database driver '{$config->driver}'."),
