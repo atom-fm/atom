@@ -138,6 +138,31 @@ final readonly class Request
         return $this->path === "" ? "/" : $this->path;
     }
 
+    /** The application directory as encoded in the request, without a trailing slash. */
+    public function getBasePath(): string
+    {
+        $script = str_replace("\\", "/", $this->server()->string("SCRIPT_NAME"));
+        $base = rtrim(dirname($script), "/");
+        if ($base === "" || $base === ".") {
+            return "";
+        }
+
+        $path = explode("?", $this->getPath(), 2)[0];
+        if ($path === $base || str_starts_with($path, $base . "/")) {
+            return $base;
+        }
+
+        // SCRIPT_NAME can be decoded. Match segments without decoding the route.
+        if (str_contains($path, "%")) {
+            $directory = explode("/", $base);
+            $prefix = array_slice(explode("/", $path, count($directory) + 1), 0, count($directory));
+            if (array_map(rawurldecode(...), $prefix) === $directory) {
+                return implode("/", $prefix);
+            }
+        }
+        return "";
+    }
+
     public function getRequestUri(): string
     {
         return self::buildUri($this->getPath(), $this->getQueryParams());

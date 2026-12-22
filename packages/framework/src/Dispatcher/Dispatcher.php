@@ -41,29 +41,8 @@ final class Dispatcher implements RequestHandlerInterface
     private function getUriPath(Request $request): string
     {
         $path = explode("?", $request->getPath(), 2)[0];
-        $script = str_replace("\\", "/", $request->server()->string("SCRIPT_NAME"));
-        $base = rtrim(dirname($script), "/");
-
-        if ($base !== "" && $base !== ".") {
-            if ($path === $base) {
-                return "/";
-            }
-            if (str_starts_with($path, $base . "/")) {
-                return substr($path, strlen($base));
-            }
-
-            // SCRIPT_NAME can be decoded. Compare only the base segments and leave the route encoded.
-            if (str_contains($path, "%")) {
-                $directory = explode("/", $base);
-                $parts = explode("/", $path, count($directory) + 1);
-                $prefix = array_splice($parts, 0, count($directory));
-                if (array_map(rawurldecode(...), $prefix) === $directory) {
-                    return "/" . ($parts[0] ?? "");
-                }
-            }
-        }
-
-        return $path;
+        $relative = substr($path, strlen($request->getBasePath()));
+        return $relative === "" ? "/" : $relative;
     }
 
     /** @param (callable(RouteEntry): bool)|null $allowRoute */
