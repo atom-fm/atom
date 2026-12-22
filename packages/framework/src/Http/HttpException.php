@@ -21,6 +21,17 @@ class HttpException extends RuntimeException implements HttpExceptionInterface
         parent::__construct($message, previous: $previous);
     }
 
+    public static function statusFor(Throwable $exception): int
+    {
+        if ($exception instanceof HttpExceptionInterface) {
+            $status = $exception->status();
+            if ($status >= HttpStatus::BadRequest->value && $status <= 599) {
+                return $status;
+            }
+        }
+        return HttpStatus::InternalServerError->value;
+    }
+
     public function status(): int
     {
         return $this->httpStatus;

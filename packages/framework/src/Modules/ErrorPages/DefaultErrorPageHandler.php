@@ -9,6 +9,7 @@ use Atom\Di\Exception\DependencyResolutionException;
 use Atom\Di\Exception\ScopedDependencyException;
 use Atom\Http\AccessFailure;
 use Atom\Http\ErrorPageHandlerInterface;
+use Atom\Http\HttpException;
 use Atom\Http\HttpExceptionInterface;
 use Atom\Http\HttpStatus;
 use Atom\Http\MiddlewareRegistry;
@@ -66,10 +67,7 @@ final readonly class DefaultErrorPageHandler implements ErrorPageHandlerInterfac
 
     public function forException(Throwable $exception, Request $request): Response
     {
-        $status = $exception instanceof HttpExceptionInterface ? $exception->status() : HttpStatus::InternalServerError->value;
-        if ($status < HttpStatus::BadRequest->value || $status > 599) {
-            $status = HttpStatus::InternalServerError->value;
-        }
+        $status = HttpException::statusFor($exception);
 
         $headers = $exception instanceof HttpExceptionInterface ? $exception->headers() : [];
         [$title, $message] = $this->description($status);
