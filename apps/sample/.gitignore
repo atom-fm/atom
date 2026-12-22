@@ -1,3 +1,4 @@
 /vendor
 /resource/cache
 /storage/*.sqlite
+/storage/*.sqlite-*

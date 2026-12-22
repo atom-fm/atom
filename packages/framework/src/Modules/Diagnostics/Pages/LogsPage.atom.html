@@ -1,0 +1,28 @@
+<Diagnostics.Filters :page="$this" />
+<section class="card log-list" aria-label="Log messages">
+    <div class="levels" role="group" aria-label="Filter by severity">
+        <button form="history-filters" type="submit" aria-pressed="{{ $this->level === null ? 'true' : 'false' }}">All levels</button>
+        @foreach($this->levels as $level)
+            <button form="history-filters" type="submit" name="level" value="{{ $level }}" aria-pressed="{{ $this->level === $level ? 'true' : 'false' }}">{{ ucfirst($level) }}</button>
+        @endforeach
+    </div>
+    @if(!$this->rows)
+        <div class="placeholder-message">
+            @if($this->pageNumber > 1)
+                <h2>No older messages on this page</h2>
+                <a atom:navigate href="{{ $this->historyUrl() }}">Return to latest messages</a>
+            @elseif($this->level !== null)
+                <h2>No messages at the {{ $this->level }} level in the last {{ $this->window }}</h2>
+                <button class="btn btn-link" form="history-filters" type="submit">Show all levels</button>
+            @elseif($this->filters)
+                <h2>No matching log messages in the last {{ $this->window }}</h2>
+                Try a longer time range or clear the filters.
+            @else
+                <h2>No log messages in the last {{ $this->window }}</h2>
+                Messages from the application’s PSR-3 logger will appear here.
+            @endif
+        </div>
+    @else
+        <Diagnostics.LogEntries :logs="$this->rows" :page="$this" />
+    @endif
+</section>

@@ -17,6 +17,7 @@ use Atom\Module\ModuleRegistry;
 use Atom\Modules\ApiExplorer\ApiExplorer;
 use Atom\Modules\Client\Client;
 use Atom\Modules\DevTools\DevTools;
+use Atom\Modules\Diagnostics\Diagnostics;
 use Atom\Page\PageRegistry;
 use Atom\Page\PageServices;
 use Atom\Router\Route;
@@ -42,6 +43,9 @@ final class Application extends \Atom\Application
     {
         if (Env::bool("APP_DEBUG") && Env::bool("ATOM_DEVTOOLS")) {
             $modules->add(DevTools::module());
+        }
+        if (Env::bool("APP_DEBUG") && Env::bool("ATOM_DIAGNOSTICS")) {
+            $modules->add(Diagnostics::module(), "/diagnostics");
         }
 
         $modules

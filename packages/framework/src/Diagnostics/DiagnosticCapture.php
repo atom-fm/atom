@@ -2,22 +2,26 @@
 
 declare(strict_types=1);
 
-namespace Atom\Modules\DevTools;
+namespace Atom\Diagnostics;
 
 use Atom\Database\Connection;
 use Atom\Di\Bindings;
 use Atom\Di\Injector;
 use Atom\Di\Provider;
 use Atom\Di\ProviderLifetime;
+use Atom\Http\Request;
+use Atom\Http\RequestHandlerInterface;
+use Atom\Http\Response;
 use Atom\Orm\PdoConnection;
+use Atom\View\Templates;
 use Psr\Log\LoggerInterface;
+use Throwable;
 use WeakMap;
 
 /** @internal Decorators may outlive the request that first resolved their services. */
-final class DevToolsCapture
+final class DiagnosticCapture
 {
-    public ?LogBuffer $logs = null;
-    public ?QueryLog $queries = null;
+    public private(set) ?RequestProfile $current = null;
     /** @var array<string, Provider> */
     private array $decorated = [];
     /** @var WeakMap<PdoConnection, bool> */
@@ -44,9 +48,9 @@ final class DevToolsCapture
                 continue;
             }
             $decorated = match (true) {
-                $provider === null => Provider::value(LoggerInterface::class, new DevToolsLogger($this, null)),
+                $provider === null => Provider::value(LoggerInterface::class, new DiagnosticLogger($this, null)),
                 $token === LoggerInterface::class => $injector->decoratedProvider($token,
-                    fn(LoggerInterface $logger) => new DevToolsLogger($this, $logger)),
+                    fn(LoggerInterface $logger) => new DiagnosticLogger($this, $logger)),
                 default => $injector->decoratedProvider($token,
                     fn(PdoConnection $connection) => $this->observe($connection, $provider->lifetime)),
             };
@@ -55,11 +59,21 @@ final class DevToolsCapture
         }
     }
 
-    public function startQueries(QueryLog $queries): void
+    public function run(RequestProfile $profile, Request $request, RequestHandlerInterface $handler): Response
     {
-        $this->queries = $queries;
-        foreach ($this->singletons as $connection => $_) {
-            $queries->attach($connection);
+        $previous = $this->current;
+        $this->current = $profile;
+        try {
+            foreach ($this->singletons as $connection => $_) {
+                $profile->queries?->attach($connection);
+            }
+            return Templates::withObserver($profile->views, static fn() => $handler->handle($request));
+        } catch (Throwable $error) {
+            $profile->logs->exception($error);
+            throw $error;
+        } finally {
+            $this->current = $previous;
+            $profile->queries?->detach();
         }
     }
 
@@ -68,7 +82,7 @@ final class DevToolsCapture
         if ($lifetime === ProviderLifetime::Singleton) {
             $this->singletons[$connection] = true;
         }
-        $this->queries?->attach($connection);
+        $this->current?->queries?->attach($connection);
         return $connection;
     }
 }

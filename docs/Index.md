@@ -17,6 +17,7 @@ The main concepts are:
 - [Modules](Modules.md)
 - [Paths](Paths.md)
 - [Logging](Logging.md)
+- [Diagnostics history](Diagnostics.md)
 - [Identity and Authentication](Identity.md)
 - [Accounts Module](Accounts.md)
 - [Mail](Mail.md)

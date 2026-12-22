@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Atom\Modules\DevTools;
+namespace Atom\Diagnostics;
 
 use Atom\Modules\DiagnosticPath;
 use Atom\View\ViewObserverInterface;
@@ -21,10 +21,14 @@ final class ViewLog implements ViewObserverInterface
     /** @var array<string, array{count: int, ms: float}> */
     public private(set) array $components = [];
 
-    public function __construct(private readonly string $root) {}
+    public function __construct(private readonly string $root, private readonly bool $toolbar = true) {}
 
     public function cacheLookup(string $path, bool $hit): void
     {
+        if (!$this->toolbar) {
+            return;
+        }
+
         $name = $this->template($path);
         if ($hit) {
             $this->hits++;
@@ -37,8 +41,12 @@ final class ViewLog implements ViewObserverInterface
 
     public function templateRendered(string $path, float $ms): void
     {
-        $name = $this->template($path);
         $this->templateCount++;
+        if (!$this->toolbar) {
+            return;
+        }
+
+        $name = $this->template($path);
         $this->templates[$name]["count"]++;
         $this->templates[$name]["ms"] += $ms;
     }
@@ -46,6 +54,10 @@ final class ViewLog implements ViewObserverInterface
     public function componentRendered(string $class, float $ms): void
     {
         $this->componentCount++;
+        if (!$this->toolbar) {
+            return;
+        }
+
         $this->components[$class] ??= ["count" => 0, "ms" => 0.0];
         $this->components[$class]["count"]++;
         $this->components[$class]["ms"] += $ms;

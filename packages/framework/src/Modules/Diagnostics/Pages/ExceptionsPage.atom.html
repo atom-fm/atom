@@ -1,0 +1,42 @@
+<Diagnostics.Filters :page="$this" />
+@if(!$this->rows)
+    <section class="card placeholder-message">
+        @if($this->pageNumber > 1)
+            <h2>No older exceptions on this page</h2>
+            <a atom:navigate href="{{ $this->historyUrl() }}">Return to latest exceptions</a>
+        @elseif($this->filters)
+            <h2>No matching exceptions in the last {{ $this->window }}</h2>
+            Try a longer time range or clear the filters.
+        @else
+            <h2>No exceptions in the last {{ $this->window }}</h2>
+            Unhandled exceptions and exceptions passed to the application logger will appear here.
+        @endif
+    </section>
+@else
+    <section class="card exception-list" aria-label="Recorded exceptions">
+        <header>
+            <span>Exception and source</span>
+            <span>Request</span>
+            <span>Request started</span>
+        </header>
+        @foreach($this->rows as $exception)
+            <article>
+                <div>
+                    <h2>{{ $exception['type'] }}</h2>
+                    <span class="path">{{ $exception['file'] }}:{{ $exception['line'] }}</span>
+                </div>
+                <div>
+                    <strong class="path">{{ $exception['method'] }} {{ $exception['route'] ?? 'Unmatched' }}</strong>
+                    <span class="code code-{{ (int) ($exception['status'] / 100) }}">{{ $exception['status'] }}</span>
+                    <a atom:navigate href="{{ $this->requestUrl($exception['request_id']) }}">Request #{{ $exception['request_id'] }}</a>
+                </div>
+                <div>
+                    <time title="Request started">{{ date('M j, H:i:s T', (int) $exception['started_at']) }}</time>
+                    @if($exception['error_id'] !== null && $exception['error_id'] !== '')
+                        <span>Error ID <span class="path">{{ $exception['error_id'] }}</span></span>
+                    @endif
+                </div>
+            </article>
+        @endforeach
+    </section>
+@endif

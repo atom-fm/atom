@@ -1,0 +1,68 @@
+@if(!$this->summary)
+    <section class="card placeholder-message">
+        <h2>Request not found</h2>
+        This request may have expired or been cleared from history.
+    </section>
+@else
+    <section class="card request-summary">
+        <div class="request-route">
+            <span class="code code-{{ (int) ($this->summary['status'] / 100) }}">{{ $this->summary['status'] }}</span>
+            <h2 class="path">{{ $this->summary['method'] }} {{ $this->summary['route'] ?? 'Unmatched' }}</h2>
+            <time>{{ date('M j, Y H:i:s T', (int) $this->summary['started_at']) }}</time>
+        </div>
+        <dl>
+            <div><dt>Duration</dt><dd>{{ number_format($this->summary['duration_ms'], 2) }} ms</dd></div>
+            <div><dt>Peak memory</dt><dd>{{ number_format($this->summary['peak_bytes'] / 1048576, 1) }} MiB</dd></div>
+            <div><dt>Queries</dt><dd>{{ $this->summary['query_count'] }} · {{ number_format($this->summary['query_ms'], 2) }} ms</dd></div>
+            <div><dt>Templates</dt><dd>{{ $this->summary['template_count'] }}</dd></div>
+            <div><dt>Components</dt><dd>{{ $this->summary['component_count'] }}</dd></div>
+        </dl>
+    </section>
+    <nav class="request-links" aria-label="Request sections">
+        <a href="#slow-queries">Slow queries <b>{{ $this->summary['slow_count'] }}</b></a>
+        <a href="#logs">Logs <b>{{ $this->summary['log_count'] }}</b></a>
+        <a href="#exceptions">Exceptions <b>{{ count($this->exceptions) }}</b></a>
+    </nav>
+    <section id="slow-queries" class="card query-list request-events">
+        <header>
+            <h2>Slow queries</h2>
+            @if($this->summary['slow_count'] > count($this->queries))
+                <span>First {{ count($this->queries) }} of {{ $this->summary['slow_count'] }}</span>
+            @endif
+        </header>
+        @if($this->queries)
+            <Diagnostics.QueryEntries :queries="$this->queries" />
+        @else
+            <p>No slow queries recorded.</p>
+        @endif
+    </section>
+    <section id="logs" class="card log-list request-events">
+        <header>
+            <h2>Logs</h2>
+            @if($this->summary['log_count'] > count($this->logs))
+                <span>First {{ count($this->logs) }} of {{ $this->summary['log_count'] }}</span>
+            @endif
+        </header>
+        @if($this->logs)
+            <Diagnostics.LogEntries :logs="$this->logs" />
+        @else
+            <p>No log messages recorded.</p>
+        @endif
+    </section>
+    <section id="exceptions" class="card exception-list request-events">
+        <header><h2>Exceptions</h2></header>
+        @if($this->exceptions)
+            @foreach($this->exceptions as $exception)
+                <article>
+                    <strong>{{ $exception['type'] }}</strong>
+                    <span class="path">{{ $exception['file'] }}:{{ $exception['line'] }}</span>
+                    @if($exception['error_id'])
+                        <span>Error ID {{ $exception['error_id'] }}</span>
+                    @endif
+                </article>
+            @endforeach
+        @else
+            <p>No exceptions recorded.</p>
+        @endif
+    </section>
+@endif

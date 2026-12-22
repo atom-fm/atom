@@ -5,6 +5,32 @@
 Modules are pluggable framework or application features. A module can register bindings, routes,
 components, resources, pages, commands, background jobs, and scheduled tasks.
 
+## Diagnostics history
+
+Register [Diagnostics](Diagnostics.md) to keep request summaries, logs, slow queries
+and exception locations in a dedicated SQLite file. Diagnostics and DevTools can
+run independently or share one set of collectors. With PageServices enabled,
+mount Diagnostics at `/diagnostics` to open the local overview.
+
+## Shared Tabler CSS
+
+Framework ships the full minified Tabler 1.7.5 stylesheet and MIT license.
+Modules can register the asset in their `register(ModuleContext $context)`
+method and pass the shared URL to their layout.
+
+```php
+use Atom\Modules\Tabler\Tabler;
+
+Tabler::register($context);
+$stylesheet = Tabler::STYLESHEET;
+```
+
+Use the URL in a stylesheet link before module-specific styles. The route is
+registered once at the application root across all mounts. Browsers can reuse
+the same file for one year. When upgrading Tabler, replace the stylesheet and
+license in `src/Modules/Tabler/Resources` and update the version in `Tabler::PATH`.
+The shared asset requires no JavaScript, CDN or per-module CSS build.
+
 ## Development toolbar
 
 Register the toolbar only for local development. The sample app requires both

@@ -1,0 +1,38 @@
+<Diagnostics.Filters :page="$this" variant="">
+    <label>
+        HTTP method
+        <select name="method" class="form-select">
+            <option value="">All methods</option>
+            @foreach($this->methods as $method)
+                <option value="{{ $method }}" :selected="($this->filters['method'] ?? '') === $method">{{ $method }}</option>
+            @endforeach
+        </select>
+    </label>
+    <label>
+        Status code
+        <select name="status" class="form-select">
+            <option value="">All statuses</option>
+            @foreach($this->statuses as $status)
+                <option value="{{ $status }}" :selected="($this->filters['status'] ?? '') === (string) $status">{{ $status }}</option>
+            @endforeach
+        </select>
+    </label>
+</Diagnostics.Filters>
+@if($this->rows)
+    <section class="card history">
+        <Diagnostics.RequestTable :rows="$this->rows" :page="$this" />
+    </section>
+@else
+    <section class="card placeholder-message">
+        @if($this->pageNumber > 1)
+            <h2>No older requests on this page</h2>
+            <a atom:navigate href="{{ $this->historyUrl() }}">Return to latest requests</a>
+        @elseif($this->filters)
+            <h2>No matching requests in the last {{ $this->window }}</h2>
+            Try a longer time range or clear the filters.
+        @else
+            <h2>No requests in the last {{ $this->window }}</h2>
+            Visit a page in your application, then refresh or choose a longer time range.
+        @endif
+    </section>
+@endif

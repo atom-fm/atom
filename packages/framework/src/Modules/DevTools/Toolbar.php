@@ -5,43 +5,19 @@ declare(strict_types=1);
 namespace Atom\Modules\DevTools;
 
 use Atom\Application;
+use Atom\Diagnostics\RequestProfile;
 use Atom\Http\ContentStream;
 use Atom\Http\HttpStatus;
-use Atom\Http\MiddlewareInterface;
 use Atom\Http\Request;
-use Atom\Http\RequestHandlerInterface;
 use Atom\Http\Response;
-use Atom\Orm\PdoConnection;
-use Atom\View\Templates;
 
-final readonly class DevToolsMiddleware implements MiddlewareInterface
+/** @internal */
+final readonly class Toolbar
 {
-    public function __construct(
-        private Application $app,
-        private DevToolsCapture $capture
-    ) {
-        $capture->install($app->getBindings(), $app->getInjector());
-    }
+    public function __construct(private Application $app) {}
 
-    public function process(Request $request, RequestHandlerInterface $handler): Response
+    public function inject(Request $request, Response $response, RequestProfile $profile): Response
     {
-        $root = $this->app->getPaths()->get("root");
-        $views = new ViewLog($root);
-        $queries = $this->app->getBindings()->has(PdoConnection::class) ? new QueryLog($root) : null;
-        $previousLogs = $this->capture->logs;
-        $previousQueries = $this->capture->queries;
-        $logs = $this->capture->logs = new LogBuffer();
-        try {
-            if ($queries !== null) {
-                $this->capture->startQueries($queries);
-            }
-            $response = Templates::withObserver($views, static fn() => $handler->handle($request));
-        } finally {
-            $queries?->detach();
-            $this->capture->queries = $previousQueries;
-            $this->capture->logs = $previousLogs;
-        }
-
         if (!$this->supports($request, $response)) {
             return $response;
         }
@@ -53,7 +29,7 @@ final readonly class DevToolsMiddleware implements MiddlewareInterface
         }
 
         try {
-            $toolbar = (new ToolbarRenderer($this->app))->render($request, $response, $queries, $logs, $views);
+            $toolbar = (new ToolbarRenderer($this->app))->render($request, $response, $profile);
         } catch (\Throwable) {
             return $response;
         }

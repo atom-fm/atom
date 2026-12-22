@@ -1,0 +1,66 @@
+<section class="metrics" aria-label="Summary">
+    <a atom:navigate class="card" href="{{ $this->base }}/requests?range={{ $this->window }}">
+        <span class="symbol blue"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M15 1l5 5-5 5M20 18H4l5-5M4 18l5 5"/></svg></span>
+        Requests
+        <strong>{{ number_format($this->total) }}</strong>
+    </a>
+    <div class="card">
+        <span class="symbol purple"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0M12 7v5l3 2"/></svg></span>
+        Avg. duration
+        <strong>{{ $this->average }} <small>ms</small></strong>
+    </div>
+    <a atom:navigate href="{{ $this->base }}/slow-queries?range={{ $this->window }}" class="card" title="Slow query threshold · {{ $this->threshold }} ms">
+        <span class="symbol client"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5a8 3 0 1 0 16 0 8 3 0 1 0-16 0M4 5v14a8 3 0 0 0 8 3M20 5v5M4 12a8 3 0 0 0 8 3M18 13v5m0 3h.01"/></svg></span>
+        Slow queries
+        <strong>{{ number_format($this->slow) }}</strong>
+    </a>
+    <div class="card">
+        <span class="symbol server"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4a2.3 2.3 0 0 1 4 0l8 14a2 2 0 0 1-2 3H4a2 2 0 0 1-2-3zM12 9v4m0 4h.01"/></svg></span>
+        Server errors
+        <strong>{{ number_format($this->statuses['server']) }}</strong>
+    </div>
+</section>
+@if($this->total === 0)
+    <section class="card placeholder-message">
+        <h2>No requests in the last {{ $this->window }}</h2>
+        Visit a page in your application, then refresh this overview or choose a longer time range.
+    </section>
+@else
+    <div class="charts">
+        <section class="card">
+            <h2>Request activity</h2>
+            <div class="plot">
+                <div class="scale"><span>{{ number_format($this->maximum) }}</span><span>0</span></div>
+                <div class="bars">
+                    @foreach($this->bars as $bar)
+                        <div title="{{ $bar['time'] }} · {{ $bar['count'] }} requests">
+                            <span style="height: {{ $bar['height'] }}%"></span>
+                        </div>
+                    @endforeach
+                </div>
+                <div class="ticks">
+                    @foreach($this->ticks as $tick)
+                        <span>{{ $tick }}</span>
+                    @endforeach
+                </div>
+            </div>
+        </section>
+        <section class="card">
+            <h2>HTTP status</h2>
+            <div class="breakdown">
+                <div class="ring" aria-hidden="true" style="background: conic-gradient({{ $this->gradient }})">
+                    <div><strong>{{ number_format($this->total) }}</strong>Requests</div>
+                </div>
+                <ul>
+                    @foreach($this->statuses as $key => $count)
+                        <li class="{{ $key }}"><i></i>{{ $this->labels[$key] }} <b>{{ number_format($count) }}</b></li>
+                    @endforeach
+                </ul>
+            </div>
+        </section>
+    </div>
+    <section class="card history">
+        <h2>Recent requests</h2>
+        <Diagnostics.RequestTable :rows="$this->recent" :page="$this" />
+    </section>
+@endif

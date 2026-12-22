@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Atom\Tests\Module;
 
-use Atom\Modules\DevTools\ViewLog;
+use Atom\Diagnostics\ViewLog;
 use Atom\Modules\DiagnosticPath;
 use PHPUnit\Framework\TestCase;
 
