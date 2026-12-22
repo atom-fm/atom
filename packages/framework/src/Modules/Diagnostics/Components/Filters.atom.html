@@ -1,0 +1,16 @@
+<form id="history-filters" class="request-filters {{ $this->variant }}" method="get" role="search" aria-label="Filter {{ $this->page->title }}" atom:navigate>
+    <input type="hidden" name="range" value="{{ $this->page->window }}">
+    @foreach($this->page->searchFields as $name => $label)
+        <label>
+            {{ $label }}
+            <input type="search" name="{{ $name }}" class="form-control" placeholder="Search {{ $label }}" value="{{ $this->page->filters[$name] ?? '' }}">
+        </label>
+    @endforeach
+    {{ $context->fragmentHtml($this->content) }}
+    @if(isset($this->page->filters['level']))
+        <button class="btn btn-primary" type="submit" name="level" value="{{ $this->page->filters['level'] }}">Apply filters</button>
+    @else
+        <button class="btn btn-primary" type="submit">Apply filters</button>
+    @endif
+    <a class="btn" href="?range={{ $this->page->window }}" atom:navigate>Clear</a>
+</form>

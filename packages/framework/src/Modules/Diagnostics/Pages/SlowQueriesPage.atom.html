@@ -1,0 +1,28 @@
+<Diagnostics.Filters :page="$this" variant="query-filters">
+    <label>
+        Minimum time (ms)
+        <input type="number" name="min_ms" class="form-control" min="0" step="any" placeholder="Any" value="{{ $this->filters['min_ms'] ?? '' }}">
+    </label>
+</Diagnostics.Filters>
+@if(!$this->rows)
+    <section class="card placeholder-message">
+        @if($this->pageNumber > 1)
+            <h2>No older queries on this page</h2>
+            <a atom:navigate href="{{ $this->historyUrl() }}">Return to latest queries</a>
+        @elseif($this->filters)
+            <h2>No matching slow queries in the last {{ $this->window }}</h2>
+            Try a longer time range or clear the filters.
+        @else
+            <h2>No slow queries in the last {{ $this->window }}</h2>
+            Queries taking at least {{ $this->threshold }} ms are recorded here.
+        @endif
+    </section>
+@else
+    <section class="card query-list">
+        <header>
+            <h2>Recorded SQL</h2>
+            <span>Current threshold · {{ $this->threshold }} ms</span>
+        </header>
+        <Diagnostics.QueryEntries :queries="$this->rows" :page="$this" />
+    </section>
+@endif

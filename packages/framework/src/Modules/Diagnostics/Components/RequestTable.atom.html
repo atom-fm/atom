@@ -1,0 +1,28 @@
+<div class="table-responsive">
+    <table class="table table-vcenter mb-0">
+        <thead>
+            <tr>
+                <th>Method</th><th>Route</th><th>Status</th><th>Duration</th><th>Queries</th>
+                <th>Slow</th><th>Logs</th><th>Exceptions</th><th>Memory</th><th>Time</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach($this->rows as $row)
+                <tr>
+                    <td><span class="badge">{{ $row['method'] }}</span></td>
+                    <td class="path">
+                        <a atom:navigate href="{{ $this->page->requestUrl($row['id']) }}"><span>#{{ $row['id'] }}</span> {{ $row['route'] ?? 'Unmatched' }}</a>
+                    </td>
+                    <td><span class="code code-{{ (int) ($row['status'] / 100) }}">{{ $row['status'] }}</span></td>
+                    <td>{{ number_format($row['duration_ms'], 1) }} ms</td>
+                    <td>{{ $row['query_count'] }}</td>
+                    <td>{{ $row['slow_count'] }}</td>
+                    <td>{{ $row['log_count'] }}</td>
+                    <td>{{ $row['exception_count'] }}</td>
+                    <td>{{ number_format($row['peak_bytes'] / 1048576, 1) }} MiB</td>
+                    <td>{{ date('M j, H:i:s', (int) $row['started_at']) }}</td>
+                </tr>
+            @endforeach
+        </tbody>
+    </table>
+</div>

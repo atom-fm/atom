@@ -1,0 +1,22 @@
+@foreach($this->logs as $log)
+    <article>
+        <span class="code {{ $this->tone($log['level']) }}">{{ strtoupper($log['level']) }}</span>
+        <time datetime="{{ $log['logged_at'] }}">{{ $this->time($log['logged_at']) }}
+            @if($this->page !== null)
+                <a atom:navigate href="{{ $this->page->requestUrl($log['request_id']) }}">Request #{{ $log['request_id'] }}</a>
+            @endif
+        </time>
+        <div class="log-body">
+            <p>{{ $log['message'] }}</p>
+            @if($this->page !== null)
+                <div class="path">{{ $log['method'] }} {{ $log['route'] ?? 'Unmatched' }}</div>
+            @endif
+            @if($log['context'] !== '')
+                <details>
+                    <summary>Context</summary>
+                    <pre><code>{{ $log['context'] }}</code></pre>
+                </details>
+            @endif
+        </div>
+    </article>
+@endforeach

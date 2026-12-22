@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en" data-bs-theme="dark">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ $this->page->title }} · Atom Diagnostics</title>
+    <link rel="icon" href="{{ $this->page->base }}/resources/pulse.svg">
+    <link rel="stylesheet" href="{{ $this->tabler }}">
+    <link rel="stylesheet" href="{{ $this->page->base }}/resources/diagnostics.css">
+</head>
+<body>
+    <header class="mast">
+        <div class="shell">
+            <img width="34" height="34" src="{{ $this->page->base }}/resources/pulse.svg" alt="">
+            <strong>Atom Diagnostics</strong>
+            <nav aria-label="Diagnostics" class="sections">
+                <a atom:navigate href="{{ $this->page->base }}?range={{ $this->page->window }}" aria-current="{{ $this->page->title === 'Overview' ? 'page' : 'false' }}">Overview</a>
+                <a atom:navigate href="{{ $this->page->base }}/requests?range={{ $this->page->window }}" aria-current="{{ $this->page->title === 'Requests' || $this->page->backUrl !== null ? 'page' : 'false' }}">Requests</a>
+                <a atom:navigate href="{{ $this->page->base }}/slow-queries?range={{ $this->page->window }}" aria-current="{{ $this->page->title === 'Slow queries' ? 'page' : 'false' }}">Slow queries</a>
+                <a atom:navigate href="{{ $this->page->base }}/logs?range={{ $this->page->window }}" aria-current="{{ $this->page->title === 'Logs' ? 'page' : 'false' }}">Logs</a>
+                <a atom:navigate href="{{ $this->page->base }}/exceptions?range={{ $this->page->window }}" aria-current="{{ $this->page->title === 'Exceptions' ? 'page' : 'false' }}">Exceptions</a>
+            </nav>
+            <span class="storage">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14a8 3 0 0 0 16 0V5M4 12a8 3 0 0 0 16 0"/></svg>
+                SQLite
+            </span>
+        </div>
+    </header>
+    <main class="shell">
+        <div class="controls">
+            <div>
+                <h1>{{ $this->page->title }}</h1>
+                <span>Updated {{ $this->page->updated }}</span>
+            </div>
+            @if($this->page->backUrl !== null)
+                <a atom:navigate class="back-link" href="{{ $this->page->backUrl }}">← Back to requests</a>
+            @else
+                <nav aria-label="Time range">
+                    <div class="ranges">
+                        @foreach(["1h", "24h", "7d"] as $range)
+                            <a atom:navigate href="{{ $this->page->historyUrl($range) }}" aria-current="{{ $range === $this->page->window ? 'true' : 'false' }}">{{ $range }}</a>
+                        @endforeach
+                    </div>
+                    <a atom:navigate class="btn btn-icon" href="{{ $this->page->historyUrl() }}" aria-label="Refresh" title="Refresh">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2 6M20 5v6h-6"/></svg>
+                    </a>
+                </nav>
+            @endif
+        </div>
+        @if(!$this->page->available)
+            <section class="card placeholder-message">
+                <h2>History unavailable</h2>
+                Check that PDO SQLite is enabled and the diagnostics database is writable.
+            </section>
+        @else
+            {{ $context->fragmentHtml($this->content) }}
+            @if($this->page->pageNumber > 1 || $this->page->hasMore)
+                <nav class="query-pager" aria-label="History pages">
+                    @if($this->page->pageNumber > 1)
+                        <a atom:navigate class="btn" href="{{ $this->page->historyUrl(null, $this->page->pageNumber - 1) }}">Newer</a>
+                    @endif
+                    <span>Page {{ $this->page->pageNumber }}</span>
+                    @if($this->page->hasMore)
+                        <a atom:navigate class="btn" href="{{ $this->page->historyUrl(null, $this->page->pageNumber + 1) }}">Older</a>
+                    @endif
+                </nav>
+            @endif
+        @endif
+    </main>
+    <ClientScripts :resourcePath="$this->clientPath" morphdom />
+</body>
+</html>

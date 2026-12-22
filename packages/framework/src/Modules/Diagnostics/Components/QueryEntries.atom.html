@@ -1,0 +1,17 @@
+@foreach($this->queries as $query)
+    <article>
+        <div class="query-heading">
+            <strong class="code client">{{ number_format($query['duration_ms'], 2) }} ms</strong>
+            @if($this->page !== null)
+                <a atom:navigate class="path" href="{{ $this->page->requestUrl($query['request_id']) }}">{{ $query['method'] }} {{ $query['route'] ?? 'Unmatched' }}</a>
+                <time title="Request started">{{ date('M j, H:i:s T', (int) $query['started_at']) }}</time>
+            @endif
+        </div>
+        <pre><code>{{ $query['sql'] }}</code></pre>
+        <div class="query-origin">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H5v18h14V8l-5-5zM14 3v5h5M9 12h6M9 16h4"/></svg>
+            <span>Source</span>
+            <span class="path">{{ $query['source'] ?? 'Unavailable' }}</span>
+        </div>
+    </article>
+@endforeach
