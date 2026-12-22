@@ -1,5 +1,9 @@
 # Database
 
+For SQL Server, enable `pdo_sqlsrv` and use `Connection::sqlServer("app", host: "localhost")`.
+Pass the connection to `Migrator::create()` to run migrations or use it directly
+to execute query builder statements. See the [database package guide](../packages/database/README.md).
+
 To evaluate an expression once across the supported databases, use
 `$connection->scalar(Query::select()->scalarColumn("1"))`. The SQL compiler
 supplies a one-row source when the database requires one.

@@ -8,6 +8,7 @@ use Atom\Database\Driver\FirebirdDriver;
 use Atom\Database\Driver\MySqlDriver;
 use Atom\Database\Driver\PostgresDriver;
 use Atom\Database\Driver\SqliteDriver;
+use Atom\Database\Driver\SqlServerDriver;
 use Atom\Orm\PdoConnection;
 
 final class Connection extends PdoConnection
@@ -59,6 +60,18 @@ final class Connection extends PdoConnection
         array $options = []
     ): self {
         return new self(new FirebirdDriver($database, $host, $username, $password, $port, $charset, $options));
+    }
+
+    /** @param array<int, mixed> $options */
+    public static function sqlServer(
+        string $database,
+        string $host = "localhost",
+        ?string $username = null,
+        ?string $password = null,
+        ?int $port = null,
+        array $options = []
+    ): self {
+        return new self(new SqlServerDriver($database, $host, $username, $password, $port, $options));
     }
 
     public function driver(): DriverInterface

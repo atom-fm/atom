@@ -53,7 +53,7 @@ abstract class AbstractSchemaCompiler implements SchemaCompilerInterface
         return match (true) {
             $operation instanceof AddTableOperation => [$this->compileCreateTable($operation->table)],
             $operation instanceof AlterTableOperation => $this->compileAlterTable($operation->table),
-            $operation instanceof DropTableOperation => [$this->command("DROP TABLE " . $this->name($operation->table))],
+            $operation instanceof DropTableOperation => [$this->command("DROP TABLE " . $this->tableName($operation->table))],
             $operation instanceof StatementOperation => [$this->command($operation->sql)],
             default => [],
         };
@@ -68,7 +68,7 @@ abstract class AbstractSchemaCompiler implements SchemaCompilerInterface
 
         array_push($columns, ...$this->compileConstraints($table));
 
-        return $this->command("CREATE TABLE " . $this->name($table->name) . " (" . implode(", ", $columns) . ")");
+        return $this->command("CREATE TABLE " . $this->tableName($table->name) . " (" . implode(", ", $columns) . ")");
     }
 
     /**
@@ -80,23 +80,31 @@ abstract class AbstractSchemaCompiler implements SchemaCompilerInterface
 
         foreach ($table->columns() as $column) {
             $commands[] = $this->command(
-                "ALTER TABLE " . $this->name($table->name) . static::ADD_COLUMN . $this->compileColumn($column, false)
+                "ALTER TABLE " . $this->tableName($table->name) . static::ADD_COLUMN . $this->compileColumn($column, false)
             );
         }
 
         foreach ($this->compileConstraints($table) as $constraint) {
             $commands[] = $this->command(
-                "ALTER TABLE " . $this->name($table->name) . " ADD " . $constraint
+                "ALTER TABLE " . $this->tableName($table->name) . " ADD " . $constraint
             );
         }
 
         foreach ($table->droppedColumns() as $column) {
-            $commands[] = $this->command(
-                "ALTER TABLE " . $this->name($table->name) . static::DROP_COLUMN . $this->name($column)
-            );
+            $commands[] = $this->dropColumn($table->name, $column);
         }
 
         return $commands;
+    }
+
+    protected function dropColumn(string $table, string $column): Command
+    {
+        return $this->command("ALTER TABLE " . $this->tableName($table) . static::DROP_COLUMN . $this->name($column));
+    }
+
+    protected function tableName(string $name): string
+    {
+        return $this->name($name);
     }
 
     /** @return list<string> */
@@ -123,7 +131,7 @@ abstract class AbstractSchemaCompiler implements SchemaCompilerInterface
         $columns = implode(", ", array_map($this->name(...), $foreignKey->columns));
         $referencedColumns = implode(", ", array_map($this->name(...), $foreignKey->referencedColumns));
 
-        return "FOREIGN KEY ({$columns}) REFERENCES " . $this->name($foreignKey->referencedTable) . " ({$referencedColumns})";
+        return "FOREIGN KEY ({$columns}) REFERENCES " . $this->tableName($foreignKey->referencedTable) . " ({$referencedColumns})";
     }
 
     protected function compileColumn(ColumnDefinition $column, bool $creatingTable): string
@@ -193,7 +201,7 @@ abstract class AbstractSchemaCompiler implements SchemaCompilerInterface
         $unique = $index->unique ? "UNIQUE " : "";
         $columns = implode(", ", array_map(fn(string $column): string => $this->name($column), $index->columns));
 
-        return $this->command("CREATE {$unique}INDEX " . $this->name($name) . " ON " . $this->name($table) . " ({$columns})");
+        return $this->command("CREATE {$unique}INDEX " . $this->name($name) . " ON " . $this->tableName($table) . " ({$columns})");
     }
 
     protected function defaultIndexName(string $table, IndexDefinition $index): string

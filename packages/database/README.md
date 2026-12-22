@@ -1,6 +1,6 @@
 # Atom Database
 
-Use PDO drivers, schema tools, and migrations for SQLite, MySQL, PostgreSQL, and Firebird 5.
+Use PDO drivers, schema tools, and migrations for SQLite, MySQL, PostgreSQL, Firebird 5, and SQL Server.
 The package uses Atom ORM for PDO execution and Atom SQL for query compilation.
 Enable the PDO extension for the database you want to use.
 
@@ -76,6 +76,17 @@ $connection = Connection::postgres("app", username: $username, password: $passwo
 Both default to `localhost` and accept named `host`, `port`, and `options`
 arguments. MySQL also accepts `charset`, which defaults to `utf8mb4`.
 
+For SQL Server, enable `pdo_sqlsrv` and pass the database and server name.
+On Windows, omit the username and password to use Windows authentication.
+
+```php
+$connection = Connection::sqlServer("app", host: "localhost");
+```
+
+For SQL Server authentication, supply named `username` and `password` arguments.
+Use `port` for a non-default TCP port. SQL Server migrations use a session-level
+application lock. Schema reset drops tables in the connection user's default schema.
+
 For Firebird, enable `pdo_firebird` and pass an existing database alias or
 server-side file path. The driver uses SQL dialect 3 and defaults to UTF8.
 
@@ -135,17 +146,17 @@ documentation for the APIs below.
 
 | Area | API |
 | --- | --- |
-| Connections | Construct `Connection` with `SqliteDriver`, `MySqlDriver`, `PostgresDriver`, or `FirebirdDriver`. Use the inherited ORM connection API for queries and transactions. |
+| Connections | Construct `Connection` with `SqliteDriver`, `MySqlDriver`, `PostgresDriver`, `FirebirdDriver`, or `SqlServerDriver`. Use the inherited ORM connection API for queries and transactions. |
 | Schema | Define changes with `Schema`, `Table`, and their column and index builders. Use the driver's schema inspector to check tables and columns. |
 | Migrations | Implement `Migration::up()` and supply `down()` for reversible migrations. Discover anonymous or named migrations using `MigrationDiscovery` and `MigrationOptions`. Use `Migrator` to inspect status, preview SQL, apply pending migrations, or roll back batches. |
 | History and locks | Use `MigrationRepository` for history and the driver's lock manager for migration coordination. The migrator accepts the repository and lock-manager interfaces for custom implementations. |
 
 `hasTable()` checks for tables and returns false for views on SQLite,
-MySQL, PostgreSQL, and Firebird.
+MySQL, PostgreSQL, Firebird, and SQL Server.
 
 Discovery rejects duplicate migration filenames across subdirectories before
 applying any migration or invoking the reset callback. Rollback stops at a
-migration without `down()` and keeps its history entry. SQLite, PostgreSQL, and Firebird apply each migration's schema
+migration without `down()` and keeps its history entry. SQLite, PostgreSQL, Firebird, and SQL Server apply each migration's schema
 and history changes together. MySQL DDL can commit implicitly.
 
 Firebird creates the history table before the first migration transaction.
@@ -171,6 +182,11 @@ database while holding the migration lock. Framework's database queue uses
 `Connection` for its queries and transactions.
 
 ## Local verification
+
+To run the live SQL Server test with `composer check`, set `ATOM_SQLSERVER_TEST_HOST`
+to an instance where your account can create and drop a disposable database.
+For SQL Server authentication, also set `ATOM_SQLSERVER_TEST_USER` and
+`ATOM_SQLSERVER_TEST_PASSWORD`.
 
 To include the embedded Firebird round-trip test in `composer check`, set
 `ATOM_FIREBIRD_TEST_FILE` to the path of an empty disposable Firebird 5

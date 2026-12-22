@@ -164,6 +164,8 @@ When executing a query builder or a compiled `Command`, pass execution parameter
 
 On PostgreSQL and Firebird 5, entity inserts read generated primary keys directly from the inserted row using `RETURNING`. For standalone Firebird connections, pair `pdo_firebird` with `Atom\Sql\Compiler\FirebirdCompiler`.
 
+For standalone SQL Server connections, pair `pdo_sqlsrv` with `Atom\Sql\Compiler\SqlServerCompiler`. Model inserts retrieve the table's identity in the same batch, including when an insert trigger generates another identity.
+
 When an entity has a generated primary key and no insertable columns, `save()` lets the database supply the defaults and assigns the generated key to the entity.
 
 `total()`, `sum("price")`, and `max("price")` operate on the selected rows, including any limit and offset. For grouped results, `total()` counts groups and you can sum or find the maximum of a selected aggregate alias. `total("price")` counts non-null values. Empty results return zero for counts and null for sums and maxima. These methods leave the original query unchanged.
@@ -201,6 +203,11 @@ SQL `NULL` stays `null`, and JSON `[]` stays an empty list. Malformed or non-arr
 Custom stateless converters implement `Atom\Orm\ColumnConverterInterface` (`fromDatabase()` and `toDatabase()`) and have a parameterless constructor. Values pass through the column converter before the model's general toDatabaseValue conversion.
 
 ## Database integration tests
+
+To run the SQL Server model test, set `ATOM_SQLSERVER_TEST_HOST` to an instance
+where your account can create and drop a disposable database. For SQL Server
+authentication, also set `ATOM_SQLSERVER_TEST_USER` and `ATOM_SQLSERVER_TEST_PASSWORD`.
+Run `php vendor/bin/phpunit -c phpunit.integration.xml --filter SqlServerModelTest`.
 
 To run the separate Firebird model test from the ORM package, set
 `ATOM_FIREBIRD_TEST_DSN` to a PDO DSN for a disposable Firebird 5 database

@@ -137,7 +137,29 @@ class PdoConnection
      */
     public function insertWithGeneratedKey(InsertQuery $query, string $column): array
     {
-        if (in_array($this->pdo()->getAttribute(PDO::ATTR_DRIVER_NAME), ["pgsql", "firebird"], true)) {
+        $driver = $this->pdo()->getAttribute(PDO::ATTR_DRIVER_NAME);
+        if ($driver === "sqlsrv") {
+            $command = $this->compile($query);
+            // Keep the identity lookup in the insert scope even when triggers generate their own IDs.
+            $statement = $this->runStatement(new Command(
+                $command->sql . "; SELECT @@ROWCOUNT AS affected, SCOPE_IDENTITY() AS generated_id",
+                $command->parameters,
+            ), []);
+            try {
+                do {
+                    // The driver may return row counts and trigger results before the final SELECT.
+                    $row = $statement->columnCount() > 0 ? $statement->fetch(PDO::FETCH_ASSOC) : false;
+                } while ($statement->nextRowset());
+            } finally {
+                $statement->closeCursor();
+            }
+            if (!is_array($row) || !array_key_exists("affected", $row)) {
+                throw new \UnexpectedValueException("SQL Server did not return the insert result.");
+            }
+
+            return [(int) $row["affected"], isset($row["generated_id"]) ? (string) $row["generated_id"] : false];
+        }
+        if (in_array($driver, ["pgsql", "firebird"], true)) {
             $command = $this->compile($query);
             $identifier = '"' . str_replace('"', '""', $column) . '"';
             $id = $this->scalar(new Command($command->sql . " RETURNING " . $identifier, $command->parameters));
@@ -185,6 +207,7 @@ class PdoConnection
                 "sqlite" => in_array((int) $driverCode, [1555, 2067], true),
                 "mysql" => (int) $driverCode === 1062,
                 "pgsql" => $sqlState === "23505",
+                "sqlsrv" => in_array((int) $driverCode, [2601, 2627], true),
                 "firebird" => (int) $driverCode === -803,
                 default => false,
             };
