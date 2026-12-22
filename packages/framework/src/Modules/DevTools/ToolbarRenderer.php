@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Atom\Modules\DevTools;
 
 use Atom\Application;
+use Atom\Diagnostics\RequestProfile;
 use Atom\Http\Request;
 use Atom\Http\Response;
 use Atom\Page\PageRouteMetadata;
@@ -18,8 +19,9 @@ final readonly class ToolbarRenderer
 {
     public function __construct(private Application $app) {}
 
-    public function render(Request $request, Response $response, ?QueryLog $queries, LogBuffer $logs, ViewLog $views): string
+    public function render(Request $request, Response $response, RequestProfile $profile): string
     {
+        $queries = $profile->queries;
         $profiler = $this->app->getProfiler();
         $elapsed = $profiler->totalMs();
         $origin = hrtime(true) / 1_000_000_000 - $elapsed / 1000;
@@ -50,8 +52,8 @@ final readonly class ToolbarRenderer
             "reason" => $response->getReasonPhrase(),
             "elapsed" => $elapsed,
             "queries" => $queries,
-            "logs" => $logs,
-            "views" => $views,
+            "logs" => $profile->logs,
+            "views" => $profile->views,
             "timeline" => $timeline,
             "spans" => $summary,
             "memory" => number_format($memory / 1048576, 2) . " MiB",
