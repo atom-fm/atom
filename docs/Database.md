@@ -235,6 +235,11 @@ Supported driver values:
 - `postgres`
 - `postgresql`
 - `firebird`
+- `sqlsrv`
+
+For SQL Server, enable `pdo_sqlsrv`, set `DB_DRIVER=sqlsrv`, and set `DB_DATABASE` to an existing database. `DB_HOST` defaults to `localhost`. For a custom TCP port, set `DB_PORT`. On Windows, omit `DB_USERNAME` and `DB_PASSWORD` for Windows authentication, or supply both for SQL Server authentication.
+
+To run the framework's SQL Server queue integration test, set `ATOM_SQLSERVER_TEST_HOST` to an instance where the test account can create and drop a disposable database. Supply `ATOM_SQLSERVER_TEST_USER` and `ATOM_SQLSERVER_TEST_PASSWORD` for SQL Server authentication. From `packages/framework`, run `php vendor/bin/phpunit -c phpunit.integration.xml --filter SqlServerQueueTest`.
 
 For Firebird 5, set `DB_DRIVER=firebird`, `DB_DATABASE` to an existing database alias or server-side file path, and supply `DB_USERNAME` and `DB_PASSWORD`. The connection defaults to localhost and UTF8. Set `DB_HOST`, `DB_PORT`, or `DB_CHARSET` to override those settings.
 

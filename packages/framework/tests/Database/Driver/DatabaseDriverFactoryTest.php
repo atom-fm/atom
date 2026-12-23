@@ -145,6 +145,18 @@ final class DatabaseDriverFactoryTest extends TestCase
         }
     }
 
+    public function testCreatesSqlServerDriverFromEnvironment(): void
+    {
+        $config = Config::fromEnv([
+            "DB_DRIVER" => "sqlsrv", "DB_DATABASE" => "articles", "DB_HOST" => "db", "DB_PORT" => "1435",
+            "DB_USERNAME" => "writer", "DB_PASSWORD" => "secret",
+        ])->options(DatabaseConfig::class);
+        $driver = (new DatabaseDriverFactory())->create($config);
+        self::assertSame("sqlsrv:Server=db,1435;Database=articles", $driver->dsn());
+        self::assertSame("writer", $driver->username());
+        self::assertSame("secret", $driver->password());
+    }
+
     public function testCreatesPostgresDriver(): void
     {
         $driver = (new DatabaseDriverFactory())->create(new DatabaseConfig(
