@@ -21,6 +21,8 @@ use Atom\Dispatcher\ResponseEmitter;
 use Atom\Dispatcher\ResponseEmitterInterface;
 use Atom\Console\ConsoleApplication;
 use Atom\Console\ConsoleServices;
+use Atom\Events\EventDispatcher;
+use Atom\Events\EventRegistry;
 use Atom\Http\HttpStatus;
 use Atom\Http\Request;
 use Atom\Http\CookieJar;
@@ -212,6 +214,11 @@ class Application
         return $this->getInjector()->get(FlashBag::class, $this->currentContext);
     }
 
+    final public function getEventDispatcher(): EventDispatcher
+    {
+        return $this->getInjector()->get(EventDispatcher::class, $this->currentContext);
+    }
+
     final public function getDispatcher(): RequestHandlerInterface
     {
         return $this->getInjector()->get(Dispatcher::class, $this->currentContext);
@@ -284,6 +291,10 @@ class Application
     }
 
     protected function middlewares(MiddlewareRegistry $middlewares): void
+    {
+    }
+
+    protected function events(EventRegistry $events): void
     {
     }
 
@@ -446,6 +457,9 @@ class Application
             }
         }
 
+        if ($bindings->has(EventRegistry::class)) {
+            $this->events($injector->get(EventRegistry::class));
+        }
         if ($bindings->has(JobRegistry::class)) {
             $this->jobs($injector->get(JobRegistry::class));
         }

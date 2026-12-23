@@ -9,6 +9,7 @@ use Atom\Console\ConsoleCommandSources;
 use Atom\Di\BindingBuilder;
 use Atom\Di\Bindings;
 use Atom\Di\Injector;
+use Atom\Events\EventRegistry;
 use Atom\Http\MiddlewareInterface;
 use Atom\Page\PageDescriptor;
 use Atom\Page\PageRouteRegistrar;
@@ -134,6 +135,14 @@ final readonly class ModuleContext
             ->add($directory, $namespace);
 
         return $this;
+    }
+
+    public function events(): EventRegistry
+    {
+        if (!$this->bindings->has(EventRegistry::class)) {
+            throw new \RuntimeException("Register EventServices in Application::services() before registering listeners.");
+        }
+        return $this->injector->get(EventRegistry::class);
     }
 
     /**

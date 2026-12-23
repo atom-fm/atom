@@ -21,6 +21,7 @@ The main concepts are:
 - [Identity and Authentication](Identity.md)
 - [Accounts Module](Accounts.md)
 - [Mail](Mail.md)
+- [Events and listeners](Events.md)
 - [Background Jobs and Queues](Queue.md)
 - [Task Scheduler](Scheduler.md)
 - [Sessions](Sessions.md)
@@ -55,9 +56,9 @@ At runtime the base application:
 4. registers framework and application service providers
 5. creates the injector
 6. configures the shared router
-7. registers application job types
+7. registers application event listeners and job types
 8. registers application scheduled tasks
-9. registers application modules and their jobs and schedules
+9. registers application modules and their listeners, jobs and schedules
 10. registers application components
 11. registers application page directories
 12. runs service provider bootstrappers

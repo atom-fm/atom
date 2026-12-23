@@ -368,6 +368,12 @@ php atom services:list --filter=clock
 
 The table shows each binding's kind, lifetime and target. A target of `self` means the class matches the service name. Value bindings show only their type. Factories have a blank target because listing services never calls them. An `Existing` binding points to another service and uses that service's lifetime.
 
+## List event listeners
+
+With [EventServices](Events.md) enabled, run `php atom events:list` to see the
+event classes and their listeners in dispatch order. Listing registrations
+leaves listener constructors and closures untouched.
+
 ## List routes
 
 Run these commands from the application root.

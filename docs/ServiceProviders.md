@@ -9,6 +9,7 @@ Each application hook configures a part of startup.
 - `rootPath()` and `configurePaths()` control path aliases
 - `environmentFiles()` customizes `.env` files loaded before config and services
 - `services()` registers providers and bindings
+- `events()` registers application event listeners
 - `jobs()` registers application background job types
 - `schedule()` registers application scheduled tasks
 - `modules()` registers framework and application modules
@@ -94,10 +95,11 @@ Register the features your application uses in `services()`. Register custom bin
 | Authentication | `Atom\Identity\IdentityServices` and `SessionServices` |
 | Cache and rate limiting | `Atom\Cache\CacheServices` |
 | Mail | `Atom\Mail\MailServices` |
+| [Events](Events.md) | `Atom\Events\EventServices` |
 | Background jobs | `Atom\Queue\QueueServices` |
 | Scheduled tasks | `Atom\Scheduler\ScheduleServices`, plus `QueueServices` for scheduled jobs |
 
-The `jobs()`, `schedule()` and `components()` hooks run only when their registries are bound. Register `QueueServices`, `ScheduleServices` and either `PageServices` or `ViewServices` respectively.
+The `events()`, `jobs()`, `schedule()` and `components()` hooks run only when their registries are bound. Register `EventServices`, `QueueServices`, `ScheduleServices` and either `PageServices` or `ViewServices` respectively.
 
 When upgrading an existing application, check its modules as well as its routes. The Starter Accounts module uses Pages, cache, sessions, security, identity, mail and queues. Registering security services makes the middleware available. Attach it to the routes that require protection.
 
