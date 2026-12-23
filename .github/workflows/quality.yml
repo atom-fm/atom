@@ -12,6 +12,22 @@ concurrency:
     cancel-in-progress: true
 
 jobs:
+    audit:
+        name: Composer security audit
+        runs-on: ubuntu-latest
+        timeout-minutes: 10
+        steps:
+            - uses: actions/checkout@v6
+
+            - uses: shivammathur/setup-php@v2
+              with:
+                  php-version: "8.4"
+                  coverage: none
+                  tools: composer:v2
+
+            - name: Audit package and application dependencies
+              run: bash .github/audit-composer.sh
+
     quality:
         runs-on: ubuntu-latest
         timeout-minutes: 10
