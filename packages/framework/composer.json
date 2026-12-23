@@ -21,7 +21,7 @@
         "atom-fm/view": "^1.2",
         "atom-fm/di": "^1.2",
         "atom-fm/profiler": "^1.0",
-        "atom-fm/client": "^0.1",
+        "atom-fm/client": "^0.1.1",
         "atom-fm/page": "^1.0"
     },
     "conflict": {
