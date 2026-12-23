@@ -138,8 +138,6 @@ $result = $schema->validate(["password" => "secret", "confirmation" => "differen
 
 ## Supported API
 
-Validation is in maintenance mode. Routine changes focus on fixes, compatibility, and documentation for the APIs below.
-
 | Area | Contract |
 | --- | --- |
 | Fluent validation | Build a `Schema` with `Schema::make()`, configure fields with `field()`, and call `validate()` with an array or object. Add rule objects with `Field::rule()`. |

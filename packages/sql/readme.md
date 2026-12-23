@@ -32,8 +32,6 @@ $query = Query::upsert("stock", [
 
 ## Supported API
 
-SQL is in maintenance mode. Routine changes focus on fixes, compatibility, and documentation for the APIs below.
-
 Use `Query::select()->scalarColumn("1")` for a query that evaluates an
 expression once. Firebird adds `FROM RDB$DATABASE` to that query block.
 SQLite, MySQL, PostgreSQL, and SQL Server omit the clause. A query with an explicit

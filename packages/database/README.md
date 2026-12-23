@@ -141,9 +141,6 @@ connection as the migration runner.
 
 ## Supported API
 
-Database is in maintenance mode. Changes focus on fixes, compatibility, and
-documentation for the APIs below.
-
 | Area | API |
 | --- | --- |
 | Connections | Construct `Connection` with `SqliteDriver`, `MySqlDriver`, `PostgresDriver`, `FirebirdDriver`, or `SqlServerDriver`. Use the inherited ORM connection API for queries and transactions. |

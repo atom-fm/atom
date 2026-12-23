@@ -22,7 +22,7 @@ Keep these principles intact:
 
 - Focus active feature development on Framework (`packages/framework`), Client (`packages/client`), and Components (`packages/components`).
 - Keep Client on the `0.1.x` release line while its browser behavior and public API continue to evolve.
-- Treat all other packages as being in maintenance mode. Focus changes on bug fixes, security, compatibility, tests, and documentation while preserving their supported public APIs.
+- The other packages meet their intended needs. Improvements are welcome across all packages when they address concrete use cases and preserve supported public APIs.
 
 ## Repository Layout
 

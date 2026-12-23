@@ -17,8 +17,6 @@ Durations and totals are in milliseconds. Span start and end values are seconds 
 
 ## Supported API
 
-Profiler is in maintenance mode. Routine changes focus on fixes, compatibility, and documentation for the APIs below.
-
 | Area | Contract |
 | --- | --- |
 | Recording | Use `Profiler::begin()` and `ProfileSpan::end()` for manual timing. Ending a span twice records it once. `Profiler::measure()` closes the span on success or failure and preserves the callback's return value or exception. |

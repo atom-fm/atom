@@ -174,8 +174,6 @@ When an entity has a generated primary key and no insertable columns, `save()` l
 
 ## Supported API
 
-ORM is in maintenance mode. Routine changes focus on fixes, compatibility, and documentation for the APIs below.
-
 | Area | Contract |
 | --- | --- |
 | Connection and execution | Construct `PdoConnection` with a PDO instance or a connection factory and the SQL compiler for that dialect. Use `Db` to execute SQL strings, query builders, and compiled commands. |

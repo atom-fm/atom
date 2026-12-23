@@ -122,7 +122,7 @@ with `:variables` to pass extra values into the fragment.
 
 ## Supported API
 
-View is in maintenance mode. Routine changes focus on fixes, compatibility, and documentation for the APIs below. The package is still used from the monorepo during local development.
+The package is still used from the monorepo during local development.
 
 | Area | Supported API |
 | --- | --- |

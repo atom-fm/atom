@@ -138,8 +138,6 @@ avoid resolving the same token again through `get()`.
 
 ## Supported API
 
-DI is in maintenance mode. Routine changes focus on fixes, compatibility, and documentation for the APIs below.
-
 | Area | Contract |
 | --- | --- |
 | Registration | Use `Bindings` to register types, values, factories, and aliases. Type and factory bindings support transient, singleton, and scoped lifetimes. `Provider` also supports building an injector from an iterable of registrations. |

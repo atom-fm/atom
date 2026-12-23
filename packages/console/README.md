@@ -43,9 +43,6 @@ names for that invocation. Framework supplies a resolver backed by Atom DI.
 
 ## Supported API
 
-Console is in maintenance mode. Changes focus on fixes, compatibility, and
-documentation for the APIs below.
-
 | Area | API |
 | --- | --- |
 | Command authoring | Extend `Command`, implement `CommandInterface`, or mark public methods with `#[ConsoleCommand]`. |
