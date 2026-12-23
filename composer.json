@@ -40,6 +40,12 @@
             "@install:showcase",
             "@install:pokedex"
         ],
+        "test:sqlserver": [
+            "@php packages/sql/vendor/bin/phpunit -c packages/sql/phpunit.xml --fail-on-skipped packages/sql/tests/SqlServerCompilerTest.php",
+            "@php packages/database/vendor/bin/phpunit -c packages/database/phpunit.xml --fail-on-skipped packages/database/tests/SqlServerTest.php",
+            "@php packages/orm/vendor/bin/phpunit -c packages/orm/phpunit.integration.xml --fail-on-skipped packages/orm/integration/SqlServerModelTest.php",
+            "@php packages/framework/vendor/bin/phpunit -c packages/framework/phpunit.integration.xml --fail-on-skipped packages/framework/integration/SqlServerQueueTest.php"
+        ],
         "sql:check": "composer --working-dir=packages/sql check",
         "orm:check": "composer --working-dir=packages/orm check",
         "database:check": "composer --working-dir=packages/database check",

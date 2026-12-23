@@ -47,3 +47,34 @@ jobs:
 
             - name: Run quality checks
               run: composer check
+
+    sqlserver:
+        name: SQL Server integration
+        runs-on: windows-2022
+        timeout-minutes: 15
+        env:
+            ATOM_SQLSERVER_TEST_HOST: '(localdb)\AtomCI'
+            ATOM_SQLSERVER_TEST_DSN: 'sqlsrv:Server=(localdb)\AtomCI;Database=tempdb'
+
+        steps:
+            - uses: actions/checkout@v6
+
+            - uses: shivammathur/setup-php@v2
+              with:
+                  php-version: "8.4"
+                  extensions: pdo_sqlsrv
+                  coverage: none
+                  tools: composer:v2
+
+            - name: Install package dependencies
+              run: |
+                  foreach ($package in "sql", "database", "orm", "framework") {
+                      composer install --working-dir="packages/$package" --no-interaction --prefer-dist
+                      if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+                  }
+
+            - name: Start SQL Server LocalDB
+              run: sqllocaldb create AtomCI -s
+
+            - name: Run all four SQL Server suites
+              run: composer test:sqlserver
