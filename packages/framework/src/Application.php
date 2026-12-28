@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Atom;
 
+use Atom\Authorization\Gate;
 use Atom\Config\Config;
 use Atom\Config\Env;
 use Atom\Config\Options;
@@ -203,6 +204,11 @@ class Application
     final public function getAuthenticator(): AuthenticatorInterface
     {
         return $this->getInjector()->get(AuthenticatorInterface::class, $this->currentContext);
+    }
+
+    final public function getGate(): Gate
+    {
+        return $this->getInjector()->get(Gate::class, $this->currentContext);
     }
 
     final public function getCache(): CacheInterface

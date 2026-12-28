@@ -19,6 +19,7 @@ The main concepts are:
 - [Logging](Logging.md)
 - [Diagnostics history](Diagnostics.md)
 - [Identity and Authentication](Identity.md)
+- [Authorization](Authorization.md)
 - [Accounts Module](Accounts.md)
 - [Mail](Mail.md)
 - [Events and listeners](Events.md)

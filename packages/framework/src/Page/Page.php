@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Atom\Page;
 
+use Atom\Authorization\Gate;
 use Atom\Http\HttpException;
 use Atom\Http\HttpStatus;
 use Atom\Http\MiddlewareInterface;
@@ -80,6 +81,12 @@ abstract class Page implements ComponentContextValueInterface
     public function url(array $overrides = []): string
     {
         return (new PageUri())->url($this, $this->uriRoute ?? throw new PageActionException("Page URL requires a matched route."), $overrides);
+    }
+
+    /** @param class-string|array{class-string, string} $ability */
+    public function can(string|array $ability, mixed ...$arguments): bool
+    {
+        return Gate::current()->allows($ability, ...$arguments);
     }
 
     /** Stop the request and let the configured error handler render a 404. */
