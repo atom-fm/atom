@@ -15,40 +15,39 @@ declare(strict_types=1);
 
 namespace App\Mail;
 
-use Atom\Mail\Mailable;
 use Atom\Mail\MailMessage;
-use Atom\View\Render\ViewRenderer;
+use Atom\Mail\TemplateMailable;
 
-final class WelcomeMail extends Mailable
+final class WelcomeMail extends TemplateMailable
 {
     public function __construct(
         private readonly string $email,
-        private readonly string $name
+        public readonly string $name
     ) {
     }
 
     public function build(): MailMessage
     {
-        $html = (new ViewRenderer())->renderFile(__DIR__ . "/welcome.atom.html", [
-            "name" => $this->name,
-        ]);
-
         return MailMessage::create()
             ->to($this->email, $this->name)
             ->subject("Welcome to the book club")
             ->text("Hello {$this->name}, your membership is ready.")
-            ->html($html);
+            ->html($this->render());
     }
 }
 ```
 
-Save the HTML body in `app/Mail/welcome.atom.html`. The mailable renders
+Save the HTML body in `app/Mail/WelcomeMail.atom.html`. The mailable renders
 the template and passes the resulting string to `html()`. Atom View escapes
 the display name when interpolating it into the markup.
 
 ```html
-<p>Hello <strong>{{ $name }}</strong>, your membership is ready.</p>
+<p>Hello <strong>{{ $this->name }}</strong>, your membership is ready.</p>
 ```
+
+Framework's `TemplateMailable` implements Atom View's component interface. It looks for a sibling template with the same class name. Call `$mail->render()` to preview HTML without building or sending a message. The standalone Mail package still accepts plain `Mailable` classes.
+
+For a shared wrapper, add `public ?string $layout = EmailLayout::class;` to the mail class. Create an `EmailLayout` extending `Atom\View\Component\TemplateComponent` with a `public ?\Atom\View\Component\Fragment $content = null;` property. Place `{{ $context->fragmentHtml($this->content) }}` inside `EmailLayout.atom.html` where the email body belongs.
 
 ## Preview the welcome email
 
