@@ -196,6 +196,24 @@ final readonly class DefaultErrorPageHandler implements ErrorPageHandlerInterfac
             new InjectionContext(),
             renderer: new ViewRenderer(components: $components)
         );
+        if (!$this->options->debug) {
+            $specific = $this->options->pages[$page->status] ?? null;
+            foreach ([$specific, $this->options->defaultPage] as $class) {
+                if ($class === null) {
+                    continue;
+                }
+                try {
+                    $custom = new $class($page->status, $page->title, $page->message, $page->id);
+                    $html = $renderer->renderPage($custom, invokeGet: false);
+                    if (is_string($html)) {
+                        return $html;
+                    }
+                } catch (Throwable) {
+                    // A broken page or layout must not mask the original error.
+                }
+            }
+        }
+
         $view = new ErrorPageView(
             $page,
             $this->options->debug ? $this->diagnostics($page) : [],

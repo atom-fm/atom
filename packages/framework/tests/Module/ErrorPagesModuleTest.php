@@ -21,11 +21,14 @@ use Atom\Module\ModuleRegistry;
 use Atom\Modules\ErrorPages\DefaultErrorPageHandler;
 use Atom\Modules\ErrorPages\ErrorPages;
 use Atom\Modules\ErrorPages\ErrorPagesOptions;
+use Atom\Modules\ErrorPages\StatusPage;
 use Atom\Page\PageServices;
 use Atom\Router\MatchedRoute;
 use Atom\Router\Route;
 use Atom\Router\RouteEntry;
 use Atom\Support\Paths;
+use Atom\Tests\Module\Fixtures\Errors\FallbackPage;
+use Atom\Tests\Module\Fixtures\Errors\MissingPage;
 use Atom\View\Component\ComponentInterface;
 use Atom\View\Component\ComponentRegistry;
 use Atom\View\Parser\ViewParser;
@@ -69,6 +72,53 @@ final class ErrorPagesModuleTest extends TestCase
         $this->assertStringNotContainsString("Diagnostics", $response->getContent());
         $this->assertStringNotContainsString("<script", $response->getContent());
         $this->assertStringNotContainsString("<link", $response->getContent());
+    }
+
+    public function testCustomPagesShareALayoutAndPreserveHttpSemantics(): void
+    {
+        $handler = new DefaultErrorPageHandler(new ErrorPagesOptions(
+            pages: [404 => MissingPage::class],
+            defaultPage: FallbackPage::class
+        ));
+        $request = new Request("GET", "/missing");
+        $missing = $handler->forStatus(404, $request);
+        self::assertSame(404, $missing->getStatus());
+        self::assertStringContainsString("<main>404: Custom missing page", $missing->getContent());
+        $response = $handler->forStatus(405, $request, ["Allow" => "POST"]);
+        self::assertSame(405, $response->getStatus());
+        self::assertSame("POST", $response->headers()->get("Allow"));
+        self::assertStringContainsString("<main>405: Method not allowed", $response->getContent());
+    }
+
+    public function testDebugAndJsonBypassCustomPages(): void
+    {
+        $handler = new DefaultErrorPageHandler(new ErrorPagesOptions(defaultPage: FallbackPage::class));
+        $json = new Request("GET", "/missing", headers: ["Accept" => "application/json"]);
+        self::assertJson($handler->forStatus(404, $json)->getContent());
+        $debug = new DefaultErrorPageHandler(new ErrorPagesOptions(debug: true, defaultPage: FallbackPage::class));
+        $response = $debug->forStatus(404, new Request("GET", "/missing"));
+        self::assertStringContainsString("Diagnostics", $response->getContent());
+    }
+
+    public function testBrokenPagesFallBackWithoutExposingTheOriginalException(): void
+    {
+        $broken = new class(500, "", "", null) extends StatusPage {
+            public function template(): string
+            {
+                throw new RuntimeException("broken template");
+            }
+        };
+        $request = new Request("GET", "/");
+        $handler = new DefaultErrorPageHandler(new ErrorPagesOptions(
+            pages: [500 => $broken::class],
+            defaultPage: FallbackPage::class
+        ));
+        $error = $handler->forException(new RuntimeException("private"), $request);
+        self::assertSame(500, $error->getStatus());
+        self::assertStringContainsString("<main>500: Something went wrong", $error->getContent());
+        self::assertStringNotContainsString("private", $error->getContent());
+        $handler = new DefaultErrorPageHandler(new ErrorPagesOptions(defaultPage: $broken::class));
+        self::assertStringContainsString("<!doctype html>", $handler->forStatus(500, $request)->getContent());
     }
 
     public function testDebugStatusPageIncludesRequestDiagnosticsAndAllowedMethods(): void

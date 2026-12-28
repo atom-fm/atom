@@ -118,7 +118,50 @@ Unexpected exceptions always produce a generic `500` message outside debug mode.
 
 ## Customizing
 
-The default module is registered before application modules. To customize it, copy the small module and handler classes into the application, change the HTML or behavior, and bind the same interface from an application module:
+Map HTTP status codes to Pages in your application. Each Page has its own
+adjacent template and can use the same layout as the other error Pages.
+
+```php
+use App\Errors\DefaultErrorPage;
+use App\Errors\NotFoundPage;
+use Atom\Config\Config;
+use Atom\Config\Env;
+use Atom\Modules\ErrorPages\ErrorPagesOptions;
+
+protected function configure(Config $config): void
+{
+    $config->set(new ErrorPagesOptions(
+        debug: Env::bool("APP_DEBUG"),
+        pages: [404 => NotFoundPage::class],
+        defaultPage: DefaultErrorPage::class
+    ));
+}
+```
+
+Create `app/Errors/NotFoundPage.php` alongside `NotFoundPage.atom.html`.
+
+```php
+namespace App\Errors;
+
+use Atom\Modules\ErrorPages\StatusPage;
+
+final class NotFoundPage extends StatusPage
+{
+    public ?string $layout = ErrorLayout::class;
+}
+```
+
+The Page exposes `$this->status`, `$this->title`, `$this->message` and the nullable
+`$this->errorId`. The [starter layout](../apps/starter-minimal/app/Errors/ErrorLayout.atom.html)
+reads the status and title through `$this->page` and renders the Page content.
+
+Keep error Pages outside the route discovery directory. Atom renders them in
+isolation without running `init()` or `get()`. Use a layout that can work without
+application services. If the selected Page or layout fails, Atom tries the
+default Page and then the built-in HTML page. Debug pages and JSON responses
+keep their built-in rendering.
+
+To change error handling itself, bind the handler interface from an application module.
 
 ```php
 use Atom\Http\ErrorPageHandlerInterface;
