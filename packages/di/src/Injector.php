@@ -33,6 +33,9 @@ final class Injector
     private array $typeFactories = [];
     private ?Bindings $bindings = null;
 
+    /** @var array<string, array{ReflectionClass, ?ReflectionMethod, list<array{ReflectionParameter, string, ?string, bool}>}> */
+    private array $constructorPlans = [];
+
     /**
      * @param iterable<Provider>|Bindings $providers
      */
@@ -180,6 +183,15 @@ final class Injector
     public function instantiate(string $className, array $parameters = [], ?InjectionContext $context = null): object
     {
         $context ??= self::implicitContext();
+        [$reflection, $constructor, $plan] = $this->constructorPlans[$className] ??= $this->constructorPlan($className);
+        $arguments = $constructor === null ? [] : $this->resolveParameters($constructor, $parameters, $context, $plan);
+
+        return $reflection->newInstanceArgs($arguments);
+    }
+
+    /** @return array{ReflectionClass, ?ReflectionMethod, list<array{ReflectionParameter, string, ?string, bool}>} */
+    private function constructorPlan(string $className): array
+    {
         $reflection = new ReflectionClass($className);
 
         if (!$reflection->isInstantiable()) {
@@ -190,9 +202,16 @@ final class Injector
         }
 
         $constructor = $reflection->getConstructor();
-        $arguments = $constructor === null ? [] : $this->resolveParameters($constructor, $parameters, $context);
+        $plan = [];
+        foreach ($constructor?->getParameters() ?? [] as $parameter) {
+            // Cache type metadata only. Evaluate overrides, attributes and defaults at resolution time.
+            $type = $parameter->getType();
+            $typed = $type instanceof ReflectionNamedType && !$type->isBuiltin()
+                && $parameter->getAttributes(Inject::class) === [];
+            $plan[] = [$parameter, $parameter->getName(), $typed ? $type->getName() : null, $typed && $type->allowsNull()];
+        }
 
-        return $reflection->newInstanceArgs($arguments);
+        return [$reflection, $constructor, $plan];
     }
 
     public function addTypeFactory(TypeFactory $typeFactory): self
@@ -337,18 +356,30 @@ final class Injector
 
     /**
      * @param array<string, mixed> $parameters
+     * @param list<array{ReflectionParameter, string, ?string, bool}>|null $plan
      * @return array<int, mixed>
      */
     private function resolveParameters(
         ReflectionFunctionAbstract $function,
         array $parameters,
-        InjectionContext $context
+        InjectionContext $context,
+        ?array $plan = null
     ): array {
         $arguments = [];
 
-        foreach ($function->getParameters() as $parameter) {
+        foreach ($plan ?? $function->getParameters() as $entry) {
+            if ($entry instanceof ReflectionParameter) {
+                $parameter = $entry;
+                $token = null;
+            } else {
+                [$parameter, $name, $token, $optional] = $entry;
+            }
             try {
-                $arguments[$parameter->getPosition()] = $this->resolveParameter($parameter, $parameters, $context);
+                if ($token !== null && !array_key_exists($name, $parameters)) {
+                    $arguments[] = $this->resolve($token, $context, optional: $optional);
+                } else {
+                    $arguments[] = $this->resolveParameter($parameter, $parameters, $context);
+                }
             } catch (UnrecoverableDependencyException $exception) {
                 throw $exception;
             } catch (DependencyResolutionException $exception) {
