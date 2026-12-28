@@ -88,6 +88,22 @@ final class RouteInvokerTest extends TestCase
         $this->assertSame("same", $this->invoke($route, $bindings));
     }
 
+    public function testControllerPlanDoesNotRetainInputOrScopedDependencies(): void
+    {
+        $route = RouteEntry::get("/stores/{store}", [PlannedController::class, "show"]);
+        $bindings = Bindings::create();
+        $bindings->bind(ActionScopedDependency::class)->toSelf()->scoped();
+        $invoker = new RouteInvoker(new Injector($bindings));
+        $first = $invoker->invoke(new MatchedRoute($route, ["store" => "A"], ["page" => "7"]), new InjectionContext());
+        $next = $invoker->invoke(new MatchedRoute($route, ["store" => "B"]), new InjectionContext());
+
+        self::assertSame(["A", 7], $first[0]);
+        self::assertSame(["B", 1], $next[0]);
+        self::assertNotSame($first[1], $next[1]);
+        $route->action(RouteAction::method(InvokableRouteController::class));
+        self::assertSame("invoked-42", $this->invoke($route));
+    }
+
     private function invoke(RouteEntry $route, ?Bindings $bindings = null): mixed
     {
         $invoker = new RouteInvoker(new Injector($bindings ?? []));
@@ -126,4 +142,18 @@ final readonly class ActionScopedController
 
 final class ActionScopedDependency
 {
+}
+
+
+final readonly class PlannedController
+{
+    public function __construct(private string $store, private ActionScopedDependency $service)
+    {
+    }
+
+    /** @return array{array{string, int}, ActionScopedDependency} */
+    public function show(int $page = 1): array
+    {
+        return [[$this->store, $page], $this->service];
+    }
 }

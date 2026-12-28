@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace Atom\Tests\Dispatcher;
 
 use Atom\Di\Bindings;
+use Atom\Di\InjectionContext;
+use Atom\Hydrator\RequestHydrator;
+use Atom\Hydrator\ValueCoercer;
 use Atom\Di\ServiceProviderInterface;
 use Atom\Dispatcher\Dispatcher;
 use Atom\Dispatcher\DispatcherServices;
@@ -27,6 +30,26 @@ use PHPUnit\Framework\TestCase;
 
 final class DispatcherServicesTest extends TestCase
 {
+    public function testStatelessServicesAreSharedOnlyWithinTheirInjector(): void
+    {
+        $bindings = Bindings::create();
+        (new DispatcherServices())->register($bindings);
+        $injector = new Injector($bindings);
+        $other = new Injector($bindings);
+        $first = new InjectionContext();
+        $second = new InjectionContext();
+
+        foreach ([RouteInvoker::class, RequestHydrator::class, ValueCoercer::class] as $type) {
+            $service = $injector->get($type, $first);
+            self::assertSame($service, $injector->get($type, $second));
+            self::assertNotSame($service, $other->get($type, new InjectionContext()));
+        }
+
+        foreach ([Dispatcher::class, Response::class, CookieJar::class] as $type) {
+            self::assertNotSame($injector->get($type, $first), $injector->get($type, $second));
+        }
+    }
+
     public function testDispatcherServicesRegistersNewDiBindings(): void
     {
         $bindings = Bindings::create();

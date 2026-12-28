@@ -14,10 +14,12 @@ use Atom\Hydrator\HydrationContext;
 use Atom\Hydrator\HydrationTarget;
 use Atom\Hydrator\RequestHydrator;
 use Atom\Router\MatchedRoute;
+use Atom\Router\RouteAction;
 use ReflectionClass;
 use ReflectionFunction;
 use ReflectionFunctionAbstract;
 use RuntimeException;
+use WeakMap;
 
 final readonly class RouteInvoker
 {
@@ -34,7 +36,9 @@ final readonly class RouteInvoker
                 return ($action->closure)();
             }
 
-            $arguments = $this->bindArguments($handler, $this->input($route, $context), $context);
+            $arguments = $this->bindArguments(
+                $this->targets($handler), $handler->getName(), $this->input($route, $context), $context
+            );
 
             return $this->injector->invoke($action->closure, $arguments, $context);
         }
@@ -45,19 +49,45 @@ final readonly class RouteInvoker
             throw new RuntimeException("Controller action must define controller type and method name.");
         }
 
+        // Route actions live across requests. Cache metadata only, never request values or services.
+        /** @var WeakMap<RouteAction, array{string, list<HydrationTarget>, list<HydrationTarget>}> $plans */
+        static $plans = new WeakMap();
+        [$method, $parameters, $constructor] = $plans[$action] ??= $this->plan($controllerType, $methodName);
+
+        $arguments = $dependencies = [];
+        if ($parameters !== [] || $constructor !== []) {
+            $input = $this->input($route, $context);
+            $arguments = $this->bindArguments($parameters, $method, $input, $context);
+            $dependencies = $this->bindArguments($constructor, "__construct", $input, $context);
+        }
+        $controller = $this->injector->instantiate($controllerType, $dependencies, $context);
+
+        return $this->injector->invoke([$controller, $method], $arguments, $context);
+    }
+
+    /** @return array{string, list<HydrationTarget>, list<HydrationTarget>} */
+    private function plan(string $controllerType, string $methodName): array
+    {
         $reflection = new ReflectionClass($controllerType);
         if (!$reflection->hasMethod($methodName)) {
             throw new RuntimeException("Controller {$reflection->getName()} does not have method {$methodName}.");
         }
 
-        $input = $this->input($route, $context);
         $handler = $reflection->getMethod($methodName);
-        $arguments = $this->bindArguments($handler, $input, $context);
         $constructor = $reflection->getConstructor();
-        $dependencies = $constructor === null ? [] : $this->bindArguments($constructor, $input, $context);
-        $controller = $this->injector->instantiate($controllerType, $dependencies, $context);
+        return [$handler->getName(), $this->targets($handler), $constructor ? $this->targets($constructor) : []];
+    }
 
-        return $this->injector->invoke([$controller, $handler->getName()], $arguments, $context);
+    /** @return list<HydrationTarget> */
+    private function targets(ReflectionFunctionAbstract $handler): array
+    {
+        $targets = [];
+        foreach ($handler->getParameters() as $parameter) {
+            if ($parameter->getAttributes(Inject::class) === []) {
+                $targets[] = HydrationTarget::fromParameter($parameter);
+            }
+        }
+        return $targets;
     }
 
     private function input(MatchedRoute $route, InjectionContext $context): HydrationContext
@@ -68,20 +98,19 @@ final readonly class RouteInvoker
             : new HydrationContext(query: $route->getQueryParams(), route: $route->getRouteParams());
     }
 
-    /** @return array<string, mixed> */
+    /**
+     * @param list<HydrationTarget> $targets
+     * @return array<string, mixed>
+     */
     private function bindArguments(
-        ReflectionFunctionAbstract $handler,
+        array $targets,
+        string $handlerName,
         HydrationContext $input,
         InjectionContext $context
     ): array {
         $arguments = [];
         $hydrator = null;
-        foreach ($handler->getParameters() as $parameter) {
-            if ($parameter->getAttributes(Inject::class) !== []) {
-                continue;
-            }
-
-            $target = HydrationTarget::fromParameter($parameter);
+        foreach ($targets as $target) {
             $source = $input->handlerSource($target);
             if ($source === null) {
                 continue;
@@ -92,7 +121,7 @@ final readonly class RouteInvoker
                 $arguments[$target->name] = $hydrator->bindParameter(
                     $target,
                     $input,
-                    $handler->getName(),
+                    $handlerName,
                     preserveQueryStrings: true,
                     strictJsonIntegers: $source === "body" && $input->request?->hasJsonContentType(),
                     fallbackSource: $source

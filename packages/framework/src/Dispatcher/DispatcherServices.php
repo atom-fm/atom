@@ -9,6 +9,8 @@ use Atom\Di\InjectionContext;
 use Atom\Di\Injector;
 use Atom\Di\ServiceProviderInterface;
 use Atom\Hydrator\HydrationPlanFactory;
+use Atom\Hydrator\RequestHydrator;
+use Atom\Hydrator\ValueCoercer;
 use Atom\Http\ErrorPageHandlerInterface;
 use Atom\Modules\ErrorPages\DefaultErrorPageHandler;
 use Atom\Http\Request;
@@ -36,6 +38,14 @@ final class DispatcherServices implements ServiceProviderInterface
             ->scoped();
 
         $bindings->bind(HydrationPlanFactory::class)
+            ->toSelf()
+            ->singleton();
+
+        $bindings->bind(ValueCoercer::class)
+            ->toSelf()
+            ->singleton();
+
+        $bindings->bind(RequestHydrator::class)
             ->toSelf()
             ->singleton();
 
@@ -99,7 +109,7 @@ final class DispatcherServices implements ServiceProviderInterface
 
         $bindings->bind(RouteInvoker::class)
             ->toSelf()
-            ->scoped();
+            ->singleton();
 
         $bindings->bind(Dispatcher::class)
             ->toFactory(static fn(Injector $injector, InjectionContext $context): Dispatcher => new Dispatcher(
