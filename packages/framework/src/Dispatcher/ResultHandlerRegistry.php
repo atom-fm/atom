@@ -46,8 +46,12 @@ class ResultHandlerRegistry
         $context ??= new InjectionContext();
 
         foreach ($this->handlers as $handlerType) {
-            $handler = $this->injector->get($handlerType, $context);
-            if ($handler->isMatch($result)) {
+            // The built-in string handler cannot match here, but an application override might.
+            $handler = $handlerType === StringResultHandler::class && !is_string($result)
+                && method_exists($this->injector, "getIfProvided") // @phpstan-ignore function.alreadyNarrowedType (older atom-fm/di 1.2 releases)
+                ? $this->injector->getIfProvided($handlerType, $context)
+                : $this->injector->get($handlerType, $context);
+            if ($handler !== null && $handler->isMatch($result)) {
                 return $handler;
             }
         }
