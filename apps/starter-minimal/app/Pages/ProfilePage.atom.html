@@ -1,0 +1,30 @@
+<a href="/">← All notes</a>
+<section class="card mt-3">
+    <div class="card-header">
+        <h1 class="card-title">{{ $this->title }}</h1>
+        <span class="badge bg-blue-lt ms-auto">Private</span>
+    </div>
+    <form method="post">
+        <CsrfField />
+        <input type="hidden" name="_action" value="save">
+        <div class="card-body">
+            @if($this->hasFlash())
+                <div class="alert alert-success" role="status">{{ $this->flashMessage() }}</div>
+            @endif
+            <label class="form-label" for="name">Display name</label>
+            <input class="form-control {{ $this->errors()->has('name') ? 'is-invalid' : '' }}" id="name" name="name"
+                   value="{{ $this->name }}" autocomplete="name" maxlength="100" required aria-describedby="name-error">
+            <div id="name-error" class="invalid-feedback">{{ $this->errors()->first('name') }}</div>
+            <dl class="row mb-0 mt-4">
+                <dt class="col-sm-4 text-secondary">Email</dt>
+                <dd class="col-sm-8 text-break">{{ $this->email }}</dd>
+                <dt class="col-sm-4 text-secondary">Member since</dt>
+                <dd class="col-sm-8 mb-0">{{ $this->joined }}</dd>
+            </dl>
+        </div>
+        <div class="card-footer text-end">
+            <button class="btn btn-primary" type="submit">Save changes</button>
+        </div>
+    </form>
+</section>
+<p class="text-secondary mt-3">The <code>ViewProfile</code> gate checks ownership when you open this page and when you save changes.</p>

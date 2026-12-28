@@ -1,0 +1,22 @@
+<section class="card card-body p-4 m-auto" style="width:min(25rem, calc(100vw - 2rem))">
+    <a class="fw-bold mb-4" href="/">← Atom Starter</a>
+    <h1 class="h2 mb-1">{{ $this->title }}</h1>
+    <p class="text-secondary">Welcome back to Atom Starter.</p>
+    @if($this->error)
+        <div class="alert alert-danger" role="alert">{{ $this->error }}</div>
+    @endif
+    <form method="post" action="{{ $this->action }}">
+        <CsrfField />
+        <input type="hidden" name="_action" value="login">
+        <input type="hidden" name="return" value="{{ $this->returnTo }}">
+        <label class="form-label" for="login">Email address</label>
+        <input class="form-control mb-3" id="login" name="login" type="email" value="{{ $this->login }}" autocomplete="email" required autofocus>
+        <label class="form-label" for="password">Password</label>
+        <input class="form-control mb-3" id="password" name="password" type="password" autocomplete="current-password" required>
+        <button type="submit" class="btn btn-primary w-100 mt-2">Sign in</button>
+    </form>
+    <nav class="d-flex justify-content-between mt-4">
+        <a href="{{ $this->forgotPasswordUrl }}">Forgot password?</a>
+        <a href="{{ $this->registerUrl }}">Create account</a>
+    </nav>
+</section>

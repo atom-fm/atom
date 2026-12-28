@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ $this->page->title }} · Atom Starter</title>
+    <link rel="stylesheet" href="{{ $this->stylesheet }}">
+</head>
+<body class="page page-center">
+    <main class="container-tight text-center py-5">
+        <div class="empty-header text-primary">{{ $this->page->status }}</div>
+        <h1>{{ $this->page->title }}</h1>
+        {{ $context->fragmentHtml($this->content) }}
+        <a class="btn btn-primary" href="/">Back to starter notes</a>
+    </main>
+</body>
+</html>

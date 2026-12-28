@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ $this->page->title }} · Atom Starter</title>
+    <link rel="stylesheet" href="{{ $this->stylesheet }}">
+    <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+    <header class="navbar bg-white">
+        <div class="container-narrow px-3 d-flex align-items-center justify-content-between">
+            <a class="navbar-brand gap-2" href="/">
+                <svg width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" class="text-primary" aria-hidden="true">
+                    <ellipse cx="16" cy="16" rx="15" ry="6" transform="rotate(45 16 16)"/>
+                    <ellipse cx="16" cy="16" rx="15" ry="6" transform="rotate(-45 16 16)"/>
+                    <circle cx="16" cy="16" r="2" fill="currentColor"/>
+                </svg>
+                Atom Starter
+            </a>
+            @if($this->userId !== null)
+                <form class="d-flex align-items-center gap-3" method="post" action="/account/logout">
+                    @if($this->page->can(\App\Authorization\ViewProfile::class, $this->userId))
+                        <a href="/profile/{{ $this->userId }}">My profile</a>
+                    @endif
+                    <CsrfField />
+                    <button class="btn" type="submit">Sign out</button>
+                </form>
+            @else
+                <a class="btn btn-primary" href="/account/login">Sign in</a>
+            @endif
+        </div>
+    </header>
+    <main class="container-narrow px-3 py-5">
+        {{ $context->fragmentHtml($this->content) }}
+        <nav class="d-flex flex-wrap gap-3 border-top mt-5 pt-3" aria-label="Examples">
+            <a href="/api/notes">Notes JSON</a>
+            @if($this->explorer)
+                <a href="/atom/api/explorer">API Explorer</a>
+            @endif
+            @if($this->preview)
+                <a href="/_atom/mail">Mail inbox</a>
+                <a href="/preview/errors/404">404 preview</a>
+                <a href="/preview/errors/500">500 preview</a>
+            @endif
+        </nav>
+    </main>
+</body>
+</html>

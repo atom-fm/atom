@@ -1,0 +1,11 @@
+<div class="subheader text-primary mb-2">Getting started</div>
+<h1 class="display-5 fw-bold mb-2">{{ $this->title }}</h1>
+<p class="text-secondary fs-3 mb-4">Explore Atom Pages and the API that shares their data.</p>
+<ol class="list-group list-group-numbered shadow-sm">
+    @foreach($this->notes as $slug => $note)
+        <li class="list-group-item d-flex align-items-center gap-3 p-4">
+            <a class="stretched-link text-body fw-semibold fs-3 flex-fill" href="/notes/{{ $slug }}">{{ $note["title"] }}</a>
+            <span class="text-primary fs-2" aria-hidden="true">→</span>
+        </li>
+    @endforeach
+</ol>
