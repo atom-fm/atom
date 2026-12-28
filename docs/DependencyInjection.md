@@ -32,6 +32,8 @@ $service = $injector->get(UserService::class);
 
 If a concrete class is not registered, the injector still tries to autowire it by resolving constructor dependencies.
 
+Use `$injector->getIfProvided(UserService::class, $context)` to resolve a context value, registered provider or matching type factory. It returns `null` when none applies, skipping automatic construction of the requested class. Explicit providers still resolve their dependencies normally.
+
 ## Bindings
 
 Register a type:

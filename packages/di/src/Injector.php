@@ -98,8 +98,18 @@ final class Injector
         );
     }
 
-    private function resolve(string $token, InjectionContext $context, bool $optional = false): mixed
+    /** Resolve explicit services and type factories without falling back to autowiring. */
+    public function getIfProvided(string $token, ?InjectionContext $context = null): mixed
     {
+        return $this->resolve($token, $context ?? self::implicitContext(), optional: true, autowire: false);
+    }
+
+    private function resolve(
+        string $token,
+        InjectionContext $context,
+        bool $optional = false,
+        bool $autowire = true
+    ): mixed {
         if ($context->has($token)) {
             return $context->get($token);
         }
@@ -131,7 +141,7 @@ final class Injector
                 return $this->resolveToken($token, $context, fn(): mixed => $typeFactory->create($token, $this, $context));
             }
 
-            if ($optional && !(new ReflectionClass($token))->isInstantiable()) {
+            if (!$autowire || ($optional && !(new ReflectionClass($token))->isInstantiable())) {
                 return null;
             }
 

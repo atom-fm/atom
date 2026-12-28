@@ -21,6 +21,20 @@ use PHPUnit\Framework\TestCase;
 
 final class InjectorTest extends TestCase
 {
+    public function testProvidedLookupSkipsAutowiringButHonorsTypeFactories(): void
+    {
+        $injector = new Injector();
+        self::assertNull($injector->getIfProvided(DiRequestState::class));
+        self::assertInstanceOf(DiRequestState::class, $injector->get(DiRequestState::class));
+
+        $state = new DiRequestState();
+        $injector->addTypeFactory(TypeFactory::match(
+            static fn(TypeInfo $type): bool => $type->name === DiRequestState::class,
+            static fn(): DiRequestState => $state
+        ));
+        self::assertSame($state, $injector->getIfProvided(DiRequestState::class));
+    }
+
     #[TestWith([ProviderLifetime::Singleton])]
     #[TestWith([ProviderLifetime::Scoped])]
     #[TestWith([ProviderLifetime::Transient])]
