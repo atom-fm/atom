@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="referrer" content="no-referrer">
+    <title>Mail inbox · Atom</title>
+    <link rel="stylesheet" href="{{ $this->stylesheet }}">
+    <style>
+        .mail-grid { display:grid; grid-template-columns:minmax(18rem, 26%) minmax(0, 1fr); min-height:72vh }
+        .mail-list { border-right:1px solid var(--tblr-border-color); min-width:0; max-height:82vh; overflow:auto }
+        .mail-list form { position:sticky; top:0; background:var(--tblr-bg-surface); z-index:1 }
+        .mail-list a.selected { background:var(--tblr-primary-lt); box-shadow:inset 3px 0 var(--tblr-primary) }
+        .mail-body { min-width:0; overflow-wrap:anywhere }
+        .mail-body iframe { width:100%; min-height:54vh; flex:1; border:0; background:white }
+        .mail-body pre { white-space:pre-wrap; overflow-wrap:anywhere; max-height:65vh }
+        @media (max-width: 767px) {
+            .mail-grid { grid-template-columns:100% }
+            .mail-list { max-height:36vh; overflow:auto; border-right:0; border-bottom:1px solid var(--tblr-border-color) }
+        }
+    </style>
+</head>
+<body>
+    <header class="navbar">
+        <div class="container-xl">
+            <a class="navbar-brand gap-2" href="{{ $this->base }}">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="text-primary" aria-hidden="true">
+                    <rect x="2" y="4" width="20" height="16" rx="3"></rect><path d="m3 6 9 7 9-7"></path>
+                </svg>
+                Atom Mail
+            </a>
+            <span class="badge bg-green-lt">Local capture</span>
+        </div>
+    </header>
+    <main class="container-xl py-4">
+        <div class="d-flex align-items-center justify-content-between mb-3">
+            <h1 class="h2 m-0">Inbox</h1>
+            <div class="d-flex gap-2">
+                <a class="btn btn-sm" href="{{ $this->link($this->message['id'] ?? null, $this->tab) }}">Refresh</a>
+                @if($this->messages || $this->message)
+                    <form method="post" onsubmit="return confirm('Delete all captured messages, including those outside this search?')">
+                        <CsrfField />
+                        <button class="btn btn-sm btn-outline-danger" name="_action" value="clear">Clear all</button>
+                    </form>
+                @endif
+            </div>
+        </div>
+        <div class="card mail-grid overflow-hidden">
+            <aside class="mail-list">
+                <form method="get" class="p-3 border-bottom">
+                    <input type="search" class="form-control" name="q" aria-label="Search inbox" placeholder="Search subjects or addresses" value="{{ $this->search }}">
+                </form>
+                <div class="list-group list-group-flush">
+                    @foreach($this->messages as $item)
+                        <a class="list-group-item list-group-item-action p-3 {{ ($this->message['id'] ?? null) === $item['id'] ? 'selected' : '' }}" href="{{ $this->link($item['id']) }}">
+                            <div class="d-flex align-items-center gap-2 mb-1">
+                                @if($item['unread'])
+                                    <span class="status-dot bg-primary" aria-label="Unread"></span>
+                                @endif
+                                <span class="text-truncate {{ $item['unread'] ? 'fw-bold' : '' }}">{{ $item['subject'] ?: '(No subject)' }}</span>
+                            </div>
+                            <div class="text-secondary text-truncate">{{ $item['recipient'] }}</div>
+                            <div class="text-secondary small mt-1">{{ date('M j, H:i:s', $item['sent']) }}</div>
+                        </a>
+                    @endforeach
+                </div>
+                @if(!$this->messages)
+                    <div class="p-3 text-secondary">{{ $this->search ? 'No matching messages' : 'No messages' }}</div>
+                @endif
+                <nav class="d-flex gap-3 p-3">
+                    @if($this->number > 1)
+                        <a href="{{ $this->link(null, null, $this->number - 1) }}">← Newer</a>
+                    @endif
+                    @if($this->more)
+                        <a class="ms-auto" href="{{ $this->link(null, null, $this->number + 1) }}">Older →</a>
+                    @endif
+                </nav>
+            </aside>
+            <section class="mail-body d-flex flex-column">
+                @if($this->message)
+                    <div class="p-4">
+                        <div class="d-flex gap-3 align-items-start justify-content-between">
+                            <h2 class="h2">{{ $this->message['subject'] ?: '(No subject)' }}</h2>
+                            <form method="post">
+                                <CsrfField />
+                                <input type="hidden" name="id" value="{{ $this->message['id'] }}">
+                                <button class="btn btn-sm text-danger" name="_action" value="delete">Delete</button>
+                            </form>
+                        </div>
+                        <div class="text-secondary mb-3">{{ date('F j, Y · H:i:s T', $this->message['sent']) }}</div>
+                        @foreach(['sender' => 'From', 'recipient' => 'To', 'cc' => 'Cc', 'bcc' => 'Bcc', 'reply' => 'Reply to'] as $key => $label)
+                            @if($this->message[$key] !== '')
+                                <div class="d-flex gap-2"><span class="text-secondary flex-shrink-0" style="width:4rem">{{ $label }}</span>{{ $this->message[$key] }}</div>
+                            @endif
+                        @endforeach
+                        @foreach($this->message['attachments'] as $file)
+                            <a class="btn btn-sm mt-3" download href="{{ $this->base }}/attachments/{{ $file['id'] }}">↓ {{ $file['name'] }}</a>
+                        @endforeach
+                    </div>
+                    <nav class="nav nav-tabs px-3">
+                        @foreach(['html' => 'HTML', 'text' => 'Plain text', 'source' => 'HTML source'] as $key => $label)
+                            @if($key === 'text' || $this->message['html'] !== null)
+                                <a class="nav-link {{ $this->tab === $key ? 'active' : '' }}" href="{{ $this->link($this->message['id'], $key) }}">{{ $label }}</a>
+                            @endif
+                        @endforeach
+                    </nav>
+                    @if($this->tab === 'html')
+                        <iframe title="Email preview" sandbox="" referrerpolicy="no-referrer" srcdoc="{{ $this->preview() }}"></iframe>
+                    @else
+                        <pre class="p-4 m-0 rounded-0 bg-light text-body">{{ $this->tab === 'text' ? ($this->message['plain'] ?? 'No plain-text alternative.') : $this->message['html'] }}</pre>
+                    @endif
+                @else
+                    <div class="empty my-auto">
+                        <h2 class="empty-title">{{ $this->messages ? 'Select a message' : 'No messages to display' }}</h2>
+                        <p class="empty-subtitle text-secondary">Mail sent by this app stays here and never reaches a real inbox.</p>
+                    </div>
+                @endif
+            </section>
+        </div>
+    </main>
+</body>
+</html>

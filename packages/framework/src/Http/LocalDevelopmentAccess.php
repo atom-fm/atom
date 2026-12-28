@@ -2,20 +2,15 @@
 
 declare(strict_types=1);
 
-namespace Atom\Modules\Diagnostics;
+namespace Atom\Http;
 
-use Atom\Http\HttpStatus;
-use Atom\Http\MiddlewareInterface;
-use Atom\Http\Request;
-use Atom\Http\RequestHandlerInterface;
-use Atom\Http\Response;
-
-final class DiagnosticsAccess implements MiddlewareInterface
+final class LocalDevelopmentAccess implements MiddlewareInterface
 {
     public function process(Request $request, RequestHandlerInterface $handler): Response
     {
         $local = in_array($request->getClientIp(), ["127.0.0.1", "::1"], true)
             && !$request->headers()->has("Forwarded")
+            && !$request->headers()->has("X-Real-IP")
             && !$request->headers()->has("X-Forwarded-For");
 
         $response = $local ? $handler->handle($request)

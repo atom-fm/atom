@@ -6,6 +6,7 @@ namespace Atom\Modules\Diagnostics;
 
 use Atom\Diagnostics\DiagnosticMiddleware;
 use Atom\Diagnostics\DiagnosticStore;
+use Atom\Http\LocalDevelopmentAccess;
 use Atom\Module\ModuleContext;
 use Atom\Module\ModuleInterface;
 use Atom\Modules\Client\Client;
@@ -61,7 +62,7 @@ final readonly class DiagnosticsModule implements ModuleInterface
                 new PageDescriptor("/slow-queries", SlowQueriesPage::class),
                 new PageDescriptor("/logs", LogsPage::class),
                 new PageDescriptor("/exceptions", ExceptionsPage::class),
-            ], [DiagnosticsAccess::class]),
+            ], [LocalDevelopmentAccess::class]),
         ];
         foreach ($routes as $route) {
             $route->metadata($this);

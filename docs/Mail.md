@@ -49,6 +49,29 @@ Framework's `TemplateMailable` implements Atom View's component interface. It lo
 
 For a shared wrapper, add `public ?string $layout = EmailLayout::class;` to the mail class. Create an `EmailLayout` extending `Atom\View\Component\TemplateComponent` with a `public ?\Atom\View\Component\Fragment $content = null;` property. Place `{{ $context->fragmentHtml($this->content) }}` inside `EmailLayout.atom.html` where the email body belongs.
 
+## Capture mail in a local inbox
+
+With PDO SQLite, PageServices, SessionServices and SecurityServices enabled, mount the inbox in your application's `modules()` method. Keep MailServices registered for normal delivery outside development.
+
+```php
+use Atom\Config\Env;
+use Atom\Module\ModuleRegistry;
+use Atom\Modules\MailPreview\MailPreviewModule;
+
+protected function modules(ModuleRegistry $modules): void
+{
+    if (Env::string("APP_ENV") === "local" && Env::bool("APP_DEBUG")) {
+        $modules->add(new MailPreviewModule(), "/_atom/mail");
+    }
+}
+```
+
+Open `/_atom/mail` on loopback. While mounted, the module replaces `MailerInterface` with a SQLite mailer. Send through the injected interface as usual. Restart long-running workers after changing the configuration.
+
+The inbox shows envelope details, sandboxed HTML, plain text, HTML source and downloadable attachments. Search by subject or address. Only loopback requests without forwarding headers can access the inbox. Keep the server off public networks and reverse proxies.
+
+The default database is `@root/storage/mail.sqlite`. Messages expire after seven days and the next capture deletes expired rows and attachments. Change the defaults with `new MailPreviewModule(database: "@root/storage/inbox.sqlite", retentionDays: 2)`. Keep this database outside the public directory and out of version control.
+
 ## Preview the welcome email
 
 Create `preview-welcome.php` in the project root. `ArrayMailer` builds the message and keeps it in memory. Read the rendered HTML with `htmlContent()`.
