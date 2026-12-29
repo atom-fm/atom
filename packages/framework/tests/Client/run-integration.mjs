@@ -5,7 +5,7 @@ import { rmSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const apps = ["yii2-catalogue", "yii-catalogue", "symfony-catalogue", "laravel-client", "slim-client"];
+const apps = ["yii1-catalogue", "yii2-catalogue", "yii-catalogue", "symfony-catalogue", "laravel-client", "slim-client"];
 const client = fileURLToPath(new URL(".", import.meta.url));
 const php = process.env.PHP_BINARY || "php";
 
@@ -22,7 +22,7 @@ async function run(app) {
     let server;
     let log = "";
     try {
-        if (app === "yii2-catalogue") env.CATALOGUE_COOKIE_KEY = secret.toString("hex");
+        if (app === "yii1-catalogue" || app === "yii2-catalogue") env.CATALOGUE_COOKIE_KEY = secret.toString("hex");
         if (app === "yii-catalogue") {
             env.APP_ENV = "dev";
             env.YII_CATALOGUE_DATABASE = file = join(cwd, "runtime", database);

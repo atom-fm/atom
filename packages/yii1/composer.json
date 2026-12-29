@@ -1,0 +1,21 @@
+{
+    "name": "atom-fm/yii1",
+    "description": "Atom Pages, View, Components and Client for Yii 1.1",
+    "type": "library",
+    "license": "MIT",
+    "support": {
+        "issues": "https://github.com/atom-fm/atom/issues",
+        "source": "https://github.com/atom-fm/atom/tree/master/packages/yii1"
+    },
+    "require": {
+        "php": "^8.4",
+        "atom-fm/client": "^0.1.1",
+        "atom-fm/components": "^0.4",
+        "atom-fm/page": "^1.1",
+        "atom-fm/view": "^1.2",
+        "yiisoft/yii": "^1.1.33"
+    },
+    "autoload": {"psr-4": {"Atom\\Yii1\\": "src/"}},
+    "extra": {"branch-alias": {"dev-master": "0.1.x-dev"}},
+    "scripts": {"test": "@php tests/integration.php"}
+}

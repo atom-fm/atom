@@ -764,7 +764,11 @@ The [Yii 2 adapter](../packages/yii2/README.md) registers Atom as a Yii view ren
 
 ### Shared actions in framework adapters
 
-The five adapters use the [shared page lifecycle](../packages/page/README.md#shared-page-lifecycle). A form can use `submit="form.submit(true)"` to call an annotated method on the page’s public `$form` object. The boolean is a typed argument. Normal form fields, CSRF checks and native responses stay with the host framework.
+The six adapters use the [shared page lifecycle](../packages/page/README.md#shared-page-lifecycle). A form can use `submit="form.submit(true)"` to call an annotated method on the page's public `$form` object. The boolean is a typed argument. Normal form fields, CSRF checks and native responses stay with the host framework.
+
+## Atom Pages in Yii 1.1
+
+Use the [Yii 1.1 adapter](../packages/yii1/README.md) with a CController using the AtomViews trait. Register page classes in the action map, enable Yii CSRF checks and call respond() after binding route parameters. The [catalogue](../apps/yii1-catalogue/README.md) reuses the product views, Yii form validation and native client script registration.
 
 ## Atom Pages in Yii 2
 

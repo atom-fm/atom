@@ -1,11 +1,12 @@
 # Run against the local example with PowerShell 7. A new session isolates test data.
+param([int] $Port = 8156)
 $ErrorActionPreference = "Stop"
 $session = New-Object Microsoft.PowerShell.Commands.WebRequestSession
 
 function Test-CataloguePage($path, $status, $pattern, $form = $null) {
     $headers = @{"X-Requested-With" = "Atom"; "X-Atom-Intent" = "navigate"}
     $options = @{
-        Uri = "http://127.0.0.1:8156/products$path"
+        Uri = "http://127.0.0.1:$Port/products$path"
         WebSession = $session
         Headers = $headers
         SkipHttpErrorCheck = $true

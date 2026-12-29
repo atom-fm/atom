@@ -1,0 +1,118 @@
+<?php
+
+declare(strict_types=1);
+
+use Atom\Page\PageAction;
+use Atom\Page\State;
+use Atom\Page\Uri;
+use Atom\Yii1\AtomViewRenderer;
+use Atom\Yii1\AtomViews;
+use Atom\Yii1\Page;
+use Atom\Yii1\Redirect;
+
+require dirname(__DIR__) . "/vendor/autoload.php";
+define("YII_ENABLE_EXCEPTION_HANDLER", false);
+require dirname(__DIR__) . "/vendor/yiisoft/yii/framework/yii.php";
+
+final class CounterPage extends Page
+{
+    #[Uri]
+    public int $item;
+
+    #[State]
+    public int $count = 0;
+
+    public function run(int $item): void
+    {
+        $this->item = $item;
+        $this->respond();
+    }
+
+    #[PageAction]
+    public function add(int $amount, bool $leave = false): ?Redirect
+    {
+        $this->count += $amount;
+        return $leave ? new Redirect("/done") : null;
+    }
+
+    protected function viewData(): array
+    {
+        return ["label" => "<counter>"];
+    }
+}
+
+final class CounterController extends CController
+{
+    use AtomViews;
+
+    public $layout = false;
+
+    public function getViewPath(): string
+    {
+        return __DIR__;
+    }
+}
+
+$_SERVER["SCRIPT_NAME"] = "/index.php";
+$_SERVER["HTTP_HOST"] = "localhost";
+$app = Yii::createWebApplication([
+    "basePath" => __DIR__,
+    "components" => [
+        "request" => ["scriptUrl" => "/index.php", "enableCsrfValidation" => true],
+        "viewRenderer" => ["class" => AtomViewRenderer::class],
+    ],
+]);
+
+function sendPage(string $method, int $item, mixed $action = null): string
+{
+    $_SERVER["REQUEST_METHOD"] = $method;
+    $_GET = ["item" => $item];
+    $_POST = ["_action" => $action, "_state" => "ignored"];
+    $controller = new CounterController("counter");
+    ob_start();
+    try {
+        $controller->runAction(new CounterPage($controller, "show"));
+        return ob_get_contents();
+    } finally {
+        ob_end_clean();
+    }
+}
+
+try {
+    $includePath = Yii::$enableIncludePath;
+    $html = sendPage("GET", 1, "add(9)");
+    foreach (["<main>", "<button", "Count 0", "&lt;counter&gt;"] as $part) {
+        if (!str_contains($html, $part)) {
+            throw new RuntimeException("Missing {$part} in {$html}");
+        }
+    }
+    if (Yii::$enableIncludePath !== $includePath) {
+        throw new RuntimeException("Rendering changed the Yii autoloader.");
+    }
+    $controller = new CounterController("counter");
+    if ($controller->render("fallback", ["label" => "<value>"], true) !== "&lt;value&gt;") {
+        throw new RuntimeException("Native PHP views must still work.");
+    }
+
+    if (!str_contains(sendPage("POST", 1, "add(3)"), "Count 3")
+        || sendPage("POST", 1, "add(4, true)") !== ""
+        || http_response_code() !== 303
+        || !str_contains(sendPage("GET", 2), "Count 0")
+        || !str_contains(sendPage("GET", 1), "Count 7")) {
+        throw new RuntimeException("Unexpected action, redirect or session state.");
+    }
+
+    foreach ([["POST", "run", 400], ["POST", "add(false)", 400], ["POST", [], 400], ["PUT", null, 405]] as [$method, $action, $status]) {
+        try {
+            sendPage($method, 1, $action);
+            throw new RuntimeException("Unexpected action accepted.");
+        } catch (CHttpException $error) {
+            if ($error->statusCode !== $status) {
+                throw $error;
+            }
+        }
+    }
+} finally {
+    $app->session->destroy();
+}
+echo "Yii 1.1 template, component, PHP fallback, action, redirect and state checks passed.\n";

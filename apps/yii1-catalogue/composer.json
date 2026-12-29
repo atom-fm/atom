@@ -1,0 +1,18 @@
+{
+    "name": "atom/yii1-catalogue",
+    "description": "Yii 1.1 product catalogue with Atom Pages",
+    "type": "project",
+    "license": "MIT",
+    "repositories": [
+        {"type": "path", "url": "../../packages/yii1", "options": {"versions": {"atom-fm/yii1": "0.1.x-dev"}, "reference": "none"}}
+    ],
+    "require": {
+        "php": "^8.4",
+        "atom-fm/yii1": "0.1.x-dev",
+        "atom-fm/components": "^0.4",
+        "atom-fm/page": "^1.1",
+        "atom-fm/view": "^1.2",
+        "yiisoft/yii": "^1.1.33"
+    },
+    "autoload": {"psr-4": {"Catalogue\\": "src/"}}
+}

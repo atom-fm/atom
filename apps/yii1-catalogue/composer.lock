@@ -1,0 +1,379 @@
+{
+    "_readme": [
+        "This file locks the dependencies of your project to a known state",
+        "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
+        "This file is @generated automatically"
+    ],
+    "content-hash": "5138c0a2bc63d89a34f84b22bfaac15b",
+    "packages": [
+        {
+            "name": "atom-fm/client",
+            "version": "v0.1.1",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/atom-fm/client.git",
+                "reference": "50dbea3737e35c58dbb25017bdf2d68a58812322"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/atom-fm/client/zipball/50dbea3737e35c58dbb25017bdf2d68a58812322",
+                "reference": "50dbea3737e35c58dbb25017bdf2d68a58812322",
+                "shasum": ""
+            },
+            "type": "library",
+            "extra": {
+                "branch-alias": {
+                    "dev-master": "0.1.x-dev"
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Atom\\Client\\": "src/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "description": "Standalone Atom browser runtime for server-rendered HTML",
+            "support": {
+                "issues": "https://github.com/atom-fm/client/issues",
+                "source": "https://github.com/atom-fm/client/tree/v0.1.1"
+            },
+            "time": "2026-12-18T18:21:33+00:00"
+        },
+        {
+            "name": "atom-fm/components",
+            "version": "v0.4.0",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/atom-fm/components.git",
+                "reference": "73f7a1724fc9568483e0497d3ca61bafa1c68a56"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/atom-fm/components/zipball/73f7a1724fc9568483e0497d3ca61bafa1c68a56",
+                "reference": "73f7a1724fc9568483e0497d3ca61bafa1c68a56",
+                "shasum": ""
+            },
+            "require": {
+                "atom-fm/view": "^1.0",
+                "php": "^8.4"
+            },
+            "require-dev": {
+                "atom-fm/framework": "^0.2",
+                "phpstan/phpstan": "^2.2",
+                "phpunit/phpunit": "^11.0"
+            },
+            "suggest": {
+                "atom-fm/framework": "Enables Atom page actions, FormView integration, and framework-provided services.",
+                "atom-fm/profiler": "Records view.parse spans when FormView parses a form template."
+            },
+            "type": "library",
+            "extra": {
+                "branch-alias": {
+                    "dev-master": "0.3.x-dev"
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Atom\\Components\\": "src/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "description": "Server-rendered PHP UI components for Atom View",
+            "support": {
+                "issues": "https://github.com/atom-fm/components/issues",
+                "source": "https://github.com/atom-fm/components/tree/v0.4.0"
+            },
+            "time": "2026-12-05T14:47:26+00:00"
+        },
+        {
+            "name": "atom-fm/page",
+            "version": "v1.1.0",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/atom-fm/page.git",
+                "reference": "d1635818bed7ad388c85fc8df479bf8b5544fe73"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/atom-fm/page/zipball/d1635818bed7ad388c85fc8df479bf8b5544fe73",
+                "reference": "d1635818bed7ad388c85fc8df479bf8b5544fe73",
+                "shasum": ""
+            },
+            "require": {
+                "php": "^8.4"
+            },
+            "require-dev": {
+                "phpunit/phpunit": "^11.0"
+            },
+            "type": "library",
+            "extra": {
+                "branch-alias": {
+                    "dev-master": "1.1.x-dev"
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Atom\\Page\\": "src/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "description": "Framework-independent page lifecycle, actions, state and URI bindings",
+            "support": {
+                "issues": "https://github.com/atom-fm/atom/issues",
+                "source": "https://github.com/atom-fm/atom/tree/master/packages/page"
+            },
+            "time": "2026-12-29T00:50:16+00:00"
+        },
+        {
+            "name": "atom-fm/view",
+            "version": "v1.2.0",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/atom-fm/view.git",
+                "reference": "0d46dbd3428d9e52896a1c79346981fb045c856a"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/atom-fm/view/zipball/0d46dbd3428d9e52896a1c79346981fb045c856a",
+                "reference": "0d46dbd3428d9e52896a1c79346981fb045c856a",
+                "shasum": ""
+            },
+            "require": {
+                "php": "^8.4"
+            },
+            "require-dev": {
+                "phpstan/phpstan": "^2.2",
+                "phpunit/phpunit": "^11.0"
+            },
+            "type": "library",
+            "extra": {
+                "branch-alias": {
+                    "dev-master": "1.2.x-dev"
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Atom\\View\\": "src/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "description": "Template parsing and component rendering for PHP",
+            "support": {
+                "issues": "https://github.com/atom-fm/view/issues",
+                "source": "https://github.com/atom-fm/view/tree/v1.2.0"
+            },
+            "time": "2026-12-20T16:09:53+00:00"
+        },
+        {
+            "name": "atom-fm/yii1",
+            "version": "0.1.x-dev",
+            "dist": {
+                "type": "path",
+                "url": "../../packages/yii1"
+            },
+            "require": {
+                "atom-fm/client": "^0.1.1",
+                "atom-fm/components": "^0.4",
+                "atom-fm/page": "^1.1",
+                "atom-fm/view": "^1.2",
+                "php": "^8.4",
+                "yiisoft/yii": "^1.1.33"
+            },
+            "type": "library",
+            "extra": {
+                "branch-alias": {
+                    "dev-master": "0.1.x-dev"
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Atom\\Yii1\\": "src/"
+                }
+            },
+            "scripts": {
+                "test": [
+                    "@php tests/integration.php"
+                ]
+            },
+            "license": [
+                "MIT"
+            ],
+            "description": "Atom Pages, View, Components and Client for Yii 1.1",
+            "support": {
+                "issues": "https://github.com/atom-fm/atom/issues",
+                "source": "https://github.com/atom-fm/atom/tree/master/packages/yii1"
+            },
+            "transport-options": {
+                "relative": true
+            }
+        },
+        {
+            "name": "yiisoft/yii",
+            "version": "1.1.33",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/yiisoft/yii.git",
+                "reference": "6e3cf8728f755c671cb923ce4ae64eefeda8cfe2"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/yiisoft/yii/zipball/6e3cf8728f755c671cb923ce4ae64eefeda8cfe2",
+                "reference": "6e3cf8728f755c671cb923ce4ae64eefeda8cfe2",
+                "shasum": ""
+            },
+            "require": {
+                "php": ">=5.1.0"
+            },
+            "require-dev": {
+                "cweagans/composer-patches": "^1.7",
+                "pear/archive_tar": "~1.5.0",
+                "phing/phing": "2.*",
+                "phpseclib/mcrypt_compat": "^1.0",
+                "phpunit/phpunit": "4.8.34",
+                "phpunit/phpunit-selenium": "~1.4.0"
+            },
+            "suggest": {
+                "ext-mcrypt": "Required by encrypt and decrypt methods of CSecurityManager",
+                "phpseclib/mcrypt_compat": "To provide mcrypt polyfill when extension is unavailable"
+            },
+            "bin": [
+                "framework/yiic"
+            ],
+            "type": "library",
+            "extra": {
+                "patches": {
+                    "phpunit/phpunit": {
+                        "Fix PHP 7 compatibility": "https://yiisoft.github.io/phpunit-patches/phpunit_php7.patch",
+                        "Fix PHP 8 compatibility": "https://yiisoft.github.io/phpunit-patches/phpunit_php8.patch",
+                        "Fix PHP 8.1 compatibility": "https://yiisoft.github.io/phpunit-patches/phpunit_php81.patch",
+                        "Fix PHP 8.3 compatibility": "https://yiisoft.github.io/phpunit-patches/phpunit_php83.patch"
+                    },
+                    "phpunit/php-file-iterator": {
+                        "Fix PHP 8.1 compatibility": "https://yiisoft.github.io/phpunit-patches/phpunit_path_file_iterator.patch"
+                    },
+                    "phpunit/phpunit-mock-objects": {
+                        "Fix PHP 7 and 8 compatibility": "https://yiisoft.github.io/phpunit-patches/phpunit_mock_objects.patch"
+                    }
+                },
+                "branch-alias": {
+                    "dev-master": "1.1.x-dev"
+                },
+                "composer-exit-on-patch-failure": true
+            },
+            "autoload": {
+                "classmap": [
+                    "framework/YiiBase.php",
+                    "framework/yii.php"
+                ]
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "BSD-3-Clause"
+            ],
+            "authors": [
+                {
+                    "name": "Qiang Xue",
+                    "email": "qiang.xue@gmail.com",
+                    "homepage": "https://www.yiiframework.com/",
+                    "role": "Founder and project lead"
+                },
+                {
+                    "name": "Alexander Makarov",
+                    "email": "sam@rmcreative.ru",
+                    "homepage": "https://rmcreative.ru/",
+                    "role": "Core framework development"
+                },
+                {
+                    "name": "Maurizio Domba",
+                    "homepage": "http://mdomba.info/",
+                    "role": "Core framework development"
+                },
+                {
+                    "name": "Carsten Brandt",
+                    "email": "mail@cebe.cc",
+                    "homepage": "https://cebe.cc/",
+                    "role": "Core framework development"
+                },
+                {
+                    "name": "Timur Ruziev",
+                    "email": "resurtm@gmail.com",
+                    "homepage": "http://resurtm.com/",
+                    "role": "Core framework development"
+                },
+                {
+                    "name": "Paul Klimov",
+                    "email": "klimov.paul@gmail.com",
+                    "role": "Core framework development"
+                },
+                {
+                    "name": "Wei Zhuo",
+                    "email": "weizhuo@gmail.com",
+                    "role": "Project site maintenance and development"
+                },
+                {
+                    "name": "Sebastián Thierer",
+                    "email": "sebas@artfos.com",
+                    "role": "Component development"
+                },
+                {
+                    "name": "Jeffrey Winesett",
+                    "email": "jefftulsa@gmail.com",
+                    "role": "Documentation and marketing"
+                }
+            ],
+            "description": "Yii Web Programming Framework",
+            "homepage": "https://www.yiiframework.com/",
+            "keywords": [
+                "framework",
+                "yii"
+            ],
+            "support": {
+                "forum": "https://www.yiiframework.com/forum/",
+                "irc": "ircs://irc.libera.chat:6697/yii",
+                "issues": "https://github.com/yiisoft/yii/issues?state=open",
+                "source": "https://github.com/yiisoft/yii",
+                "wiki": "https://www.yiiframework.com/wiki/"
+            },
+            "funding": [
+                {
+                    "url": "https://github.com/yiisoft",
+                    "type": "github"
+                },
+                {
+                    "url": "https://opencollective.com/yiisoft",
+                    "type": "open_collective"
+                },
+                {
+                    "url": "https://tidelift.com/funding/github/packagist/yiisoft/yii",
+                    "type": "tidelift"
+                }
+            ],
+            "time": "2026-12-01T15:35:38+00:00"
+        }
+    ],
+    "packages-dev": [],
+    "aliases": [],
+    "minimum-stability": "stable",
+    "stability-flags": {
+        "atom-fm/yii1": 20
+    },
+    "prefer-stable": false,
+    "prefer-lowest": false,
+    "platform": {
+        "php": "^8.4"
+    },
+    "platform-dev": {},
+    "plugin-api-version": "2.6.0"
+}

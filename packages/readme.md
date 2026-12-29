@@ -9,6 +9,7 @@ This directory contains independently installable Composer package sources.
 - `components/` is the optional `atom-fm/components` widget library and its CSS and JavaScript.
 - `lucide/` is the optional `atom-fm/lucide` icon resolver and SVG catalogue.
 - [`page/`](page/README.md) provides the shared page lifecycle, action dispatch, URI bindings and state serialization.
+- [`yii1/`](yii1/README.md) integrates Atom Pages, templates, components and client scripts with Yii 1.1.
 - [`yii2/`](yii2/README.md) integrates Atom Pages, templates, components and assets with Yii 2.
 - [`slim/`](slim/README.md) integrates Atom Pages, views, components and client assets with Slim 4.
 - [`laravel/`](laravel/README.md) supports Atom Pages, Blade blocks, views and client assets in Laravel 12.

@@ -71,7 +71,7 @@ jobs:
         strategy:
             fail-fast: false
             matrix:
-                app: [yii2-catalogue, yii-catalogue, symfony-catalogue, laravel-client, slim-client]
+                app: [yii1-catalogue, yii2-catalogue, yii-catalogue, symfony-catalogue, laravel-client, slim-client]
         env:
             APP: ${{ matrix.app }}
         steps:

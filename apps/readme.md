@@ -11,13 +11,14 @@ Runnable applications used to develop and exercise Atom live here.
 - [`laravel-client/`](laravel-client/README.md) integrates Atom Pages and Components with a Laravel Blade layout.
 - [`symfony-catalogue/`](symfony-catalogue/README.md) uses the Atom Symfony bundle with Doctrine and SQLite.
 - [`yii-catalogue/`](yii-catalogue/README.md) uses the Yii 3 adapter with SQLite, Atom Pages and MorphDOM.
+- [`yii1-catalogue/`](yii1-catalogue/README.md) uses Yii 1.1 actions, form validation and client scripts with the shared catalogue templates.
 - [`yii2-catalogue/`](yii2-catalogue/README.md) renders the shared catalogue templates through Yii 2 controllers and Atom Components.
 
 The applications use local Composer path repositories for the Atom packages they depend on.
 
 ## Browser integration tests
 
-The [Quality workflow](../.github/workflows/quality.yml) runs a Chromium job for each of the five framework apps on pushes and pull requests. Each job runs the [nested state test](../packages/framework/tests/Client/state.test.mjs) and the app's catalogue or Field Notes flow.
+The [Quality workflow](../.github/workflows/quality.yml) runs a Chromium job for each of the six framework apps on pushes and pull requests. Each job runs the [nested state test](../packages/framework/tests/Client/state.test.mjs) and the app's catalogue or Field Notes flow.
 
 For local runs, use PHP 8.4 with PDO SQLite, Composer and Node.js 22. In each selected app directory, copy `.env.example` to `.env` if the example exists and you have no local file, then run `composer install`. From the repository root, run
 
@@ -28,7 +29,7 @@ npx playwright install chromium
 npm run test:integration -- yii2-catalogue
 ```
 
-Omit the app name to run all five, or pass any combination of `yii2-catalogue`, `yii-catalogue`, `symfony-catalogue`, `laravel-client` and `slim-client`. On Windows with a PHP batch wrapper, set `$env:PHP_BINARY = php -r "echo PHP_BINARY;"` in PowerShell first.
+Omit the app name to run all six, or pass any combination of `yii1-catalogue`, `yii2-catalogue`, `yii-catalogue`, `symfony-catalogue`, `laravel-client` and `slim-client`. On Windows with a PHP batch wrapper, set `$env:PHP_BINARY = php -r "echo PHP_BINARY;"` in PowerShell first.
 
 The [runner](../packages/framework/tests/Client/run-integration.mjs) starts a loopback PHP server on a free port for each app. It creates disposable SQLite databases for Yii 3 and Symfony and removes them after the run. The [shared fixture](tests/state/StatePage.atom.html) is available at `/browser-state` under Symfony's `browser` environment or through the PHP development server with `ATOM_BROWSER_TESTS=1` in the other apps.
 
