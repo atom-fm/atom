@@ -32,7 +32,9 @@ if (PHP_SAPI === "cli-server") {
             "renderers" => [
                 "html" => [
                     "class" => AtomViewRenderer::class,
-                    "components" => ["CatalogueLayout" => CatalogueLayout::class],
+                    "components" => ["CatalogueLayout" => CatalogueLayout::class, "Slot" => \Atom\View\Component\Slot::class],
+                    "componentDirectory" => dirname(__DIR__, 2) . "/shared/catalogue",
+                    "strictComponents" => true,
                 ],
             ],
         ],

@@ -18,6 +18,12 @@ The applications use local Composer path repositories for the Atom packages they
 
 ## Browser integration tests
 
+The four catalogue apps share [CatalogueHeader.atom.html](shared/catalogue/CatalogueHeader.atom.html).
+They load the local View package via Composer, enable strict component checks, discover
+templates in `apps/shared/catalogue`, and register the uppercase `Slot` tag explicitly.
+Yii uses `componentDirectory` and `strictComponents`. Symfony uses `component_directory`
+and `strict_components`. Run `composer install` in each app after pulling these changes.
+
 The [Quality workflow](../.github/workflows/quality.yml) runs a Chromium job for each of the six framework apps on pushes and pull requests. Each job runs the [nested state test](../packages/framework/tests/Client/state.test.mjs) and the app's catalogue or Field Notes flow.
 
 For local runs, use PHP 8.4 with PDO SQLite, Composer and Node.js 22. In each selected app directory, copy `.env.example` to `.env` if the example exists and you have no local file, then run `composer install`. From the repository root, run

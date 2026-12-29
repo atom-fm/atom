@@ -41,6 +41,10 @@ final readonly class ComponentHydrator
     public function hydrate(ComponentInterface $component, ElementNode $node, ViewContext $context, Closure $renderNodes): void
     {
         $assignedProperties = $this->assignProperties($component, $node, $this->evaluateAttributes($node, $context));
+        if ($component instanceof TemplateOnlyComponent) {
+            $this->assignFragments($component, $node, $node->children, $context, $renderNodes);
+            return;
+        }
         $this->assignContextAttributes($component, $context, $assignedProperties);
         $this->assignContextDefaults($component, $context);
         $remainingChildren = $this->assignChildren($component, $node, $context, $renderNodes);
@@ -120,7 +124,7 @@ final readonly class ComponentHydrator
         $assigned = [];
 
         foreach ($values as $name => $value) {
-            $property = $this->propertyName($name);
+            $property = self::propertyName($name);
             try {
                 if ($this->assignProperty($component, $property, $value)) {
                     $assigned[] = $property;
@@ -142,11 +146,12 @@ final readonly class ComponentHydrator
         }
 
         $attribute = array_key_first($unassigned);
-        $property = $this->propertyName($attribute);
+        $property = self::propertyName($attribute);
         $componentClass = $component::class;
 
         throw (new ViewRenderException(
             "Unknown attribute '{$attribute}' on component {$componentClass} rendered from <{$node->name}>. "
+            . NameSuggestion::for($property, array_keys(get_class_vars($componentClass)))
             . "Add public property \${$property}, add an AttributeBag property, or remove the attribute."
         ))->at($this->attributeLocation($node, $attribute));
     }
@@ -290,16 +295,17 @@ final readonly class ComponentHydrator
 
         foreach ($children as $child) {
             if ($child instanceof FragmentNode) {
-                $propertyName = $this->propertyName($child->name);
+                $propertyName = self::propertyName($child->name);
                 if (!$this->assignProperty(
                     $component,
                     $propertyName,
                     new TemplateFragment($child->children, fn(array $variables = []): string => $renderNodes($child->children, $context->with($variables)))
                 )) {
-                    throw new ViewRenderException(
+                    throw (new ViewRenderException(
                         "Unknown fragment <{$child->owner}.{$child->name}> on component {$componentClass}. "
+                        . NameSuggestion::for($propertyName, array_keys(get_class_vars($componentClass)))
                         . "Add public ?Fragment or ?TemplateFragment \${$propertyName} to receive it."
-                    );
+                    ))->at($child->location);
                 }
 
                 continue;
@@ -339,6 +345,11 @@ final readonly class ComponentHydrator
 
     private function assignProperty(ComponentInterface $component, string $name, mixed $value): bool
     {
+        if ($component instanceof TemplateOnlyComponent) {
+            $component->set($name, $value);
+            return true;
+        }
+
         $reflection = new ReflectionObject($component);
         if (!$reflection->hasProperty($name)) {
             return false;
@@ -571,7 +582,8 @@ final readonly class ComponentHydrator
         return $result;
     }
 
-    private function propertyName(string $name): string
+    /** @internal */
+    public static function propertyName(string $name): string
     {
         $name = str_replace(["-", "_"], " ", $name);
         $name = str_replace(" ", "", ucwords($name));

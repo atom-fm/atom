@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "5138c0a2bc63d89a34f84b22bfaac15b",
+    "content-hash": "47dbf46e51ef7f8bace713e80c483e30",
     "packages": [
         {
             "name": "atom-fm/client",
@@ -135,17 +135,10 @@
         },
         {
             "name": "atom-fm/view",
-            "version": "v1.2.0",
-            "source": {
-                "type": "git",
-                "url": "https://github.com/atom-fm/view.git",
-                "reference": "0d46dbd3428d9e52896a1c79346981fb045c856a"
-            },
+            "version": "1.2.x-dev",
             "dist": {
-                "type": "zip",
-                "url": "https://api.github.com/repos/atom-fm/view/zipball/0d46dbd3428d9e52896a1c79346981fb045c856a",
-                "reference": "0d46dbd3428d9e52896a1c79346981fb045c856a",
-                "shasum": ""
+                "type": "path",
+                "url": "../../packages/view"
             },
             "require": {
                 "php": "^8.4"
@@ -165,16 +158,30 @@
                     "Atom\\View\\": "src/"
                 }
             },
-            "notification-url": "https://packagist.org/downloads/",
+            "autoload-dev": {
+                "psr-4": {
+                    "Atom\\Tests\\View\\": "tests/"
+                }
+            },
+            "scripts": {
+                "test": [
+                    "phpunit"
+                ],
+                "analyse": [
+                    "phpstan analyse --memory-limit=512M"
+                ],
+                "check": [
+                    "@analyse",
+                    "@test"
+                ]
+            },
             "license": [
                 "MIT"
             ],
             "description": "Template parsing and component rendering for PHP",
-            "support": {
-                "issues": "https://github.com/atom-fm/view/issues",
-                "source": "https://github.com/atom-fm/view/tree/v1.2.0"
-            },
-            "time": "2026-12-20T16:09:53+00:00"
+            "transport-options": {
+                "relative": true
+            }
         },
         {
             "name": "atom-fm/yii1",
@@ -367,6 +374,7 @@
     "aliases": [],
     "minimum-stability": "stable",
     "stability-flags": {
+        "atom-fm/view": 20,
         "atom-fm/yii1": 20
     },
     "prefer-stable": false,

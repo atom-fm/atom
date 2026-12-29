@@ -19,6 +19,9 @@ final class AtomViewRenderer extends CApplicationComponent implements IViewRende
     /** @var array<string, class-string<ComponentInterface>> */
     public array $components = [];
 
+    public ?string $componentDirectory = null;
+    public bool $strictComponents = false;
+
     private ViewRenderer $renderer;
 
     public function init(): void
@@ -27,7 +30,14 @@ final class AtomViewRenderer extends CApplicationComponent implements IViewRende
         foreach ($this->components as $name => $class) {
             $registry->register($name, $class);
         }
-        $this->renderer = new ViewRenderer(components: $registry->seal());
+        if ($this->componentDirectory !== null) {
+            $registry->discover($this->componentDirectory);
+        }
+        $registry->seal();
+
+        $this->renderer = $this->strictComponents
+            ? new ViewRenderer(components: $registry, strictComponents: true)
+            : new ViewRenderer(components: $registry);
         parent::init();
     }
 

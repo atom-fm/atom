@@ -48,6 +48,9 @@ async function checkCatalogue(base) {
 
     try {
         assert.equal((await page.goto(base + "/products")).status(), 200);
+        const heading = page.locator("header h1");
+        assert.equal(await heading.textContent(), "Product catalogue");
+        assert.equal(await page.locator("catalogueheader, header slot").count(), 0);
         await page.evaluate(() => {
             const root = document.querySelector("[atom\\:update-root]");
             const morph = window.morphdom;
@@ -61,6 +64,8 @@ async function checkCatalogue(base) {
         });
         await page.locator('a[href="/products/new"]').click();
         await checkUpdate();
+        assert.equal(await page.locator("catalogueheader, header slot").count(), 0);
+        assert.equal(await page.locator("header a[href='/products/new']").count(), 0);
         await page.locator('[name="name"]').fill(name);
         await page.locator('[name="description"]').fill("Browser test");
         const price = page.locator('[name="price"]');

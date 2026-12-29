@@ -17,7 +17,7 @@ async function run(app) {
     const secret = randomBytes(32);
     const database = "browser-" + randomBytes(12).toString("hex") + ".sqlite";
     const options = ["-d", "variables_order=EGPCS"];
-    const migrate = (...args) => execFileSync(php, [...options, ...args, "--no-interaction"], { cwd, env, stdio: "inherit" });
+    const runConsole = (...args) => execFileSync(php, [...options, ...args, "--no-interaction"], { cwd, env, stdio: "inherit" });
     let file;
     let server;
     let log = "";
@@ -26,7 +26,7 @@ async function run(app) {
         if (app === "yii-catalogue") {
             env.APP_ENV = "dev";
             env.YII_CATALOGUE_DATABASE = file = join(cwd, "runtime", database);
-            migrate("yii", "migrate:up");
+            runConsole("yii", "migrate:up");
         }
         if (app === "symfony-catalogue") {
             env.APP_ENV = "browser";
@@ -34,7 +34,9 @@ async function run(app) {
             env.APP_SECRET = secret.toString("hex");
             file = join(cwd, "var", database);
             env.DATABASE_URL = "sqlite:///%kernel.project_dir%/var/" + database;
-            migrate("bin/console", "doctrine:migrations:migrate");
+            // The non-debug browser container otherwise retains old component registrations.
+            runConsole("bin/console", "cache:clear");
+            runConsole("bin/console", "doctrine:migrations:migrate");
         }
         if (app === "laravel-client") {
             env.APP_KEY = "base64:" + secret.toString("base64");

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Atom\View\Ast;
 
+use Atom\View\TemplateLocation;
+
 final readonly class FragmentNode implements ViewNodeInterface
 {
     /**
@@ -15,7 +17,8 @@ final readonly class FragmentNode implements ViewNodeInterface
         public string $name,
         public array $attributes = [],
         public array $children = [],
-        public bool $selfClosing = false
+        public bool $selfClosing = false,
+        public ?TemplateLocation $location = null
     ) {
     }
 }

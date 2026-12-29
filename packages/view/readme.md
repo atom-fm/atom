@@ -120,6 +120,73 @@ The fragment reads `$deliveryEstimate` from the calling template. The outlet
 renders its fallback children when the fragment is absent. Bind an array
 with `:variables` to pass extra values into the fragment.
 
+## Template-only components
+
+For a presentational component, save this as `Components/Panel.atom.html`.
+It uses ordinary render variables and needs no PHP class.
+
+```html
+<section>
+    <h2>{{ $heading }}</h2>
+    <Slot />
+    <Slot name="actions">No actions</Slot>
+</section>
+```
+
+Register a trusted directory and enable the optional `Slot` shorthand.
+
+```php
+use Atom\View\Component\ComponentRegistry;
+use Atom\View\Component\Slot;
+use Atom\View\Render\ViewRenderer;
+
+$registry = (new ComponentRegistry())
+    ->register("Slot", Slot::class)
+    ->discover(__DIR__ . "/Components")
+    ->seal();
+
+$view = new ViewRenderer(components: $registry, strictComponents: true);
+```
+
+```html
+<Panel :heading="$product->name">
+    <p>{{ $product->description }}</p>
+    <Panel.Actions><a href="/products">Back</a></Panel.Actions>
+</Panel>
+```
+
+Attributes become local variables (`item-price` becomes `$itemPrice`). Only supplied
+inputs and the component helpers are available inside the template. Caller content
+retains its original scope. Pass a typed value with `:name`, and use `??` for optional
+inputs. The names `this`, `component` and `context` are reserved. For required typed
+properties, context injection or an attribute bag, use a PHP component.
+
+`<Slot />` renders the default `$content`. Use `<Slot name="actions" />` for named
+content and `:variables` to pass data back to the caller. The same shorthand works in
+class-backed templates with fragment properties. Registration is case-sensitive.
+Native `<slot>` elements and HTML `slot` attributes remain untouched. Without the
+shorthand you can always use `<FragmentOutlet :fragment="$content" />`.
+
+### Registration and discovery
+
+- To register one file, call `$registry->registerTemplate("Panel", $path)` before sealing.
+- `discover($directory)` recursively registers PascalCase `*.atom.html` files by their
+  short name. It skips hidden entries, symlinks and templates paired with a PHP class.
+- `discover($directory, "App\\Components")` also discovers concrete, autoloadable
+  PSR-4 component classes. Subdirectories extend the namespace. Discovery only runs
+  when called. Use a dedicated, trusted components directory.
+- A duplicate tag in the same registry fails the entire discovery operation. Use a
+  child registry to override an inherited tag.
+
+### Diagnostics
+
+With `strictComponents: true`, an unresolved PascalCase tag such as `<TextFeild>`
+raises `ViewRenderException` with a nearby registered name when available. Lowercase
+HTML and hyphenated custom elements pass through. Strict mode is off by default.
+Unknown properties and named fragments on typed components also suggest close names.
+File-based templates report the source file and line. These are render-time checks,
+so exercise conditional branches in tests.
+
 ## Supported API
 
 The package is still used from the monorepo during local development.

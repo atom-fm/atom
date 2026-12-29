@@ -24,14 +24,25 @@ final readonly class AtomView
     ) {}
 
     /** @param array<string, class-string<ComponentInterface>> $components */
-    public static function renderer(array $components = []): ViewRenderer
+    public static function renderer(
+        array $components = [],
+        ?string $componentDirectory = null,
+        bool $strictComponents = false
+    ): ViewRenderer
     {
         $registry = (new ComponentRegistry())->import(Components::definitions());
         foreach ($components as $name => $class) {
             $registry->register($name, $class);
         }
 
-        return new ViewRenderer(components: $registry->seal());
+        if ($componentDirectory !== null) {
+            $registry->discover($componentDirectory);
+        }
+        $registry->seal();
+
+        return $strictComponents
+            ? new ViewRenderer(components: $registry, strictComponents: true)
+            : new ViewRenderer(components: $registry);
     }
 
     public function relativeTo(object $owner): self

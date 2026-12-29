@@ -310,7 +310,7 @@ final class ViewParser
                 throw (new ViewParseException("A named Fragment requires one literal name attribute."))->at($node->location);
             }
 
-            return new FragmentNode($owner, $attribute->value, [], $node->children, $node->selfClosing);
+            return new FragmentNode($owner, $attribute->value, [], $node->children, $node->selfClosing, $node->location);
         }
 
         return new FragmentNode(
@@ -318,7 +318,8 @@ final class ViewParser
             substr($node->name, strlen($owner) + 1),
             $node->attributes,
             $node->children,
-            $node->selfClosing
+            $node->selfClosing,
+            $node->location
         );
     }
 

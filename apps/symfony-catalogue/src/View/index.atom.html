@@ -1,11 +1,7 @@
 <CatalogueLayout title="Product catalogue">
-    <header class="d-flex flex-wrap align-items-end justify-content-between gap-3 mb-4">
-        <div>
-            <h1 class="display-6 fw-bold mb-2">Product catalogue</h1>
-            <p class="text-secondary mb-0">Tools and everyday supplies for the workshop.</p>
-        </div>
+    <CatalogueHeader title="Product catalogue" description="Tools and everyday supplies for the workshop.">
         <Button href="/products/new" atom:navigate variant="primary">Add product</Button>
-    </header>
+    </CatalogueHeader>
 
     @if($saved)
         <Alert variant="success" role="status">Product added to the catalogue.</Alert>

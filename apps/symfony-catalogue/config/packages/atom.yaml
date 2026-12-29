@@ -1,4 +1,7 @@
 atom:
     directory: '%kernel.project_dir%/src/View'
+    component_directory: '%kernel.project_dir%/../shared/catalogue'
+    strict_components: true
     components:
+        Slot: Atom\View\Component\Slot
         CatalogueLayout: App\View\CatalogueLayout

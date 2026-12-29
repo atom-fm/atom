@@ -17,13 +17,25 @@ final readonly class AtomView
     private ViewRenderer $renderer;
 
     /** @param array<string, class-string<ComponentInterface>> $components */
-    public function __construct(private string $directory, array $components = [])
+    public function __construct(
+        private string $directory,
+        array $components = [],
+        ?string $componentDirectory = null,
+        bool $strictComponents = false
+    )
     {
         $registry = (new ComponentRegistry())->import(Components::definitions());
         foreach ($components as $name => $class) {
             $registry->register($name, $class);
         }
-        $this->renderer = new ViewRenderer(components: $registry->seal());
+        if ($componentDirectory !== null) {
+            $registry->discover($componentDirectory);
+        }
+        $registry->seal();
+
+        $this->renderer = $strictComponents
+            ? new ViewRenderer(components: $registry, strictComponents: true)
+            : new ViewRenderer(components: $registry);
     }
 
     /** @param array<string, mixed> $data */

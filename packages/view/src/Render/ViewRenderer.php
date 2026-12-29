@@ -20,7 +20,9 @@ use Atom\View\Component\ComponentHydrator;
 use Atom\View\Component\ComponentInterface;
 use Atom\View\Component\ComponentRegistry;
 use Atom\View\Component\FragmentOutlet;
+use Atom\View\Component\NameSuggestion;
 use Atom\View\Component\NewComponentFactory;
+use Atom\View\Component\TemplateOnlyComponent;
 use Atom\View\Component\StructuralComponentContext;
 use Atom\View\Component\StructuralComponentInterface;
 use Atom\View\Html;
@@ -35,7 +37,8 @@ final readonly class ViewRenderer
         private ExpressionEvaluatorInterface $evaluator = new PhpExpressionEvaluator(),
         private ComponentRegistry $components = new ComponentRegistry(),
         private ComponentFactoryInterface $componentFactory = new NewComponentFactory(),
-        private ?ComponentHydrator $componentHydrator = null
+        private ?ComponentHydrator $componentHydrator = null,
+        private bool $strictComponents = false
     )
     {
     }
@@ -88,7 +91,8 @@ final readonly class ViewRenderer
             $this->evaluator,
             $components,
             $this->componentFactory,
-            $this->componentHydrator
+            $this->componentHydrator,
+            $this->strictComponents
         );
     }
 
@@ -133,6 +137,13 @@ final readonly class ViewRenderer
 
         if ($node->name === "Fragment") {
             throw new ViewRenderException("A named Fragment must be a direct child of a component.");
+        }
+
+        if ($this->strictComponents && preg_match('/^[A-Z](?=[A-Z0-9_]*[a-z])[a-zA-Z0-9_]*$/D', $node->name)) {
+            $names = [...array_keys($this->components->all()), "FragmentOutlet"];
+            throw new ViewRenderException(rtrim(
+                "Unknown component <{$node->name}>. " . NameSuggestion::for($node->name, $names)
+            ));
         }
 
         $attributes = $this->renderAttributes($node, $context);
@@ -181,7 +192,13 @@ final readonly class ViewRenderer
     /** @param class-string<ComponentInterface> $className */
     private function renderComponentContent(ElementNode $node, ViewContext $context, string $className): string
     {
-        $component = $this->componentFactory->create($className);
+        if ($className === TemplateOnlyComponent::class) {
+            $path = $this->components->templatePath($node->name)
+                ?? throw new ViewRenderException("Register <{$node->name}> with registerTemplate().");
+            $component = new TemplateOnlyComponent($path);
+        } else {
+            $component = $this->componentFactory->create($className);
+        }
 
         if ($component instanceof StructuralComponentInterface) {
             return $component->renderStructure(
@@ -243,11 +260,14 @@ final readonly class ViewRenderer
 
     private function componentContext(ComponentInterface $component, ViewContext $context): ViewContext
     {
-        return $context->with([
+        // Template-only components receive explicit inputs. Fragments retain their caller.
+        $templateOnly = $component instanceof TemplateOnlyComponent;
+        $scope = $templateOnly ? new ViewContext() : $context;
+        return $scope->with([
             "this" => $component,
             "component" => $component,
             "context" => new \Atom\View\Component\ComponentTemplateContext(),
-            ...$this->publicProperties($component),
+            ...($templateOnly ? $component->variables() : $this->publicProperties($component)),
         ]);
     }
 

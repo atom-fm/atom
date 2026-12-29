@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "2bee080898e8ced49994e3c7ce7c3466",
+    "content-hash": "b292fabe8646742e9dd050778fcc8bd2",
     "packages": [
         {
             "name": "alexkart/curl-builder",
@@ -181,17 +181,10 @@
         },
         {
             "name": "atom-fm/view",
-            "version": "v1.0.0",
-            "source": {
-                "type": "git",
-                "url": "https://github.com/atom-fm/view.git",
-                "reference": "dfc68bc7668ad076e170fcb0780cfb51d9661576"
-            },
+            "version": "1.2.x-dev",
             "dist": {
-                "type": "zip",
-                "url": "https://api.github.com/repos/atom-fm/view/zipball/dfc68bc7668ad076e170fcb0780cfb51d9661576",
-                "reference": "dfc68bc7668ad076e170fcb0780cfb51d9661576",
-                "shasum": ""
+                "type": "path",
+                "url": "../../packages/view"
             },
             "require": {
                 "php": "^8.4"
@@ -203,7 +196,7 @@
             "type": "library",
             "extra": {
                 "branch-alias": {
-                    "dev-master": "0.1.x-dev"
+                    "dev-master": "1.2.x-dev"
                 }
             },
             "autoload": {
@@ -211,16 +204,30 @@
                     "Atom\\View\\": "src/"
                 }
             },
-            "notification-url": "https://packagist.org/downloads/",
+            "autoload-dev": {
+                "psr-4": {
+                    "Atom\\Tests\\View\\": "tests/"
+                }
+            },
+            "scripts": {
+                "test": [
+                    "phpunit"
+                ],
+                "analyse": [
+                    "phpstan analyse --memory-limit=512M"
+                ],
+                "check": [
+                    "@analyse",
+                    "@test"
+                ]
+            },
             "license": [
                 "MIT"
             ],
             "description": "Template parsing and component rendering for PHP",
-            "support": {
-                "issues": "https://github.com/atom-fm/view/issues",
-                "source": "https://github.com/atom-fm/view/tree/v1.0.0"
-            },
-            "time": "2026-12-05T12:00:29+00:00"
+            "transport-options": {
+                "relative": true
+            }
         },
         {
             "name": "atom-fm/yii3",
@@ -12264,6 +12271,7 @@
     "minimum-stability": "stable",
     "stability-flags": {
         "atom-fm/page": 20,
+        "atom-fm/view": 20,
         "atom-fm/yii3": 20
     },
     "prefer-stable": false,

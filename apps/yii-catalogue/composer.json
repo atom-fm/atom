@@ -33,6 +33,7 @@
         "test": "codecept run"
     },
     "repositories": [
+        {"type": "path", "url": "../../packages/view", "options": {"versions": {"atom-fm/view": "1.2.x-dev"}, "reference": "none"}},
         {"type": "path", "url": "../../packages/page", "options": {"versions": {"atom-fm/page": "1.1.x-dev"}, "reference": "none"}},
         {"type": "path", "url": "../../packages/yii3", "options": {"versions": {"atom-fm/yii3": "0.1.x-dev"}, "reference": "none"}}
     ],
@@ -41,7 +42,7 @@
         "ext-filter": "*",
         "ext-pdo_sqlite": "*",
         "atom-fm/page": "^1.1@dev",
-        "atom-fm/view": "~1.0",
+        "atom-fm/view": "^1.2@dev",
         "atom-fm/yii3": "0.1.x-dev",
         "httpsoft/http-message": "^1.1.6",
         "psr/container": "^2.0.2",

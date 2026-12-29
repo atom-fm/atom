@@ -20,6 +20,12 @@ final readonly class StructuralComponentContext
     ) {
     }
 
+    public function component(): ?ComponentInterface
+    {
+        $owner = $this->context->get("component");
+        return $owner instanceof ComponentInterface ? $owner : null;
+    }
+
     /** @return array<string, mixed> */
     public function attributes(ElementNode|FragmentNode $node): array
     {

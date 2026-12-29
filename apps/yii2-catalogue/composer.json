@@ -4,6 +4,7 @@
     "type": "project",
     "license": "MIT",
     "repositories": [
+        {"type": "path", "url": "../../packages/view", "options": {"versions": {"atom-fm/view": "1.2.x-dev"}, "reference": "none"}},
         {"type": "path", "url": "../../packages/page", "options": {"versions": {"atom-fm/page": "1.1.x-dev"}, "reference": "none"}},
         {"type": "path", "url": "../../packages/yii2", "options": {"versions": {"atom-fm/yii2": "0.1.x-dev"}, "reference": "none"}},
         {"type": "composer", "url": "https://asset-packagist.org"}
@@ -13,7 +14,7 @@
         "atom-fm/yii2": "0.1.x-dev",
         "atom-fm/components": "^0.4",
         "atom-fm/page": "^1.1@dev",
-        "atom-fm/view": "^1.0",
+        "atom-fm/view": "^1.2@dev",
         "yiisoft/yii2": "^2.0.50"
     },
     "autoload": {"psr-4": {

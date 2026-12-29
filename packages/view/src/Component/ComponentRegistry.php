@@ -8,6 +8,8 @@ final class ComponentRegistry
 {
     /** @var array<string, class-string<ComponentInterface>> */
     private array $components = [];
+    /** @var array<string, string> */
+    private array $templates = [];
     private bool $sealed = false;
 
     public function __construct(private readonly ?self $parent = null)
@@ -36,6 +38,40 @@ final class ComponentRegistry
 
         $this->components[$name] = $className;
 
+        return $this;
+    }
+
+    public function registerTemplate(string $name, string $path): self
+    {
+        $this->assertMutable();
+        $file = realpath($path);
+        if ($file === false || !is_file($file) || !is_readable($file) || !str_ends_with($file, ".atom.html")) {
+            throw new ComponentRegistryException("Expected a readable .atom.html template for '{$name}' at '{$path}'.");
+        }
+
+        $this->register($name, TemplateOnlyComponent::class);
+        $this->templates[trim($name)] = $file;
+        return $this;
+    }
+
+    public function templatePath(string $name): ?string
+    {
+        return $this->hasOwn($name) ? ($this->templates[$name] ?? null) : $this->parent?->templatePath($name);
+    }
+
+    /** Discover trusted, PascalCase templates and optionally PSR-4 component classes. */
+    public function discover(string $directory, ?string $namespace = null): self
+    {
+        $this->assertMutable();
+        $found = new self();
+        ComponentDiscovery::collect($found, $directory, $namespace);
+        foreach ($found->own() as $name => $_class) {
+            if ($this->hasOwn($name)) {
+                throw new ComponentRegistryException("Component '{$name}' is already registered.");
+            }
+        }
+        $this->components += $found->components;
+        $this->templates += $found->templates;
         return $this;
     }
 
