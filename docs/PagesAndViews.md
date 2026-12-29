@@ -757,3 +757,31 @@ header. This works for GET, ordinary POST, and enhanced requests; the failed req
 never reaches URI-success redirects or form saving. Pass an empty message to use
 the default 404 description. The helper is not a page action and cannot be invoked
 through submitted action names. Other HTTP errors can use `HttpException` directly.
+
+## Yii 2 views
+
+The [Yii 2 adapter](../packages/yii2/README.md) registers Atom as a Yii view renderer for `.atom.html` templates. Controller parameters become template variables. The [Yii 2 catalogue](../apps/yii2-catalogue/README.md) combines bundled components with a Yii layout and uses Yii controllers for form submissions. Register `Atom\Yii2\AtomClientAsset::register($this)` in the PHP layout to load Atom Client and MorphDOM through the Yii asset manager.
+
+### Shared actions in framework adapters
+
+The five adapters use the [shared page lifecycle](../packages/page/README.md#shared-page-lifecycle). A form can use `submit="form.submit(true)"` to call an annotated method on the page’s public `$form` object. The boolean is a typed argument. Normal form fields, CSRF checks and native responses stay with the host framework.
+
+## Atom Pages in Yii 2
+
+Register an `Atom\Yii2\Page` subclass in the controller's `actions()` map. Yii binds route arguments to `run()`. Calling `$this->respond()` restores session state scoped by action and URI, dispatches a named POST action when present, and renders the adjacent template or returns a Yii response. See the [adapter guide](../packages/yii2/README.md#pages) for the full example and named view support.
+
+## Atom Pages in Yii 3
+
+The [Yii 3 adapter](../packages/yii3/README.md) returns PSR-7 responses through `PageResponder`. Yii handles routing and CSRF checks. The [catalogue](../apps/yii-catalogue/README.md) demonstrates named templates, validation, redirects and Atom Client navigation.
+
+## Atom Pages in Symfony
+
+A Symfony controller can return a fresh `Atom\Symfony\Page`. The [Atom bundle](../packages/symfony/README.md) handles the result on `kernel.view`, checks CSRF before POST actions, and renders adjacent or named templates. The [Symfony catalogue](../apps/symfony-catalogue/README.md) uses Symfony validation, redirects and Doctrine persistence.
+
+## Atom Pages in Laravel
+
+The [Laravel adapter](../packages/laravel/README.md) implements Laravel's `Responsable` contract for Pages. Return a new page from a web route or controller. Pages can render adjacent Atom templates or named Laravel views. The [Field Notes example](../apps/laravel-client/README.md) combines Blade, inline Atom components and a standalone Atom archive view.
+
+## Atom Pages in Slim
+
+The [Slim adapter](../packages/slim/README.md) accepts a PSR-7 request, the route response and a fresh page model. Its responder restores session state and dispatches CSRF-checked POST actions. The [Field Notes app](../apps/slim-client/README.md) demonstrates named templates, shared layout components and MorphDOM navigation.

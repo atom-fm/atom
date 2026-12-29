@@ -64,6 +64,48 @@ jobs:
             - name: Run quality checks
               run: composer check
 
+    browser:
+        name: Chromium (${{ matrix.app }})
+        runs-on: ubuntu-latest
+        timeout-minutes: 15
+        strategy:
+            fail-fast: false
+            matrix:
+                app: [yii2-catalogue, yii-catalogue, symfony-catalogue, laravel-client, slim-client]
+        env:
+            APP: ${{ matrix.app }}
+        steps:
+            - uses: actions/checkout@v6
+
+            - uses: shivammathur/setup-php@v2
+              with:
+                  php-version: "8.4"
+                  extensions: intl, mbstring, pdo_sqlite
+                  coverage: none
+                  tools: composer:v2
+
+            - uses: actions/setup-node@v6
+              with:
+                  node-version: "22"
+                  cache: npm
+                  cache-dependency-path: packages/framework/tests/Client/package-lock.json
+
+            - name: Install application dependencies
+              working-directory: apps/${{ matrix.app }}
+              run: |
+                  if [ -f .env.example ]; then cp .env.example .env; fi
+                  composer install --no-interaction --prefer-dist --no-progress
+
+            - name: Install Chromium
+              working-directory: packages/framework/tests/Client
+              run: |
+                  npm ci
+                  npx playwright install --with-deps chromium
+
+            - name: Test nested state and application flows
+              working-directory: packages/framework/tests/Client
+              run: npm run test:integration -- "$APP"
+
     sqlserver:
         name: SQL Server integration
         runs-on: windows-2022

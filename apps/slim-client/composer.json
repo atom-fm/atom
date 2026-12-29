@@ -3,12 +3,16 @@
     "type": "project",
     "description": "Two-page Slim navigation example for Atom Client",
     "license": "MIT",
+    "repositories": [
+        {"type": "path", "url": "../../packages/page", "options": {"versions": {"atom-fm/page": "1.1.x-dev"}, "reference": "none"}},
+        {"type": "path", "url": "../../packages/slim", "options": {"versions": {"atom-fm/slim": "0.1.x-dev"}, "reference": "none"}}
+    ],
     "require": {
         "php": "^8.4",
-        "atom-fm/client": "^0.1",
+        "atom-fm/slim": "0.1.x-dev",
         "slim/slim": "^4",
         "slim/psr7": "^1",
-        "atom-fm/components": "^0.4",
+        "atom-fm/page": "^1.1@dev",
         "atom-fm/view": "^1.0",
         "php-di/php-di": "~7.0"
     },

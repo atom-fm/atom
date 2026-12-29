@@ -1,35 +1,36 @@
-# Migrating a Slim form to Atom
+# Field Notes with Slim and Atom
 
-Use this example to render Slim pages with Atom View and share a layout across their templates. The Field notes form uses Atom components and client navigation. Slim keeps its routes, CSRF checks, validation, and session-backed notes. For a new application, start with [Atom Pages](../../docs/PagesAndViews.md). Compare the [completed Field notes migration](../field-notes/README.md) to see the same form as an Atom Page.
+This Slim 4 app uses the local [Atom Slim adapter](../../packages/slim/README.md) with PHP-DI, Slim PSR-7 and PHP sessions. Composer resolves the adapter from this monorepo, so keep the package and app directories together.
 
-From the Atom repository root, install the app and start the server.
+## Run locally
+
+From the Atom repository root with PHP 8.4 and Composer, run
 
 ```sh
 composer --working-dir=apps/slim-client install
 php -S 127.0.0.1:8030 -t apps/slim-client/public apps/slim-client/public/index.php
 ```
 
-Open http://127.0.0.1:8030/, select Archive, and use Back. Both URLs also support direct visits and reloads.
+Open [Field Notes](http://127.0.0.1:8030/), select Archive and use browser Back. Submit a two-character note to see an inline error. Saving a valid note redirects to Archive and displays a one-time notice. Notes survive reloads in the same session. The form and links also work with JavaScript disabled.
 
-Submit a two-character note to see the server return a 422 validation error. Saving a valid note redirects to Archive with HTTP 303. Notes persist in the current PHP session and survive reloads.
+## Follow a request
 
-Keep the server running and run the browser checks in a second terminal.
+- [Routes](app/Routes.php) configures the layout, registers local assets and maps requests to [NotesController](app/Controllers/NotesController.php). PHP-DI injects the page responder and notes session.
+- [FieldNotesPage](app/Pages/FieldNotesPage.php) validates the note after the adapter checks CSRF and dispatches the form action. Invalid notes render with status 422. A saved note produces a 303 redirect.
+- [ArchivePage](app/Pages/ArchivePage.php) reads notes and consumes the notice from [NotesSession](app/Notes/NotesSession.php). Both templates use [NotesLayout](app/Components/Layout.atom.html) with Tabler, Atom Client and MorphDOM.
 
-```sh
+## Test
+
+Keep the server running and run these commands in a second PowerShell 7 terminal from the repository root.
+
+```powershell
+./apps/slim-client/tests/pages.ps1
 cd packages/framework/tests/Client
 npm install
 npx playwright install chromium
-node slim.test.mjs
+node slim.test.mjs http://127.0.0.1:8030 --morphdom
 ```
 
-Set `SLIM_CLIENT_URL` to test a different address.
+The HTTP checks use a fresh session. Chromium verifies keyboard controls, dropdowns, browser Back, validation, saving, escaped text, reloads and notice dismissal. The MorphDOM option checks that navigation and form submissions update the original root.
 
-## How the integration works
-
-1. [The entry point](public/index.php) loads Composer and runs Slim. [Route registration](app/Routes.php) maps the note routes to [NotesController](app/Controllers/NotesController.php), which handles sessions, validation, and responses. Slim resolves the controller through PHP-DI. [ViewRendererFactory](app/View/ViewRendererFactory.php) configures Atom View and registers the layout. PHP-DI injects [View](app/View/View.php) and [NotesSession](app/Notes/NotesSession.php) through the controller constructor.
-2. [NotesController](app/Controllers/NotesController.php) reads note and CSRF state through NotesSession. It passes template data to `$this->view->render("FieldNotes", $data)` or renders `Archive` the same way. View resolves those names under `app/Views` and uses the Slim response factory to build a fresh HTML response. The default status is 200, and the controller can pass `status: 422` for validation errors.
-3. The [Field notes](app/Views/FieldNotes.atom.html) and [Archive](app/Views/Archive.atom.html) templates wrap their content in [NotesLayout](app/Components/Layout.atom.html). The layout supplies the HTML shell, navigation, and Atom Client asset. The templates use Atom components for navigation, buttons, form fields, alerts, and the archive list. The form submits to the Slim POST route.
-
-To try the server-rendered flow, disable JavaScript and reload the page. Archive links and form submissions still work.
-
-Composer installs the published Atom packages and autoloads the example classes under `App\`. To run a standalone copy, copy this directory without `vendor/`, run `composer install`, then start PHP from that directory with `php -S 127.0.0.1:8030 -t public public/index.php`.
+The form posts `form.submit(true)` to validate and save. The [HTTP tests](tests/pages.ps1) also send `form.submit(false)` to validate without writing. The original `save` action remains available.

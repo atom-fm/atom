@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{{ $title }}</title>
-    <link rel="stylesheet" href="https://unpkg.com/@tabler/core@1.4.0/dist/css/tabler.min.css">
+    <link rel="stylesheet" href="/assets/tabler.min.css">
     <style>
         #note-actions:not([hidden]) {
             display: block;
@@ -28,6 +28,8 @@
         }
     </style>
     <script defer src="/assets/atom.js"></script>
+    <script defer src="/assets/morphdom.js"></script>
+    <script defer src="/assets/atom-morphdom.js"></script>
 </head>
 <body>
     <div class="page" atom:update-root>
@@ -63,10 +65,10 @@
                     @if (session("savedNotice"))
                         <div id="{{ session("savedNotice") }}" class="alert alert-success save-notice" role="status" atom:transition atom:remove-after="5000" atom:click-outside="remove"><span>Note saved.</span></div>
                     @endif
-                    @if ($title === "Field notes")
+                    @if (!$page->archive)
                         @atom
-                            <Form method="post" action="/" submit="save" class="card">
-                                <input type="hidden" name="_token" :value="csrf_token()" />
+                            <Form method="post" action="/" submit="form.submit(true)" class="card">
+                                <input type="hidden" name="_token" :value="$csrfToken" />
                                 <div class="card-body">
                                     <button type="button" class="btn btn-link px-0" atom:show
                                             aria-controls="note-help" aria-expanded="false">Writing tips</button>
@@ -81,14 +83,8 @@
                                 </div>
                             </Form>
                         @endatom
-                    @elseif (empty(session("notes", [])))
-                        <p>No saved notes yet.</p>
                     @else
-                        <ul class="list-group">
-                            @foreach (session("notes", []) as $savedNote)
-                                <li class="list-group-item">{{ $savedNote }}</li>
-                            @endforeach
-                        </ul>
+                        @include('archive')
                     @endif
                 </div>
             </div>

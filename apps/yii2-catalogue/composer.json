@@ -1,0 +1,23 @@
+{
+    "name": "atom/yii2-catalogue",
+    "description": "Yii 2 catalogue using Atom View and Components",
+    "type": "project",
+    "license": "MIT",
+    "repositories": [
+        {"type": "path", "url": "../../packages/page", "options": {"versions": {"atom-fm/page": "1.1.x-dev"}, "reference": "none"}},
+        {"type": "path", "url": "../../packages/yii2", "options": {"versions": {"atom-fm/yii2": "0.1.x-dev"}, "reference": "none"}},
+        {"type": "composer", "url": "https://asset-packagist.org"}
+    ],
+    "require": {
+        "php": "^8.4",
+        "atom-fm/yii2": "0.1.x-dev",
+        "atom-fm/components": "^0.4",
+        "atom-fm/page": "^1.1@dev",
+        "atom-fm/view": "^1.0",
+        "yiisoft/yii2": "^2.0.50"
+    },
+    "autoload": {"psr-4": {
+        "Catalogue\\": "src/"
+    }},
+    "config": {"allow-plugins": {"yiisoft/yii2-composer": true}}
+}

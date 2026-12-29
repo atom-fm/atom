@@ -9,7 +9,7 @@
     <div class="row">
         <div class="col-12 col-md-9 col-lg-7">
             <Card>
-                <Form method="post" :action="$formUrl" submit="save">
+                <Form method="post" :action="$formUrl" submit="form.submit(true)">
                     <input type="hidden" name="_csrf" :value="$csrfToken">
                     <TextField name="name" label="Product name" :value="$input->name"
                                :errorMessage="$errors['name'][0] ?? ''" errorRole="alert" required maxlength="80" />

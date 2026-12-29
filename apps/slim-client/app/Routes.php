@@ -4,15 +4,12 @@ declare(strict_types=1);
 
 namespace App;
 
+use App\Components\Layout;
 use App\Controllers\NotesController;
-use App\View\ViewRendererFactory;
-use Slim\App;
-use Atom\Client\Assets;
-use Atom\View\Render\ViewRenderer;
+use Atom\Slim\AtomAssets;
+use Atom\Slim\AtomView;
 use DI\Container;
-use Psr\Http\Message\ResponseFactoryInterface;
-use Psr\Http\Message\ResponseInterface;
-use Psr\Http\Message\ServerRequestInterface;
+use Slim\App;
 use Slim\Factory\AppFactory;
 
 final class Routes
@@ -20,19 +17,20 @@ final class Routes
     public static function create(): App
     {
         $container = new Container();
-        $container->set(ViewRenderer::class, \DI\factory([ViewRendererFactory::class, "create"]));
+        $container->set(AtomView::class, new AtomView(__DIR__ . "/Views", ["NotesLayout" => Layout::class]));
 
-        AppFactory::setContainer($container);
-        $app = AppFactory::create();
-        $container->set(ResponseFactoryInterface::class, $app->getResponseFactory());
-        $app->get("/", [NotesController::class, "index"]);
-        $app->post("/", [NotesController::class, "store"]);
+        $app = AppFactory::create(container: $container);
+        AtomAssets::register($app);
+        if (getenv("ATOM_BROWSER_TESTS") === "1" && PHP_SAPI === "cli-server") {
+            require_once dirname(__DIR__, 2) . "/tests/state/Slim.php";
+            $app->map(["GET", "POST"], "/browser-state", fn ($request, $response) =>
+                $container->get(\Atom\Slim\PageResponder::class)->respond(
+                    $request, $response, new \BrowserTests\Slim\StatePage(),
+                ));
+        }
+        $app->map(["GET", "POST"], "/", [NotesController::class, "index"]);
         $app->get("/archive", [NotesController::class, "archive"]);
-
-        $app->get("/assets/atom.js", function (ServerRequestInterface $request, ResponseInterface $response): ResponseInterface {
-            $response->getBody()->write(file_get_contents(Assets::DIRECTORY . "/atom.js"));
-            return $response->withHeader("Content-Type", "application/javascript");
-        });
+        $app->addErrorMiddleware(false, true, true);
 
         return $app;
     }

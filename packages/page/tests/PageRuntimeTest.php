@@ -67,6 +67,23 @@ final class PageRuntimeTest extends TestCase
         self::assertSame("", $serializer->serialize(new stdClass()));
     }
 
+    public function testRestoresTypedGrandchildAndKeepsInitializedObjects(): void
+    {
+        $serializer = new JsonStateSerializer();
+        $source = new NestedPage();
+        $source->catalogue->quantity->increment(4);
+        $source->catalogue->sort = SortOrder::Price;
+        $source->catalogue->optional = new Quantity();
+        $source->catalogue->optional->label = "Saved";
+        $target = new NestedPage();
+        $quantity = $target->catalogue->quantity;
+        $serializer->deserialize($target, $serializer->serialize($source));
+        self::assertSame($quantity, $target->catalogue->quantity);
+        self::assertSame(5, $quantity->value);
+        self::assertSame(SortOrder::Price, $target->catalogue->sort);
+        self::assertSame("Saved", $target->catalogue->optional?->label);
+    }
+
     public function testRestoresNestedStateIntoExistingObject(): void
     {
         $serializer = new JsonStateSerializer();
@@ -180,5 +197,16 @@ final class Catalogue
     public function __construct()
     {
         $this->quantity = new Quantity();
+    }
+}
+
+final class NestedPage
+{
+    #[State]
+    public readonly Catalogue $catalogue;
+
+    public function __construct()
+    {
+        $this->catalogue = new Catalogue();
     }
 }

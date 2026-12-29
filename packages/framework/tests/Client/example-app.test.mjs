@@ -8,6 +8,26 @@ const browser = await chromium.launch({
 try {
     const page = await browser.newPage();
     page.setDefaultTimeout(5000);
+    const verifyMorphdom = process.argv.includes("--morphdom");
+    async function markDocument() {
+        await page.evaluate(verify => {
+            window.navigationMarker = true;
+            if (!verify) return;
+            const original = window.morphdom;
+            const root = document.querySelector("[atom\\:update-root]");
+            if (!root || typeof original !== "function") throw new Error("Missing MorphDOM or update root");
+            window.morphCount = 0;
+            window.morphdom = function (current, ...args) {
+                const result = original.call(this, current, ...args);
+                if (current === root && root.isConnected) window.morphCount++;
+                return result;
+            };
+        }, verifyMorphdom);
+    }
+    async function checkUpdate(count) {
+        assert.equal(await page.evaluate(() => window.navigationMarker), true);
+        if (verifyMorphdom) assert.equal(await page.evaluate(() => window.morphCount), count);
+    }
     async function check(path, title) {
         await page.getByRole("heading", { name: title, exact: true }).waitFor();
         assert.equal(page.url(), new URL(path, base).href);
@@ -16,7 +36,7 @@ try {
 
     assert.equal((await page.goto(base)).status(), 200);
     await check("/", "Field notes");
-    await page.evaluate(() => { window.navigationMarker = true; });
+    await markDocument();
     const tips = page.locator("#note-help");
     const showTips = page.getByRole("button", { name: "Writing tips" });
     assert.equal(await tips.isHidden(), true);
@@ -50,9 +70,9 @@ try {
     assert.equal(await actions.getAttribute("aria-expanded"), "false");
     await actions.click();
     const selectSavedNotes = () => dropdown.getByRole("link", { name: "View saved notes" }).click();
-    for (const [action, path, title] of [
-        [selectSavedNotes, "/archive", "Archive"],
-        [() => page.goBack(), "/", "Field notes"],
+    for (const [action, path, title, count] of [
+        [selectSavedNotes, "/archive", "Archive", 1],
+        [() => page.goBack(), "/", "Field notes", 2],
     ]) {
         const [response] = await Promise.all([
             page.waitForResponse(response => response.url() === new URL(path, base).href),
@@ -62,7 +82,7 @@ try {
         assert.equal(response.request().headers()["x-requested-with"], "Atom");
         await check(path, title);
         assert.equal(await dropdown.isHidden(), true);
-        assert.equal(await page.evaluate(() => window.navigationMarker), true);
+        await checkUpdate(count);
     }
     for (const [path, title] of [["/", "Field notes"], ["/archive", "Archive"]]) {
         if (path === "/archive") await openArchive();
@@ -73,7 +93,7 @@ try {
     }
     await page.getByRole("link", { name: "Field notes" }).click();
     await check("/", "Field notes");
-    await page.evaluate(() => { window.navigationMarker = true; });
+    await markDocument();
 
     async function submitNote(value) {
         await page.getByLabel("Note", { exact: true }).fill(value);
@@ -90,14 +110,14 @@ try {
     await page.getByRole("alert").filter({ hasText: "Enter at least 3 characters." }).waitFor();
     assert.equal(await page.getByLabel("Note", { exact: true }).inputValue(), "Hi");
     await check("/", "Field notes");
-    assert.equal(await page.evaluate(() => window.navigationMarker), true);
+    await checkUpdate(1);
 
     const note = "Check the <north> trail";
     const saved = await submitNote(note);
     assert.equal(saved.status(), 303);
     assert.equal(new URL(saved.headers().location, base).href, new URL("/archive", base).href);
     await check("/archive", "Archive");
-    assert.equal(await page.evaluate(() => window.navigationMarker), true);
+    await checkUpdate(2);
     const entry = page.getByRole("listitem").filter({ hasText: note });
     await entry.waitFor();
     const notice = page.getByRole("status").filter({ hasText: "Note saved." });

@@ -1,0 +1,16 @@
+@if(!$page->usesAssetBundle)
+    <script defer src="/assets/atom.js"></script>
+    <script defer src="/assets/morphdom.js"></script>
+    <script defer src="/assets/atom-morphdom.js"></script>
+@endif
+<main atom:update-root>
+    <output id="summary">{{ $page->draft->item->summary() }}</output>
+    <Form method="post" action="/browser-state" submit="draft.item.add(3, 'north', true)">
+        <input type="hidden" :name="$page->tokenField" :value="$csrfToken">
+        <Button type="submit">Add three</Button>
+    </Form>
+    <Form method="post" action="/browser-state" submit="draft.item.add(4, 'south', false)">
+        <input type="hidden" :name="$page->tokenField" :value="$csrfToken">
+        <Button type="submit">Add four</Button>
+    </Form>
+</main>

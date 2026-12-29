@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "2ab27a145761151493b8237f21d73efe",
+    "content-hash": "a749035b9d1eb1998166a1ebd3cf744e",
     "packages": [
         {
             "name": "atom-fm/client",
@@ -90,6 +90,73 @@
                 "source": "https://github.com/atom-fm/components/tree/v0.4.0"
             },
             "time": "2026-12-05T14:47:26+00:00"
+        },
+        {
+            "name": "atom-fm/page",
+            "version": "1.1.x-dev",
+            "dist": {
+                "type": "path",
+                "url": "../../packages/page"
+            },
+            "require": {
+                "php": "^8.4"
+            },
+            "require-dev": {
+                "phpunit/phpunit": "^11.0"
+            },
+            "type": "library",
+            "autoload": {
+                "psr-4": {
+                    "Atom\\Page\\": "src/"
+                }
+            },
+            "scripts": {
+                "test": [
+                    "phpunit"
+                ]
+            },
+            "license": [
+                "MIT"
+            ],
+            "description": "Framework-independent page actions, state, and URI bindings",
+            "transport-options": {
+                "relative": true
+            }
+        },
+        {
+            "name": "atom-fm/symfony",
+            "version": "0.1.x-dev",
+            "dist": {
+                "type": "path",
+                "url": "../../packages/symfony"
+            },
+            "require": {
+                "atom-fm/client": "^0.1",
+                "atom-fm/components": "^0.4",
+                "atom-fm/page": "^1.1@dev",
+                "atom-fm/view": "^1.0",
+                "php": "^8.4",
+                "symfony/framework-bundle": "^7.4",
+                "symfony/security-csrf": "^7.4"
+            },
+            "type": "symfony-bundle",
+            "autoload": {
+                "psr-4": {
+                    "Atom\\Symfony\\": "src/"
+                }
+            },
+            "scripts": {
+                "test": [
+                    "@php tests/integration.php"
+                ]
+            },
+            "license": [
+                "MIT"
+            ],
+            "description": "Atom Pages, View, Components and Client for Symfony",
+            "transport-options": {
+                "relative": true
+            }
         },
         {
             "name": "atom-fm/view",
@@ -4566,7 +4633,10 @@
     "packages-dev": [],
     "aliases": [],
     "minimum-stability": "stable",
-    "stability-flags": {},
+    "stability-flags": {
+        "atom-fm/page": 20,
+        "atom-fm/symfony": 20
+    },
     "prefer-stable": true,
     "prefer-lowest": false,
     "platform": {

@@ -1,0 +1,18 @@
+{
+    "name": "atom-fm/symfony",
+    "description": "Atom Pages, View, Components and Client for Symfony",
+    "type": "symfony-bundle",
+    "license": "MIT",
+    "repositories": [{"type": "path", "url": "../page", "options": {"versions": {"atom-fm/page": "1.1.x-dev"}, "reference": "none"}}],
+    "require": {
+        "php": "^8.4",
+        "atom-fm/client": "^0.1",
+        "atom-fm/components": "^0.4",
+        "atom-fm/page": "^1.1@dev",
+        "atom-fm/view": "^1.0",
+        "symfony/framework-bundle": "^7.4",
+        "symfony/security-csrf": "^7.4"
+    },
+    "autoload": {"psr-4": {"Atom\\Symfony\\": "src/"}},
+    "scripts": {"test": "@php tests/integration.php"}
+}

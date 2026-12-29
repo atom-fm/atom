@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Atom\Page;
 
+use BackedEnum;
 use ReflectionAttribute;
 use ReflectionClass;
 use ReflectionNamedType;
@@ -48,7 +49,7 @@ final readonly class JsonStateSerializer implements StateSerializerInterface
         foreach ($this->properties($model) as $property) {
             $name = $property->getName();
             if (array_key_exists($name, $values)) {
-                $property->setValue($model, $this->restoreValue($model, $property, $values[$name]));
+                $this->restoreProperty($model, $property, $values[$name]);
             }
         }
     }
@@ -73,43 +74,42 @@ final readonly class JsonStateSerializer implements StateSerializerInterface
         return $properties;
     }
 
-    private function restoreValue(object $model, ReflectionProperty $property, mixed $value): mixed
+    private function restoreProperty(object $model, ReflectionProperty $property, mixed $value): void
     {
+        $initialized = $property->isInitialized($model);
+        $locked = $property->isReadOnly() && $initialized;
         $type = $property->getType();
-        if (!$type instanceof ReflectionNamedType || $type->isBuiltin() || !is_array($value)) {
-            return $value;
-        }
+        if ($type instanceof ReflectionNamedType && !$type->isBuiltin()) {
+            $class = $type->getName();
+            if (is_a($class, BackedEnum::class, true) && $value !== null) {
+                $value = $class::from($value);
+            } elseif (is_array($value) && class_exists($class)) {
+                $instance = $initialized ? $property->getValue($model) : null;
+                if (!$instance instanceof $class) {
+                    if ($locked) {
+                        return;
+                    }
+                    $reflection = new ReflectionClass($class);
+                    $constructor = $reflection->getConstructor();
+                    $instance = $constructor === null || $constructor->getNumberOfRequiredParameters() === 0
+                        ? $reflection->newInstance()
+                        : $reflection->newInstanceWithoutConstructor();
+                }
 
-        $className = $type->getName();
-        if (!class_exists($className)) {
-            return $value;
-        }
-
-        $instance = $property->isInitialized($model) ? $property->getValue($model) : null;
-        if (!$instance instanceof $className) {
-            $reflection = new ReflectionClass($className);
-            $constructor = $reflection->getConstructor();
-            $instance = $constructor === null || $constructor->getNumberOfRequiredParameters() === 0
-                ? $reflection->newInstance()
-                : $reflection->newInstanceWithoutConstructor();
-        }
-
-        $reflection = new ReflectionClass($className);
-        foreach ($reflection->getProperties() as $field) {
-            if ($field->isStatic() || $field->isReadOnly()) {
-                continue;
+                // JSON encodes public fields. Reuse child objects so their private dependencies survive.
+                foreach ((new ReflectionClass($instance))->getProperties(ReflectionProperty::IS_PUBLIC) as $field) {
+                    $name = $field->getName();
+                    if (!$field->isStatic() && array_key_exists($name, $value)) {
+                        $this->restoreProperty($instance, $field, $value[$name]);
+                    }
+                }
+                $value = $instance;
             }
-
-            $fieldName = $field->getName();
-            if (!array_key_exists($fieldName, $value)) {
-                continue;
-            }
-
-            $field->setAccessible(true);
-            $field->setValue($instance, $value[$fieldName]);
         }
 
-        return $instance;
+        if (!$locked) {
+            $property->setValue($model, $value);
+        }
     }
 
     private function encode(string $json): string

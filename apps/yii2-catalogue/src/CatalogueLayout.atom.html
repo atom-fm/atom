@@ -1,0 +1,11 @@
+<div atom:update-root>
+    <header class="bg-white border-bottom">
+        <Navbar label="Primary navigation" class="container-xl py-3">
+            <Navbar.Brand><a class="text-reset text-decoration-none" href="/products" atom:navigate>Workshop Supply</a></Navbar.Brand>
+            <Navbar.Actions><a class="nav-link text-reset" href="/products" atom:navigate :aria-current="$this->title === 'Product catalogue' ? 'page' : null">Catalogue</a></Navbar.Actions>
+        </Navbar>
+    </header>
+    <main class="container-xl py-4 py-md-5">
+        {{ $context->fragmentHtml($this->content) }}
+    </main>
+</div>

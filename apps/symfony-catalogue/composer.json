@@ -1,16 +1,21 @@
 {
     "name": "atom/symfony-catalogue",
+    "description": "Symfony product catalogue with Atom Pages and Doctrine",
     "type": "project",
     "license": "proprietary",
     "minimum-stability": "stable",
     "prefer-stable": true,
+    "repositories": [
+        {"type": "path", "url": "../../packages/page", "options": {"versions": {"atom-fm/page": "1.1.x-dev"}, "reference": "none"}},
+        {"type": "path", "url": "../../packages/symfony", "options": {"versions": {"atom-fm/symfony": "0.1.x-dev"}, "reference": "none"}}
+    ],
     "require": {
         "php": "~8.4",
         "ext-ctype": "*",
         "ext-iconv": "*",
         "ext-pdo_sqlite": "*",
-        "atom-fm/client": "~0.1.0",
-        "atom-fm/components": "~0.4.0",
+        "atom-fm/page": "^1.1@dev",
+        "atom-fm/symfony": "0.1.x-dev",
         "atom-fm/view": "~1.0",
         "doctrine/doctrine-bundle": "^3.4",
         "doctrine/doctrine-migrations-bundle": "^4.0",

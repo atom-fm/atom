@@ -19,15 +19,29 @@ Open [the catalogue](http://127.0.0.1:8040/products). Try adding a product, then
 
 - [Routes](config/common/routes.php) map the catalogue and create form to [CatalogueController](src/Web/Catalogue/CatalogueController.php).
 - [ProductInput](src/Catalogue/ProductInput.php) defines the Yii validation rules. [Products](src/Catalogue/Products.php) uses the Yii Active Record [Product model](src/Catalogue/Product.php) for reads and writes. Active Record registers the configured SQLite connection as its default during Yii bootstrap. Prices are saved as integer cents.
-- [Yii web DI](config/web/di/atom-view.php) configures Atom's renderer. The controller calls `$this->view->render('index', $data)` on [AtomView](src/Shared/View/AtomView.php), which returns a PSR-7 response. Both the controller and 404 handler bind their view via `$view->relativeTo($this)`. The bound view looks beside the receiving class first, then falls back to `src/Web`. The templates sit beside the controller and use the shared [CatalogueLayout](src/Shared/Layout/Catalogue/CatalogueLayout.atom.html).
+- [Yii web DI](config/web/di/atom-view.php) registers the layout through [atom-fm/yii3](../../packages/yii3/README.md). The controller passes [ProductsPage](src/Web/Catalogue/ProductsPage.php) or [ProductFormPage](src/Web/Catalogue/ProductFormPage.php) to the package responder. The pages use the existing index and form templates. The 404 handler uses AtomView directly.
 - The [migration](src/Migration/M261210000001CreateProduct.php) manages the table. The [seed command](src/Console/SeedProducts.php) populates the sample catalogue separately.
 
 Yii3 rejects submissions with an invalid CSRF token. A form with invalid product data returns 422 with inline errors. A valid submission redirects to the catalogue with 303.
 
-The shared layout loads Atom Client, MorphDOM, and then the Atom MorphDOM adapter. It also loads the Tabler stylesheet bundled with Atom Components. Yii serves these files from fixed routes in [AtomAssets](src/Web/Assets/AtomAssets.php).
+The shared layout loads Atom Client, MorphDOM, and then the Atom MorphDOM adapter. It also loads the Tabler stylesheet bundled with Atom Components. Yii serves these files from fixed routes in [AtomAssets](../../packages/yii3/src/AtomAssets.php).
 
 Select Add product and then Catalogue or Cancel to try enhanced navigation. Atom Client fetches the next Yii response and MorphDOM updates the shared root that contains the navigation and page content.
 
 Select Delete on a product card to open an Atom Dialog. Cancel returns to the list, and Delete product submits a CSRF-protected POST. The catalogue then shows a one-time confirmation.
 
 Select Edit to open the same form with the current product values. Saving valid changes returns to the catalogue with a one-time confirmation. Opening or cancelling the delete dialog preserves the catalogue scroll position.
+
+## Exercise the page actions
+
+For an isolated test, use PowerShell 7 in this directory. Start the server with a fresh database and leave it unseeded.
+
+```powershell
+$env:YII_CATALOGUE_DATABASE = Join-Path $env:TEMP "yii3-check-$([guid]::NewGuid()).sqlite"
+php yii migrate:up --no-interaction
+php -S 127.0.0.1:8157 -t public public/index.php
+```
+
+Run `./tests/pages.ps1` in another terminal from the same directory. It checks the empty catalogue, 404 page, assets, CSRF, validation and product actions. Stop the server and clear the environment variable to resume using the default database.
+
+The form posts `form.submit(true)` to validate and save. The [HTTP tests](tests/pages.ps1) also send `form.submit(false)` to validate without writing. The original `save` action remains available.

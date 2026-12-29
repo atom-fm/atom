@@ -4,20 +4,20 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "2f05e35d6ce75c923885a000b2d4641d",
+    "content-hash": "1e9814aa9c2df1d4d624f70e32d793e4",
     "packages": [
         {
             "name": "atom-fm/client",
-            "version": "v0.1.0",
+            "version": "v0.1.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/atom-fm/client.git",
-                "reference": "0e220a340423a2e64721c8d91e704bc361e8db09"
+                "reference": "50dbea3737e35c58dbb25017bdf2d68a58812322"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/atom-fm/client/zipball/0e220a340423a2e64721c8d91e704bc361e8db09",
-                "reference": "0e220a340423a2e64721c8d91e704bc361e8db09",
+                "url": "https://api.github.com/repos/atom-fm/client/zipball/50dbea3737e35c58dbb25017bdf2d68a58812322",
+                "reference": "50dbea3737e35c58dbb25017bdf2d68a58812322",
                 "shasum": ""
             },
             "type": "library",
@@ -38,9 +38,9 @@
             "description": "Standalone Atom browser runtime for server-rendered HTML",
             "support": {
                 "issues": "https://github.com/atom-fm/client/issues",
-                "source": "https://github.com/atom-fm/client/tree/v0.1.0"
+                "source": "https://github.com/atom-fm/client/tree/v0.1.1"
             },
-            "time": "2026-11-28T20:28:58+00:00"
+            "time": "2026-12-18T18:21:33+00:00"
         },
         {
             "name": "atom-fm/components",
@@ -90,6 +90,78 @@
                 "source": "https://github.com/atom-fm/components/tree/v0.4.0"
             },
             "time": "2026-12-05T14:47:26+00:00"
+        },
+        {
+            "name": "atom-fm/page",
+            "version": "1.1.x-dev",
+            "dist": {
+                "type": "path",
+                "url": "../../packages/page"
+            },
+            "require": {
+                "php": "^8.4"
+            },
+            "require-dev": {
+                "phpunit/phpunit": "^11.0"
+            },
+            "type": "library",
+            "autoload": {
+                "psr-4": {
+                    "Atom\\Page\\": "src/"
+                }
+            },
+            "scripts": {
+                "test": [
+                    "phpunit"
+                ]
+            },
+            "license": [
+                "MIT"
+            ],
+            "description": "Framework-independent page actions, state, and URI bindings",
+            "transport-options": {
+                "relative": true
+            }
+        },
+        {
+            "name": "atom-fm/slim",
+            "version": "0.1.x-dev",
+            "dist": {
+                "type": "path",
+                "url": "../../packages/slim"
+            },
+            "require": {
+                "atom-fm/client": "^0.1",
+                "atom-fm/components": "^0.4",
+                "atom-fm/page": "^1.1@dev",
+                "atom-fm/view": "^1.0",
+                "ext-session": "*",
+                "php": "^8.4",
+                "psr/http-factory": "^1.1",
+                "psr/http-message": "^1.1 || ^2.0",
+                "slim/slim": "^4.0"
+            },
+            "require-dev": {
+                "slim/psr7": "^1.0"
+            },
+            "type": "library",
+            "autoload": {
+                "psr-4": {
+                    "Atom\\Slim\\": "src/"
+                }
+            },
+            "scripts": {
+                "test": [
+                    "@php tests/integration.php"
+                ]
+            },
+            "license": [
+                "MIT"
+            ],
+            "description": "Atom Pages, View, Components and Client for Slim 4",
+            "transport-options": {
+                "relative": true
+            }
         },
         {
             "name": "atom-fm/view",
@@ -996,7 +1068,10 @@
     "packages-dev": [],
     "aliases": [],
     "minimum-stability": "stable",
-    "stability-flags": {},
+    "stability-flags": {
+        "atom-fm/page": 20,
+        "atom-fm/slim": 20
+    },
     "prefer-stable": false,
     "prefer-lowest": false,
     "platform": {

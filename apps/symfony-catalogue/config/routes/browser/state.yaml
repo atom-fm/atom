@@ -1,0 +1,4 @@
+browser_state:
+    path: /browser-state
+    methods: [GET, POST]
+    controller: App\Tests\StateController

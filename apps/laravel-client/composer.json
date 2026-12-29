@@ -1,23 +1,30 @@
 {
     "name": "atom/laravel-client",
     "type": "project",
-    "description": "Two-page Laravel navigation and form example for Atom Client",
+    "description": "Laravel Field Notes with Atom Pages, Blade, Components and MorphDOM",
     "license": "MIT",
     "require": {
         "php": "^8.4",
-        "atom-fm/client": "^0.1",
-        "laravel/framework": "^12.0",
-        "atom-fm/components": "^0.2@dev",
-        "atom-fm/view": "^1.0"
+        "atom-fm/laravel": "0.1.x-dev",
+        "atom-fm/page": "^1.1@dev",
+        "laravel/framework": "^12.0"
     },
+    "autoload": {"psr-4": {"App\\": "app/"}},
     "repositories": [
+        {"type": "path", "url": "../../packages/page", "options": {"versions": {"atom-fm/page": "1.1.x-dev"}, "reference": "none"}},
+        {
+            "type": "path",
+            "url": "../../packages/laravel",
+            "options": {
+                "versions": {"atom-fm/laravel": "0.1.x-dev"},
+                "reference": "none"
+            }
+        },
         {
             "type": "path",
             "url": "../../packages/components",
             "options": {
-                "versions": {
-                    "atom-fm/components": "0.2.x-dev"
-                },
+                "versions": {"atom-fm/components": "0.4.x-dev"},
                 "reference": "none"
             }
         },
@@ -25,13 +32,17 @@
             "type": "path",
             "url": "../../packages/view",
             "options": {
-                "versions": {
-                    "atom-fm/view": "1.0.x-dev"
-                },
+                "versions": {"atom-fm/view": "1.2.x-dev"},
                 "reference": "none"
             }
         }
     ],
+    "scripts": {
+        "post-autoload-dump": [
+            "Illuminate\\Foundation\\ComposerScripts::postAutoloadDump",
+            "@php artisan package:discover"
+        ]
+    },
     "minimum-stability": "dev",
     "prefer-stable": true
 }

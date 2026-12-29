@@ -8,20 +8,6 @@ use RuntimeException;
 
 final class NotesSession
 {
-    public function csrfToken(): string
-    {
-        $this->start();
-
-        return $_SESSION["token"] ??= bin2hex(random_bytes(32));
-    }
-
-    public function acceptsToken(mixed $token): bool
-    {
-        $this->start();
-
-        return isset($_SESSION["token"]) && is_string($token) && hash_equals($_SESSION["token"], $token);
-    }
-
     public function saveNote(string $note): void
     {
         $this->start();

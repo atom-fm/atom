@@ -4,20 +4,20 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "fb5e82d3be4b45292b509f102150b983",
+    "content-hash": "79428edf864590c5526dc9aea46e6d25",
     "packages": [
         {
             "name": "atom-fm/client",
-            "version": "v0.1.0",
+            "version": "v0.1.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/atom-fm/client.git",
-                "reference": "0e220a340423a2e64721c8d91e704bc361e8db09"
+                "reference": "50dbea3737e35c58dbb25017bdf2d68a58812322"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/atom-fm/client/zipball/0e220a340423a2e64721c8d91e704bc361e8db09",
-                "reference": "0e220a340423a2e64721c8d91e704bc361e8db09",
+                "url": "https://api.github.com/repos/atom-fm/client/zipball/50dbea3737e35c58dbb25017bdf2d68a58812322",
+                "reference": "50dbea3737e35c58dbb25017bdf2d68a58812322",
                 "shasum": ""
             },
             "type": "library",
@@ -38,13 +38,13 @@
             "description": "Standalone Atom browser runtime for server-rendered HTML",
             "support": {
                 "issues": "https://github.com/atom-fm/client/issues",
-                "source": "https://github.com/atom-fm/client/tree/v0.1.0"
+                "source": "https://github.com/atom-fm/client/tree/v0.1.1"
             },
-            "time": "2026-11-28T20:28:58+00:00"
+            "time": "2026-12-18T18:21:33+00:00"
         },
         {
             "name": "atom-fm/components",
-            "version": "0.2.x-dev",
+            "version": "0.4.x-dev",
             "dist": {
                 "type": "path",
                 "url": "../../packages/components"
@@ -99,8 +99,81 @@
             }
         },
         {
+            "name": "atom-fm/laravel",
+            "version": "0.1.x-dev",
+            "dist": {
+                "type": "path",
+                "url": "../../packages/laravel"
+            },
+            "require": {
+                "atom-fm/client": "^0.1",
+                "atom-fm/components": "^0.4",
+                "atom-fm/page": "^1.1@dev",
+                "atom-fm/view": "^1.0",
+                "laravel/framework": "^12.0",
+                "php": "^8.4"
+            },
+            "type": "library",
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "Atom\\Laravel\\AtomServiceProvider"
+                    ]
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Atom\\Laravel\\": "src/"
+                }
+            },
+            "scripts": {
+                "test": [
+                    "@php tests/integration.php"
+                ]
+            },
+            "license": [
+                "MIT"
+            ],
+            "description": "Atom Pages, View, Components and Client for Laravel",
+            "transport-options": {
+                "relative": true
+            }
+        },
+        {
+            "name": "atom-fm/page",
+            "version": "1.1.x-dev",
+            "dist": {
+                "type": "path",
+                "url": "../../packages/page"
+            },
+            "require": {
+                "php": "^8.4"
+            },
+            "require-dev": {
+                "phpunit/phpunit": "^11.0"
+            },
+            "type": "library",
+            "autoload": {
+                "psr-4": {
+                    "Atom\\Page\\": "src/"
+                }
+            },
+            "scripts": {
+                "test": [
+                    "phpunit"
+                ]
+            },
+            "license": [
+                "MIT"
+            ],
+            "description": "Framework-independent page actions, state, and URI bindings",
+            "transport-options": {
+                "relative": true
+            }
+        },
+        {
             "name": "atom-fm/view",
-            "version": "1.0.x-dev",
+            "version": "1.2.x-dev",
             "dist": {
                 "type": "path",
                 "url": "../../packages/view"
@@ -6036,7 +6109,8 @@
     "aliases": [],
     "minimum-stability": "dev",
     "stability-flags": {
-        "atom-fm/components": 20
+        "atom-fm/laravel": 20,
+        "atom-fm/page": 20
     },
     "prefer-stable": true,
     "prefer-lowest": false,

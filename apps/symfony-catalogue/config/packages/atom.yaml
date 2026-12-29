@@ -1,0 +1,4 @@
+atom:
+    directory: '%kernel.project_dir%/src/View'
+    components:
+        CatalogueLayout: App\View\CatalogueLayout

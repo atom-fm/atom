@@ -9,3 +9,7 @@
 
 controllers:
     resource: routing.controllers
+
+atom_assets:
+    resource: '@AtomBundle/src/AtomAssetsController.php'
+    type: attribute

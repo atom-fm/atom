@@ -1,0 +1,4 @@
+<Form method="post" submit="increment">
+    <input type="hidden" name="_csrf" :value="$csrfToken" />
+    <Button type="submit">Count {{ $page->count }}</Button>
+</Form>

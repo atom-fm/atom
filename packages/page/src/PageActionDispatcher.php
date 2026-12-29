@@ -7,8 +7,12 @@ namespace Atom\Page;
 use Closure;
 use ReflectionAttribute;
 use ReflectionClass;
+use ReflectionIntersectionType;
 use ReflectionMethod;
+use ReflectionNamedType;
 use ReflectionObject;
+use ReflectionType;
+use ReflectionUnionType;
 use ReflectionProperty;
 
 final readonly class PageActionDispatcher
@@ -45,7 +49,58 @@ final readonly class PageActionDispatcher
             throw new InvalidPageActionInputException("Wrong number of arguments for page action '{$call->fullName()}'.");
         }
 
+        $parameters = $method->getParameters();
+        foreach ($call->arguments as $index => $argument) {
+            $parameter = $parameters[min($index, count($parameters) - 1)];
+            if ($parameter->isPassedByReference() || !$this->accepts($parameter->getType(), $argument)) {
+                throw new InvalidPageActionInputException("Invalid argument for '{$parameter->getName()}'.");
+            }
+        }
+
         return new PageActionInvocation($target, $method, ($method->getClosure($target))(...$call->arguments));
+    }
+
+    // Check literal arguments before invocation so TypeErrors inside actions still propagate.
+    private function accepts(?ReflectionType $type, mixed $value): bool
+    {
+        if ($type === null || ($value === null && $type->allowsNull())) {
+            return true;
+        }
+        if ($type instanceof ReflectionUnionType) {
+            foreach ($type->getTypes() as $member) {
+                if ($this->accepts($member, $value)) {
+                    return true;
+                }
+            }
+            return false;
+        }
+        if ($type instanceof ReflectionIntersectionType) {
+            foreach ($type->getTypes() as $member) {
+                if (!$this->accepts($member, $value)) {
+                    return false;
+                }
+            }
+            return true;
+        }
+        if (!$type instanceof ReflectionNamedType) {
+            return false;
+        }
+
+        $name = $type->getName();
+        return match ($name) {
+            "mixed" => true,
+            "string" => is_string($value),
+            "int" => is_int($value),
+            "float" => is_float($value) || is_int($value),
+            "bool" => is_bool($value),
+            "true" => $value === true,
+            "false" => $value === false,
+            "array" => is_array($value),
+            "iterable" => is_iterable($value),
+            "object" => is_object($value),
+            "callable" => !is_string($value) && is_callable($value),
+            default => is_object($value) && $value instanceof $name,
+        };
     }
 
     private function resolveTarget(object $page, PageActionCall $call, ?Closure $missingTarget): ?object

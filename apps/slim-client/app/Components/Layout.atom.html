@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{{ $this->title }}</title>
-    <link rel="stylesheet" href="https://unpkg.com/@tabler/core@1.4.0/dist/css/tabler.min.css">
+    <link rel="stylesheet" href="/assets/tabler.min.css">
     <style>
         #note-actions:not([hidden]) {
             display: block;
@@ -28,6 +28,8 @@
         }
     </style>
     <script defer src="/assets/atom.js"></script>
+    <script defer src="/assets/morphdom.js"></script>
+    <script defer src="/assets/atom-morphdom.js"></script>
 </head>
 <body>
     <div class="page" atom:update-root>
