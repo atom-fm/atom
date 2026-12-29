@@ -52,7 +52,7 @@ jobs:
               run: |
                   packages=(sql orm validation view di profiler mail console database client page framework components)
                   if [ "$PUBLISH_FRAMEWORK_ADAPTERS" = true ]; then
-                      packages+=(yii2 yii3 symfony laravel slim)
+                      packages+=(yii1 yii2 yii3 symfony laravel slim)
                   fi
                   for package in "${packages[@]}"; do
                       target="$RUNNER_TEMP/$package"
@@ -79,7 +79,7 @@ jobs:
                               git push origin HEAD:master
                           elif [ "$VERIFY_PACKAGIST_HOOKS" = true ] && [ "$GITHUB_REF" = refs/heads/master ]; then
                               case "$package" in
-                                  validation|view|di|profiler|mail|console|database|client|page|yii2|yii3|symfony|laravel|slim)
+                                  validation|view|di|profiler|mail|console|database|client|page|yii1|yii2|yii3|symfony|laravel|slim)
                                       git commit --allow-empty -m "Verify Packagist webhook from atom-fm/atom@${GITHUB_SHA::7}"
                                       git push origin HEAD:master
                                       ;;

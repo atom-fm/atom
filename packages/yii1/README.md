@@ -2,9 +2,13 @@
 
 Use Atom templates, components, page actions and MorphDOM in a Yii 1.1 application running PHP 8.4 or later in the PHP 8 series. This adapter targets Composer package `yiisoft/yii` 1.1.33 or newer in the 1.x series.
 
+## Installation
+
+    composer require atom-fm/yii1:^0.1
+
 ## Local setup
 
-The [catalogue](../../apps/yii1-catalogue/README.md) uses a Composer path repository for the adapter. See its [manifest](../../apps/yii1-catalogue/composer.json). Load Composer's autoloader and Yii's `framework/yii.php` before creating the application.
+The [catalogue](https://github.com/atom-fm/atom/blob/master/apps/yii1-catalogue/README.md) uses a Composer path repository for the adapter. See its [manifest](https://github.com/atom-fm/atom/blob/master/apps/yii1-catalogue/composer.json). Load Composer's autoloader and Yii's `framework/yii.php` before creating the application.
 
 Register the renderer in the Yii application configuration. Keep a private, stable cookie validation key in the host environment.
 
