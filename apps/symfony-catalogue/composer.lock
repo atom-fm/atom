@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "657ca246414627ad5dfd687580dd78fd",
+    "content-hash": "06dfd43e0df1f61e403a5aa552b72dac",
     "packages": [
         {
             "name": "atom-fm/client",
@@ -44,17 +44,10 @@
         },
         {
             "name": "atom-fm/components",
-            "version": "v0.4.0",
-            "source": {
-                "type": "git",
-                "url": "https://github.com/atom-fm/components.git",
-                "reference": "73f7a1724fc9568483e0497d3ca61bafa1c68a56"
-            },
+            "version": "0.4.x-dev",
             "dist": {
-                "type": "zip",
-                "url": "https://api.github.com/repos/atom-fm/components/zipball/73f7a1724fc9568483e0497d3ca61bafa1c68a56",
-                "reference": "73f7a1724fc9568483e0497d3ca61bafa1c68a56",
-                "shasum": ""
+                "type": "path",
+                "url": "../../packages/components"
             },
             "require": {
                 "atom-fm/view": "^1.0",
@@ -80,16 +73,30 @@
                     "Atom\\Components\\": "src/"
                 }
             },
-            "notification-url": "https://packagist.org/downloads/",
+            "autoload-dev": {
+                "psr-4": {
+                    "Atom\\Tests\\": "tests/"
+                }
+            },
+            "scripts": {
+                "test": [
+                    "phpunit"
+                ],
+                "analyse": [
+                    "phpstan analyse --memory-limit=512M"
+                ],
+                "check": [
+                    "@analyse",
+                    "@test"
+                ]
+            },
             "license": [
                 "MIT"
             ],
             "description": "Server-rendered PHP UI components for Atom View",
-            "support": {
-                "issues": "https://github.com/atom-fm/components/issues",
-                "source": "https://github.com/atom-fm/components/tree/v0.4.0"
-            },
-            "time": "2026-12-05T14:47:26+00:00"
+            "transport-options": {
+                "relative": true
+            }
         },
         {
             "name": "atom-fm/page",
@@ -141,8 +148,8 @@
             },
             "require": {
                 "atom-fm/client": "^0.1",
-                "atom-fm/components": "^0.4",
-                "atom-fm/page": "^1.1",
+                "atom-fm/components": "^0.4.1",
+                "atom-fm/page": "^1.1.1",
                 "atom-fm/view": "^1.3",
                 "php": "^8.4",
                 "symfony/dependency-injection": "^7.4",
@@ -4661,6 +4668,7 @@
     "aliases": [],
     "minimum-stability": "stable",
     "stability-flags": {
+        "atom-fm/components": 20,
         "atom-fm/page": 20,
         "atom-fm/symfony": 20,
         "atom-fm/view": 20

@@ -84,3 +84,18 @@ Run `composer install` and `composer test` from this directory for standalone ch
 ## Template-only components
 
 Set `componentDirectory` to a trusted template directory and `strictComponents` to `true` on `AtomViewRenderer`. Both options are independent and disabled by default. To enable `<Slot />`, map `Slot` to `Atom\View\Component\Slot` in `components`. See the [Atom View 1.3 guide](https://github.com/atom-fm/view/blob/v1.3.0/readme.md#template-only-components).
+
+## Bound forms and action results
+
+Expose a public `$form` extending `Atom\Yii1\Form` on the page. List its writable text properties in `protected function fields(): array`. The adapter binds trimmed strings before the annotated action runs. Missing or non-string values become empty strings. Keep identifiers and dependencies outside the list.
+
+```html
+<Form :model="$this->form" submit="form.submit(true)" csrf>
+    <TextField name="name" label="Product name" errorRole="alert" />
+    <Button type="submit">Save</Button>
+</Form>
+```
+
+The adapter supplies the CSRF field. Keep host CSRF checks enabled. Pass a Yii form model to `$this->validate($model)`. Return null after failed validation to render errors with HTTP 422.
+
+Return `Atom\Page\ActionResult::saved("Product changes saved.", "/products")` after saving. The adapter redirects with HTTP 303. On the next render, use `$this->hasFlash()` and `$this->flashMessage()` to display the message once.

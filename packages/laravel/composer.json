@@ -7,13 +7,16 @@
         "issues": "https://github.com/atom-fm/atom/issues",
         "source": "https://github.com/atom-fm/atom/tree/master/packages/laravel"
     },
-    "repositories": [{"type": "path", "url": "../page", "options": {"versions": {"atom-fm/page": "1.1.0"}, "reference": "none"}}],
+    "repositories": [
+        {"type": "path", "url": "../components", "options": {"versions": {"atom-fm/components": "0.4.1"}, "reference": "none"}},
+        {"type": "path", "url": "../page", "options": {"versions": {"atom-fm/page": "1.1.1"}, "reference": "none"}}
+    ],
     "require": {
         "php": "^8.4",
         "atom-fm/client": "^0.1",
-        "atom-fm/components": "^0.4",
-        "atom-fm/page": "^1.1",
-        "atom-fm/view": "^1.0",
+        "atom-fm/components": "^0.4.1",
+        "atom-fm/page": "^1.1.1",
+        "atom-fm/view": "^1.3",
         "laravel/framework": "^12.0"
     },
     "autoload": {"psr-4": {"Atom\\Laravel\\": "src/"}},

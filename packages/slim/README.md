@@ -40,7 +40,7 @@ The responder reuses an active PHP session or starts one. It stores the CSRF tok
 
 GET and HEAD render the page. POST reads the parsed form body. Include a hidden `_csrf` field bound to `$csrfToken`. The Form component's `submit` value supplies `_action`. Invalid tokens render the page with status 403. Missing or invalid actions return 400. POST accepts `_action` expressions such as `save`, `add(2)` and `form.submit(true)`. Only public `#[PageAction]` methods on the page or initialized public child objects can run. Invalid targets, argument counts and types return HTTP 400. See the [shared lifecycle](https://github.com/atom-fm/page#shared-page-lifecycle). Apply authorization in the host application.
 
-Return a PSR-7 response from an action to redirect, or return null to render the page again. Set `$this->status = 422` for validation errors.
+Return a PSR-7 response from an action to redirect, or return null to render the page again.
 
 ## Client assets
 
@@ -53,3 +53,18 @@ The five fixed GET routes include `/assets/tabler.min.css`, `/assets/atom-dialog
 ```
 
 Run `composer install` and `composer test` here for standalone Slim request and response tests.
+
+## Bound forms and action results
+
+Expose a public `$form` extending `Atom\Page\BoundForm` on the page. List its writable text properties in `protected function fields(): array`. The adapter binds trimmed strings before the annotated action runs. Missing or non-string values become empty strings. Keep identifiers and dependencies outside the list.
+
+```html
+<Form :model="$this->form" submit="form.submit(true)" csrf>
+    <TextField name="name" label="Product name" errorRole="alert" />
+    <Button type="submit">Save</Button>
+</Form>
+```
+
+The adapter supplies the CSRF field. Keep host CSRF checks enabled. Pass field names mapped to lists of messages to `$this->validationResult($errors)`. Return null after failed validation to render errors with HTTP 422.
+
+Return `Atom\Page\ActionResult::saved("Product changes saved.", "/products")` after saving. The adapter redirects with HTTP 303. On the next render, use `$this->hasFlash()` and `$this->flashMessage()` to display the message once.

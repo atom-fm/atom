@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Web\Catalogue;
 
 use App\Catalogue\Product;
-use App\Catalogue\ProductInput;
 use App\Catalogue\Products;
 use Atom\Yii3\PageResponder;
 use Psr\Http\Message\ResponseFactoryInterface;
@@ -13,7 +12,6 @@ use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Yiisoft\Router\CurrentRoute;
 use Yiisoft\Router\UrlGeneratorInterface;
-use Yiisoft\Session\Flash\FlashInterface;
 use Yiisoft\Validator\Validator;
 
 final readonly class CatalogueController
@@ -25,7 +23,6 @@ final readonly class CatalogueController
         private UrlGeneratorInterface $urls,
         private CurrentRoute $route,
         private ResponseFactoryInterface $responses,
-        private FlashInterface $flash,
     ) {}
 
     public function index(ServerRequestInterface $request): ResponseInterface
@@ -59,22 +56,15 @@ final readonly class CatalogueController
     private function listing(ServerRequestInterface $request, ?Product $product = null): ResponseInterface
     {
         $page = new ProductsPage(
-            $this->products, $this->flash, $this->redirect(), $product,
-            $product === null ? "" : $this->urls->generate("products.delete", ["id" => $product->id]),
+            $this->products, $product,
         );
         return $this->pages->respond($request, $page, "index");
     }
 
     private function form(ServerRequestInterface $request, ?Product $product = null): ResponseInterface
     {
-        $input = match (true) {
-            $request->getMethod() === "POST" => ProductInput::fromBody((array) $request->getParsedBody()),
-            $product === null => new ProductInput(),
-            default => new ProductInput($product->name, $product->description, number_format($product->price_cents / 100, 2, ".", "")),
-        };
         $page = new ProductFormPage(
-            $this->products, $this->flash, $this->redirect(), $product, $this->validator, $input,
-            $product === null ? $this->urls->generate("products.store") : $this->urls->generate("products.update", ["id" => $product->id]),
+            $this->products, $product, $this->validator,
         );
         return $this->pages->respond($request, $page, "form");
     }

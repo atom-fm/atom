@@ -1,6 +1,6 @@
 # Yii 1.1 product catalogue
 
-This example uses the [Yii 1.1 adapter](../../packages/yii1/README.md), Yii form validation and session storage. It shares the [product templates](../yii-catalogue/src/Web/Catalogue/) and the [layout component](../yii2-catalogue/src/CatalogueLayout.atom.html) with the other catalogues. Keep those directories in place. Only this app needs a Composer install.
+This example uses the [Yii 1.1 adapter](../../packages/yii1/README.md), Yii form validation and session storage. It uses [shared product templates](../yii-catalogue/src/Web/Catalogue/) with a Yii 1 form model and shares the [layout component](../yii2-catalogue/src/CatalogueLayout.atom.html) with the other catalogues. Keep those directories in place. Only this app needs a Composer install.
 
 ## Run locally
 

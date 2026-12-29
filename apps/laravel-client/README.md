@@ -2,6 +2,12 @@
 
 This Laravel 12 example uses the local [Atom Laravel package](../../packages/laravel/README.md). The [Blade layout](resources/views/notes.blade.php) wraps an Atom form in an `@atom` block and includes a standalone [Atom archive view](resources/views/archive.atom.html). Laravel handles validation, CSRF, session storage and redirects.
 
+## Product catalogue
+
+Open /products to try the catalogue. The original Field Notes app remains at /. Both demos use Atom Client and MorphDOM.
+
+All six integrations render the same [list and form templates](../yii-catalogue/src/Web/Catalogue/). Keep that folder and [the shared app files](../shared/) beside this example. Only this app needs a Composer install. Laravel and Slim use the same [product form](../shared/workshop/ProductForm.php) and store products in the current session.
+
 ## Run locally
 
 From this directory with PHP 8.4 and Composer, run the following in PowerShell.

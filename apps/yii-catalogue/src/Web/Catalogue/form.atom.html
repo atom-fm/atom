@@ -1,17 +1,13 @@
-<CatalogueLayout :title="$title">
-    <CatalogueHeader :title="$title" description="Save the product details for the workshop catalogue." />
+<CatalogueLayout :title="$this->title">
+    <CatalogueHeader :title="$this->title" description="Save the product details for the workshop catalogue." />
 
     <div class="row">
         <div class="col-12 col-md-9 col-lg-7">
             <Card>
-                <Form method="post" :action="$formUrl" submit="form.submit(true)">
-                    <input type="hidden" name="_csrf" :value="$csrfToken">
-                    <TextField name="name" label="Product name" :value="$input->name"
-                               :errorMessage="$errors['name'][0] ?? ''" errorRole="alert" required maxlength="80" />
-                    <TextAreaField name="description" label="Description" :value="$input->description"
-                                   :errorMessage="$errors['description'][0] ?? ''" errorRole="alert" required maxlength="500" rows="4" />
-                    <TextField name="price" label="Price (USD)" :value="$input->price"
-                               :errorMessage="$errors['price'][0] ?? ''" errorRole="alert" required inputmode="decimal" placeholder="19.95" />
+                <Form :model="$this->form" submit="form.submit(true)" csrf>
+                    <TextField name="name" label="Product name" required maxlength="80" errorRole="alert" />
+                    <TextAreaField name="description" label="Description" required maxlength="500" rows="4" errorRole="alert" />
+                    <TextField name="price" label="Price (USD)" required inputmode="decimal" placeholder="19.95" errorRole="alert" />
                     <div class="d-flex flex-wrap gap-2 mt-2">
                         <Button type="submit" variant="primary">Save product</Button>
                         <Button href="/products" atom:navigate appearance="outline">Cancel</Button>

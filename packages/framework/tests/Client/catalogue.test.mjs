@@ -17,6 +17,11 @@ async function checkCatalogue(base) {
     const name = "Gauge " + randomUUID();
     const edit = page.getByRole("link", { name: "Edit " + name, exact: true });
     const action = page.locator('input[name="_action"]');
+    const csrf = await page.request.get(base + "/products/new");
+    assert.equal(csrf.status(), 200);
+    const field = (await csrf.text()).includes('name="_token"') ? "_token" : "_csrf";
+    const notice = page.locator('[role="status"][data-variant="success"]');
+    const remove = page.getByRole("link", { name: "Delete " + name, exact: true });
     let updates = 0;
 
     async function checkUpdate() {
@@ -36,6 +41,8 @@ async function checkCatalogue(base) {
             headers: { "content-type": request.headers()["content-type"] },
         }).formData();
         assert.deepEqual(form.getAll("_action"), [expression]);
+        assert.equal(form.getAll(field).length, 1);
+        assert.ok(form.get(field));
         assert.equal(response.status(), status);
         await checkUpdate();
     }
@@ -47,6 +54,14 @@ async function checkCatalogue(base) {
     }
 
     try {
+        for (const token of [{}, { [field]: "invalid" }]) {
+            const rejected = await page.request.post(base + "/products/new", {
+                form: { _action: "form.submit(true)", name, description: "Browser test", price: "12.03", ...token },
+                maxRedirects: 0,
+            });
+            assert.ok([400, 403, 419, 422].includes(rejected.status()), "CSRF rejection: " + rejected.status());
+            assert.equal(await persisted(), false);
+        }
         assert.equal((await page.goto(base + "/products")).status(), 200);
         const heading = page.locator("header h1");
         assert.equal(await heading.textContent(), "Product catalogue");
@@ -72,6 +87,10 @@ async function checkCatalogue(base) {
         await price.fill("bad");
         await submit("Save product", "form.submit(true)", 422);
         await page.getByRole("alert").first().waitFor();
+        assert.equal(await price.inputValue(), "bad");
+        assert.equal(await page.locator('[name="name"]').inputValue(), name);
+        assert.equal(await page.locator('[name="description"]').inputValue(), "Browser test");
+        assert.equal(await price.getAttribute("aria-invalid"), "true");
         await price.fill("12.03");
 
         // The shipped button saves. Exercise validation only on the same live form.
@@ -84,21 +103,41 @@ async function checkCatalogue(base) {
         assert.equal(await page.getByRole("alert").count(), 0);
         await submit("Save product", "form.submit(true)", 303);
         await edit.waitFor();
+        assert.equal(await notice.textContent(), "Product added to the catalogue.");
         assert.equal(await persisted(), true);
         await edit.click();
         await checkUpdate();
         assert.equal(await price.inputValue(), "12.03");
         await price.fill("19.95");
         await submit("Save product", "form.submit(true)", 303);
+        assert.equal(await notice.textContent(), "Product changes saved.");
         await edit.click();
         await checkUpdate();
         assert.equal(await price.inputValue(), "19.95");
         await page.getByRole("link", { name: "Cancel", exact: true }).click();
         await checkUpdate();
-        await page.getByRole("link", { name: "Delete " + name, exact: true }).click();
+        assert.equal(await notice.count(), 0);
+        await remove.click();
+        await checkUpdate();
+        const dialog = page.getByRole("dialog");
+        assert.ok((await dialog.textContent()).includes("Remove " + name + " from the catalogue."));
+        await dialog.getByRole("link", { name: "Cancel" }).click();
+        await checkUpdate();
+        assert.equal(await dialog.count(), 0);
+        assert.equal(await persisted(), true);
+        await remove.click();
         await checkUpdate();
         await submit("Delete product", "delete", 303);
         assert.equal(await persisted(), false);
+        assert.equal(await notice.textContent(), "Product deleted from the catalogue.");
+        assert.equal(await dialog.count(), 0);
+        assert.equal(await remove.count(), 0);
+        if (await page.getByRole("link", { name: /^Edit / }).count() === 0) {
+            await page.getByText("No products yet. Add a product to start the catalogue.", { exact: true }).waitFor();
+        }
+        await page.reload();
+        assert.equal(await notice.count(), 0);
+        assert.equal(await dialog.count(), 0);
         assert.deepEqual(errors, []);
         console.log(base, updates, "MorphDOM updates on the original root. Validation, preview, create, edit and delete passed.");
     } finally {

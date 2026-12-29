@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Atom\Yii3;
 
+use Atom\Components\FormCsrf;
+use Atom\Page\ActionResult;
 use Atom\Page\InvalidPageActionInputException;
 use Atom\Page\PageLifecycle;
 use Atom\Page\PageRequest;
@@ -21,6 +23,7 @@ final readonly class PageResponder
         private SessionInterface $session,
         private CsrfTokenInterface $csrf,
         private ResponseFactoryInterface $responses,
+        private string $csrfParam = "_csrf",
     ) {}
 
     public function respond(ServerRequestInterface $request, Page $page, ?string $template = null): ResponseInterface
@@ -36,12 +39,20 @@ final readonly class PageResponder
 
         try {
             return $lifecycle->run(
-                new PageRequest($method, $body["_action"] ?? null),
+                new PageRequest($method, $body["_action"] ?? null, $body),
                 $this->session->get($key),
                 ResponseInterface::class,
                 function () use ($template, $page): ResponseInterface {
                     $template ??= (new ReflectionClass($page))->getShortName();
-                    $data = $page->viewData() + ["page" => $page, "csrfToken" => $this->csrf->getValue()];
+                    $page->restoreFlash($this->session->get("atom.page.flash", ""));
+                    $this->session->remove("atom.page.flash");
+                    $token = $this->csrf->getValue();
+                    $data = [
+                        "this" => $page,
+                        "page" => $page,
+                        "csrfToken" => $token,
+                        "formCsrf" => new FormCsrf($this->csrfParam, $token),
+                    ] + $page->viewData();
                     return $this->view->relativeTo($page)->render($template, $data, $page->status);
                 },
                 function (?string $state) use ($key): void {
@@ -50,6 +61,16 @@ final readonly class PageResponder
                     } else {
                         $this->session->set($key, $state);
                     }
+                },
+                static function () use ($page): void {
+                    if ($page->status === 200) {
+                        $page->status = 422;
+                    }
+                },
+                function (ActionResult $result) use ($request): ResponseInterface {
+                    $location = $result->destination($request->getRequestTarget());
+                    $this->session->set("atom.page.flash", $result->message);
+                    return $this->responses->createResponse(303)->withHeader("Location", $location);
                 },
             );
         } catch (InvalidPageActionInputException) {

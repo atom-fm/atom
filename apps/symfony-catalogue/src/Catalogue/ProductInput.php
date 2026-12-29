@@ -4,9 +4,10 @@ declare(strict_types=1);
 
 namespace App\Catalogue;
 
+use Atom\Symfony\Form;
 use Symfony\Component\Validator\Constraints as Assert;
 
-final readonly class ProductInput
+abstract class ProductInput extends Form
 {
     public function __construct(
         #[Assert\NotBlank(message: 'Enter a product name.')]
@@ -20,9 +21,9 @@ final readonly class ProductInput
         public string $price = '',
     ) {}
 
-    public static function fromBody(array $body): self
+    protected function fields(): array
     {
-        return new self(self::text($body['name'] ?? null), self::text($body['description'] ?? null), self::text($body['price'] ?? null));
+        return ["name", "description", "price"];
     }
 
     public function priceCents(): int
@@ -30,10 +31,5 @@ final readonly class ProductInput
         [$whole, $fraction] = array_pad(explode('.', $this->price, 2), 2, '');
 
         return (int) $whole * 100 + (int) str_pad($fraction, 2, '0');
-    }
-
-    private static function text(mixed $value): string
-    {
-        return is_string($value) ? trim($value) : '';
     }
 }

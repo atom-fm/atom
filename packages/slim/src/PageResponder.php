@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Atom\Slim;
 
+use Atom\Page\ActionResult;
 use Atom\Page\InvalidPageActionInputException;
 use Atom\Page\PageLifecycle;
 use Atom\Page\PageRequest;
@@ -29,6 +30,7 @@ final readonly class PageResponder
         $key = $lifecycle->key;
         $state = $_SESSION["atom"]["state"][$key] ?? null;
         $token = $_SESSION["atom"]["csrf"] ??= bin2hex(random_bytes(32));
+        $body = [];
         if ($method === "POST") {
             $body = (array) $request->getParsedBody();
             $submitted = $body["_csrf"] ?? null;
@@ -41,16 +43,30 @@ final readonly class PageResponder
 
         try {
             return $lifecycle->run(
-                new PageRequest($method, $body["_action"] ?? null),
+                new PageRequest($method, $body["_action"] ?? null, $body),
                 $state,
                 ResponseInterface::class,
-                fn() => $this->view->renderPage($response, $page, $token)->withStatus($page->status),
+                function () use ($page, $response, $token): ResponseInterface {
+                    $page->restoreFlash($_SESSION["atom"]["flash"] ?? "");
+                    unset($_SESSION["atom"]["flash"]);
+                    return $this->view->renderPage($response, $page, $token)->withStatus($page->status);
+                },
                 function (?string $state) use ($key): void {
                     if ($state === null) {
                         unset($_SESSION["atom"]["state"][$key]);
                     } else {
                         $_SESSION["atom"]["state"][$key] = $state;
                     }
+                },
+                static function () use ($page): void {
+                    if ($page->status === 200) {
+                        $page->status = 422;
+                    }
+                },
+                static function (ActionResult $result) use ($request, $response): ResponseInterface {
+                    $location = $result->destination($request->getRequestTarget());
+                    $_SESSION["atom"]["flash"] = $result->message;
+                    return $response->withStatus(303)->withHeader("Location", $location);
                 },
             );
         } catch (InvalidPageActionInputException) {

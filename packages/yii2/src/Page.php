@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace Atom\Yii2;
 
+use Atom\Components\FormCsrf;
+use Atom\Page\ActionResult;
 use Atom\Page\InvalidPageActionInputException;
+use Atom\Page\PageFlash;
 use Atom\Page\PageLifecycle;
 use Atom\Page\PageRequest;
 use ReflectionClass;
@@ -16,6 +19,8 @@ use yii\web\Response;
 
 abstract class Page extends Action
 {
+    use PageFlash;
+
     /** Call from run() after Yii has bound route parameters. */
     final protected function respond(?string $view = null): string|Response
     {
@@ -30,11 +35,17 @@ abstract class Page extends Action
 
         try {
             return $lifecycle->run(
-                new PageRequest($request->getMethod(), $request->post("_action")),
+                new PageRequest($request->getMethod(), $request->post("_action"), $request->post()),
                 $session->get($key),
                 Response::class,
                 function () use ($view, $request): string {
-                    $data = $this->viewData() + ["page" => $this, "csrfToken" => $request->csrfToken];
+                    $this->restoreFlash(Yii::$app->session->getFlash("atom.page.flash", "", true));
+                    $data = [
+                        "this" => $this,
+                        "page" => $this,
+                        "csrfToken" => $request->csrfToken,
+                        "formCsrf" => new FormCsrf($request->csrfParam, $request->csrfToken),
+                    ] + $this->viewData();
                     if ($view === null) {
                         $file = (new ReflectionClass($this))->getFileName();
                         $template = substr($file, 0, -4) . ".atom.html";
@@ -49,6 +60,16 @@ abstract class Page extends Action
                     } else {
                         $session->set($key, $state);
                     }
+                },
+                static function (): void {
+                    if (Yii::$app->response->statusCode === 200) {
+                        Yii::$app->response->statusCode = 422;
+                    }
+                },
+                function (ActionResult $result) use ($request, $session): Response {
+                    $location = $result->destination($request->url);
+                    $session->setFlash("atom.page.flash", $result->message);
+                    return $this->controller->redirect($location, 303);
                 },
             );
         } catch (InvalidPageActionInputException $error) {

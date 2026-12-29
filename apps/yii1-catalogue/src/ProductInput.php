@@ -17,9 +17,9 @@ final class ProductInput extends CFormModel
         return [
             ["name, description, price", "filter", "filter" => "trim"],
             ["name, description, price", "required"],
-            ["name", "length", "max" => 80],
+            ["name", "length", "min" => 2, "max" => 80],
             ["description", "length", "max" => 500],
-            ["price", "match", "pattern" => '/^\d{1,8}(?:\.\d{1,2})?$/D'],
+            ["price", "match", "pattern" => '/^\d{1,6}(?:\.\d{1,2})?$/D'],
         ];
     }
 }

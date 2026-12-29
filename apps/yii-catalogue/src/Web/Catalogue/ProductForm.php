@@ -7,41 +7,35 @@ namespace App\Web\Catalogue;
 use App\Catalogue\Product;
 use App\Catalogue\ProductInput;
 use App\Catalogue\Products;
+use Atom\Page\ActionResult;
 use Atom\Page\PageAction;
-use Psr\Http\Message\ResponseInterface;
-use Yiisoft\Session\Flash\FlashInterface;
 use Yiisoft\Validator\Validator;
 
-final class ProductForm
+final class ProductForm extends ProductInput
 {
-    public array $errors = [];
-    public int $status = 200;
-
     public function __construct(
         private readonly Products $products,
-        private readonly FlashInterface $flash,
-        private readonly ResponseInterface $redirect,
         private readonly ?Product $product,
         private readonly Validator $validator,
-        public readonly ProductInput $input,
-    ) {}
+    ) {
+        parent::__construct(
+            $product->name ?? "",
+            $product->description ?? "",
+            $product ? number_format($product->price_cents / 100, 2, ".", "") : "",
+        );
+    }
 
     #[PageAction]
-    public function submit(bool $commit): ?ResponseInterface
+    public function submit(bool $commit): ?ActionResult
     {
-        $result = $this->validator->validate($this->input);
-        if (!$result->isValid()) {
-            $this->errors = $result->getErrorMessagesIndexedByProperty();
-            $this->status = 422;
+        if (!$this->validate($this->validator) || !$commit) {
             return null;
         }
 
-        if (!$commit) {
-            return null;
-        }
-
-        $this->products->save($this->input->name, $this->input->description, $this->input->priceCents(), $this->product);
-        $this->flash->set($this->product === null ? "product-saved" : "product-updated");
-        return $this->redirect;
+        $this->products->save($this->name, $this->description, $this->priceCents(), $this->product);
+        return ActionResult::saved(
+            $this->product === null ? "Product added to the catalogue." : "Product changes saved.",
+            "/products",
+        );
     }
 }

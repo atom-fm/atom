@@ -60,7 +60,7 @@ async function run(app) {
                 }
             });
         });
-        for (const test of ["state.test.mjs", app.endsWith("catalogue") ? "catalogue.test.mjs" : "example-app.test.mjs"]) {
+        for (const test of ["state.test.mjs", "catalogue.test.mjs", ...(app.endsWith("client") ? ["example-app.test.mjs"] : [])]) {
             const args = [test, origin];
             if (test === "example-app.test.mjs") args.push("--morphdom");
             const child = spawn(process.execPath, args, { cwd: client, stdio: "inherit", windowsHide: true });

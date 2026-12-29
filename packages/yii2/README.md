@@ -81,12 +81,11 @@ final class CounterPage extends Page
 }
 ```
 
-Place `CounterPage.atom.html` beside the PHP class. With Yii's default CSRF field name, use
+Place `CounterPage.atom.html` beside the PHP class. Use
 
 ```html
 <div atom:update-root>
-    <Form method="post" submit="increment">
-        <input type="hidden" name="_csrf" :value="$csrfToken">
+    <Form method="post" submit="increment" csrf>
         <Button type="submit">Count {{ $page->count }}</Button>
     </Form>
 </div>
@@ -102,3 +101,26 @@ See [ProductFormPage](https://github.com/atom-fm/atom/blob/master/apps/yii2-cata
 ## Template-only components
 
 Set `componentDirectory` to a trusted template directory and `strictComponents` to `true` on `AtomViewRenderer`. Both options are independent and disabled by default. To enable `<Slot />`, map `Slot` to `Atom\View\Component\Slot` in `components`. See the [Atom View 1.3 guide](https://github.com/atom-fm/view/blob/v1.3.0/readme.md#template-only-components).
+
+## Bound forms
+
+Expose a public `$form` on the page extending `Atom\Yii2\Form`. Return the writable string property names from `protected function fields(): array`. On POST, Pages trims these fields before calling the targeted form action. Missing or non-string values become empty strings. Page-level actions bind the default `$form`. Keep identifiers and services outside the field list.
+
+```html
+<Form :model="$this->form" submit="form.submit(true)" csrf>
+    <TextField name="name" label="Product name" errorRole="alert" />
+    <Button type="submit">Save</Button>
+</Form>
+```
+
+In `#[PageAction] public function submit(bool $commit)`, validate before saving. Pass Yii rules to $this->validate($rules). Yii validates the selected values using DynamicModel. Return null on failure to render field errors with HTTP 422. The form emits the host CSRF field automatically. Keep host validation enabled.
+
+## Successful actions
+
+Return `Atom\Page\ActionResult::saved("Product changes saved.", "/products")` from the page or its nested form action. The adapter sends a 303 redirect and exposes the message once on the next rendered page. Omit the location to return to the submitted URI. Native responses still work.
+
+```html
+@if($this->hasFlash())
+    <Alert variant="success" role="status">{{ $this->flashMessage() }}</Alert>
+@endif
+```

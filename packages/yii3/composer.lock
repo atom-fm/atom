@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "2188f65fb450f860f73b2586032564c2",
+    "content-hash": "5a20a7a15ae4f4ef9a2eb983ef411d12",
     "packages": [
         {
             "name": "atom-fm/client",
@@ -44,17 +44,10 @@
         },
         {
             "name": "atom-fm/components",
-            "version": "v0.4.0",
-            "source": {
-                "type": "git",
-                "url": "https://github.com/atom-fm/components.git",
-                "reference": "73f7a1724fc9568483e0497d3ca61bafa1c68a56"
-            },
+            "version": "0.4.1",
             "dist": {
-                "type": "zip",
-                "url": "https://api.github.com/repos/atom-fm/components/zipball/73f7a1724fc9568483e0497d3ca61bafa1c68a56",
-                "reference": "73f7a1724fc9568483e0497d3ca61bafa1c68a56",
-                "shasum": ""
+                "type": "path",
+                "url": "../components"
             },
             "require": {
                 "atom-fm/view": "^1.0",
@@ -80,20 +73,34 @@
                     "Atom\\Components\\": "src/"
                 }
             },
-            "notification-url": "https://packagist.org/downloads/",
+            "autoload-dev": {
+                "psr-4": {
+                    "Atom\\Tests\\": "tests/"
+                }
+            },
+            "scripts": {
+                "test": [
+                    "phpunit"
+                ],
+                "analyse": [
+                    "phpstan analyse --memory-limit=512M"
+                ],
+                "check": [
+                    "@analyse",
+                    "@test"
+                ]
+            },
             "license": [
                 "MIT"
             ],
             "description": "Server-rendered PHP UI components for Atom View",
-            "support": {
-                "issues": "https://github.com/atom-fm/components/issues",
-                "source": "https://github.com/atom-fm/components/tree/v0.4.0"
-            },
-            "time": "2026-12-05T14:47:26+00:00"
+            "transport-options": {
+                "relative": true
+            }
         },
         {
             "name": "atom-fm/page",
-            "version": "1.1.0",
+            "version": "1.1.1",
             "dist": {
                 "type": "path",
                 "url": "../page"

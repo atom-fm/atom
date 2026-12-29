@@ -56,3 +56,18 @@ The session stores declared state by page class and public URI bindings. Initial
 POST accepts `_action` expressions such as `save`, `add(2)` and `form.submit(true)`. Only public `#[PageAction]` methods on the page or initialized public child objects can run. Invalid targets, argument counts and types return HTTP 400. See the [shared lifecycle](https://github.com/atom-fm/page#shared-page-lifecycle). Return a redirect or other HTTP response to finish an action. Return null to render again, optionally setting `$this->status = 422` for validation errors. Keep authorization in Laravel.
 
 Run `composer install` and `composer test` in this directory for standalone checks.
+
+## Bound forms and action results
+
+Expose a public `$form` extending `Atom\Page\BoundForm` on the page. List its writable text properties in `protected function fields(): array`. The adapter binds trimmed strings before the annotated action runs. Missing or non-string values become empty strings. Keep identifiers and dependencies outside the list.
+
+```html
+<Form :model="$this->form" submit="form.submit(true)" csrf>
+    <TextField name="name" label="Product name" errorRole="alert" />
+    <Button type="submit">Save</Button>
+</Form>
+```
+
+The adapter supplies the CSRF field. Keep host CSRF checks enabled. Pass field names mapped to lists of messages to `$this->validationResult($errors)`. Return null after failed validation to render errors with HTTP 422.
+
+Return `Atom\Page\ActionResult::saved("Product changes saved.", "/products")` after saving. The adapter redirects with HTTP 303. On the next render, use `$this->hasFlash()` and `$this->flashMessage()` to display the message once.

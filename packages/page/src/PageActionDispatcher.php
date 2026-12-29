@@ -22,6 +22,7 @@ final readonly class PageActionDispatcher
 
     /**
      * @param PageActionInvokerInterface|(Closure(object, ReflectionMethod): mixed)|null $invoke
+     * @param Closure(object): void|null $beforeInvoke Runs after argument checks with the default invoker.
      * @param Closure(ReflectionProperty, PageActionCall): bool|null $missingTarget
      */
     public function dispatch(
@@ -29,7 +30,8 @@ final readonly class PageActionDispatcher
         PageActionCall $call,
         string $requestMethod,
         PageActionInvokerInterface|Closure|null $invoke = null,
-        ?Closure $missingTarget = null
+        ?Closure $missingTarget = null,
+        ?Closure $beforeInvoke = null,
     ): ?PageActionInvocation {
         $target = $this->resolveTarget($model, $call, $missingTarget);
         if ($target === null) {
@@ -57,6 +59,7 @@ final readonly class PageActionDispatcher
             }
         }
 
+        $beforeInvoke?->__invoke($target);
         return new PageActionInvocation($target, $method, ($method->getClosure($target))(...$call->arguments));
     }
 

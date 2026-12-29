@@ -4,8 +4,12 @@ declare(strict_types=1);
 
 namespace Atom\Symfony;
 
+use Atom\Page\PageFlash;
+
 abstract class Page
 {
+    use PageFlash;
+
     public const ?string TEMPLATE = null;
     public int $status = 200;
 

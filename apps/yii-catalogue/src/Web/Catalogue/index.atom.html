@@ -3,23 +3,15 @@
         <Button href="/products/new" atom:navigate variant="primary">Add product</Button>
     </CatalogueHeader>
 
-    @if($saved)
-        <Alert variant="success" role="status">Product added to the catalogue.</Alert>
+    @if($this->hasFlash())
+        <Alert variant="success" role="status">{{ $this->flashMessage() }}</Alert>
     @endif
 
-    @if($updated)
-        <Alert variant="success" role="status">Product changes saved.</Alert>
-    @endif
-
-    @if($deleted)
-        <Alert variant="success" role="status">Product deleted from the catalogue.</Alert>
-    @endif
-
-    @if($products === [])
+    @if($this->products->all() === [])
         <Alert>No products yet. Add a product to start the catalogue.</Alert>
     @else
         <section class="row g-3" aria-label="Products">
-            @foreach($products as $product)
+            @foreach($this->products->all() as $product)
                 <div class="col-12 col-sm-6 col-lg-4">
                     <Card :title="$product->name" class="h-100" bodyClass="d-flex flex-column">
                         <p class="text-secondary">{{ $product->description }}</p>
@@ -36,10 +28,9 @@
         </section>
     @endif
 
-    @if($deleteProduct !== null)
-        <Dialog :show="true" title="Delete product?" :description="'Remove ' . $deleteProduct->name . ' from the catalogue.'">
-            <Form method="post" :action="$deleteUrl" submit="delete">
-                <input type="hidden" name="_csrf" :value="$csrfToken">
+    @if($this->deleteProduct !== null)
+        <Dialog :show="true" title="Delete product?" :description="'Remove ' . $this->deleteProduct->name . ' from the catalogue.'">
+            <Form csrf submit="delete">
                 <div class="d-flex flex-wrap justify-content-end gap-2">
                     <Button href="/products" atom:navigate atom:preserve-scroll appearance="outline">Cancel</Button>
                     <Button type="submit" variant="danger">Delete product</Button>

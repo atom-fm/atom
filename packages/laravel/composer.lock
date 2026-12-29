@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "85ee331bfd3cbdae7224c5e5e8106c6c",
+    "content-hash": "6dca1f8d5b165a154cc35b5834084c8c",
     "packages": [
         {
             "name": "atom-fm/client",
@@ -44,17 +44,10 @@
         },
         {
             "name": "atom-fm/components",
-            "version": "v0.4.0",
-            "source": {
-                "type": "git",
-                "url": "https://github.com/atom-fm/components.git",
-                "reference": "73f7a1724fc9568483e0497d3ca61bafa1c68a56"
-            },
+            "version": "0.4.1",
             "dist": {
-                "type": "zip",
-                "url": "https://api.github.com/repos/atom-fm/components/zipball/73f7a1724fc9568483e0497d3ca61bafa1c68a56",
-                "reference": "73f7a1724fc9568483e0497d3ca61bafa1c68a56",
-                "shasum": ""
+                "type": "path",
+                "url": "../components"
             },
             "require": {
                 "atom-fm/view": "^1.0",
@@ -80,20 +73,34 @@
                     "Atom\\Components\\": "src/"
                 }
             },
-            "notification-url": "https://packagist.org/downloads/",
+            "autoload-dev": {
+                "psr-4": {
+                    "Atom\\Tests\\": "tests/"
+                }
+            },
+            "scripts": {
+                "test": [
+                    "phpunit"
+                ],
+                "analyse": [
+                    "phpstan analyse --memory-limit=512M"
+                ],
+                "check": [
+                    "@analyse",
+                    "@test"
+                ]
+            },
             "license": [
                 "MIT"
             ],
             "description": "Server-rendered PHP UI components for Atom View",
-            "support": {
-                "issues": "https://github.com/atom-fm/components/issues",
-                "source": "https://github.com/atom-fm/components/tree/v0.4.0"
-            },
-            "time": "2026-12-05T14:47:26+00:00"
+            "transport-options": {
+                "relative": true
+            }
         },
         {
             "name": "atom-fm/page",
-            "version": "1.1.0",
+            "version": "1.1.1",
             "dist": {
                 "type": "path",
                 "url": "../page"
@@ -134,16 +141,16 @@
         },
         {
             "name": "atom-fm/view",
-            "version": "v1.2.0",
+            "version": "v1.3.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/atom-fm/view.git",
-                "reference": "0d46dbd3428d9e52896a1c79346981fb045c856a"
+                "reference": "e7c5df696737e862cc3aa1a1dced3d341f676884"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/atom-fm/view/zipball/0d46dbd3428d9e52896a1c79346981fb045c856a",
-                "reference": "0d46dbd3428d9e52896a1c79346981fb045c856a",
+                "url": "https://api.github.com/repos/atom-fm/view/zipball/e7c5df696737e862cc3aa1a1dced3d341f676884",
+                "reference": "e7c5df696737e862cc3aa1a1dced3d341f676884",
                 "shasum": ""
             },
             "require": {
@@ -171,9 +178,9 @@
             "description": "Template parsing and component rendering for PHP",
             "support": {
                 "issues": "https://github.com/atom-fm/view/issues",
-                "source": "https://github.com/atom-fm/view/tree/v1.2.0"
+                "source": "https://github.com/atom-fm/view/tree/v1.3.0"
             },
-            "time": "2026-12-20T16:09:53+00:00"
+            "time": "2026-12-29T20:31:41+00:00"
         },
         {
             "name": "brick/math",

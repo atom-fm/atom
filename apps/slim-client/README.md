@@ -2,6 +2,12 @@
 
 This Slim 4 app uses the local [Atom Slim adapter](../../packages/slim/README.md) with PHP-DI, Slim PSR-7 and PHP sessions. Composer resolves the adapter from this monorepo, so keep the package and app directories together.
 
+## Product catalogue
+
+Open /products to try the catalogue. The original Field Notes app remains at /. Both demos use Atom Client and MorphDOM.
+
+All six integrations render the same [list and form templates](../yii-catalogue/src/Web/Catalogue/). Keep that folder and [the shared app files](../shared/) beside this example. Only this app needs a Composer install. Laravel and Slim use the same [product form](../shared/workshop/ProductForm.php) and store products in the current session.
+
 ## Run locally
 
 From the Atom repository root with PHP 8.4 and Composer, run

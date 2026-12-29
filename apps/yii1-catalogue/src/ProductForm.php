@@ -4,29 +4,38 @@ declare(strict_types=1);
 
 namespace Catalogue;
 
+use Atom\Page\ActionResult;
 use Atom\Page\PageAction;
-use Atom\Yii1\Redirect;
-use Yii;
+use Atom\Yii1\Form;
 
-final class ProductForm
+final class ProductForm extends Form
 {
-    public function __construct(
-        public readonly ProductInput $input,
-        private readonly \Closure $save,
-    ) {}
+    public string $name;
+    public string $description;
+    public string $price;
+
+    public function __construct(?object $product, private readonly \Closure $save)
+    {
+        $this->name = $product->name ?? "";
+        $this->description = $product->description ?? "";
+        $this->price = $product ? number_format($product->price_cents / 100, 2, ".", "") : "";
+    }
+
+    protected function fields(): array
+    {
+        return ["name", "description", "price"];
+    }
 
     #[PageAction]
-    public function submit(bool $commit): ?Redirect
+    public function submit(bool $commit): ?ActionResult
     {
-        $input = $this->input;
-        foreach ($input->attributes as $field => $_) {
-            $value = Yii::app()->request->getPost($field);
-            $input->$field = is_string($value) ? $value : "";
-        }
-        if ($input->validate()) {
-            return $commit ? ($this->save)() : null;
-        }
-        http_response_code(422);
-        return null;
+        $valid = $this->validate(new ProductInput());
+        return $valid && $commit ? ($this->save)($this) : null;
+    }
+
+    public function priceCents(): int
+    {
+        [$whole, $fraction] = array_pad(explode(".", $this->price, 2), 2, "");
+        return (int) $whole * 100 + (int) str_pad($fraction, 2, "0");
     }
 }

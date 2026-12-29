@@ -18,13 +18,9 @@ The applications use local Composer path repositories for the Atom packages they
 
 ## Browser integration tests
 
-The four catalogue apps share [CatalogueHeader.atom.html](shared/catalogue/CatalogueHeader.atom.html).
-They load the local View package via Composer, enable strict component checks, discover
-templates in `apps/shared/catalogue`, and register the uppercase `Slot` tag explicitly.
-Yii uses `componentDirectory` and `strictComponents`. Symfony uses `component_directory`
-and `strict_components`. Run `composer install` in each app after pulling these changes.
+All six integrations serve /products using the same [list](yii-catalogue/src/Web/Catalogue/index.atom.html), [form](yii-catalogue/src/Web/Catalogue/form.atom.html) and [header](shared/catalogue/CatalogueHeader.atom.html). The list and form match native Atom inside the catalogue layout. Keep these directories together when running the examples. Laravel and Slim also share the [workshop form and session store](shared/workshop/) and serve Field Notes at /.
 
-The [Quality workflow](../.github/workflows/quality.yml) runs a Chromium job for each of the six framework apps on pushes and pull requests. Each job runs the [nested state test](../packages/framework/tests/Client/state.test.mjs) and the app's catalogue or Field Notes flow.
+The [Quality workflow](../.github/workflows/quality.yml) runs a Chromium job for each of the six framework apps on pushes and pull requests. Each job runs the [nested state test](../packages/framework/tests/Client/state.test.mjs) and the [catalogue flow](../packages/framework/tests/Client/catalogue.test.mjs). Laravel and Slim also run the Field Notes flow.
 
 For local runs, use PHP 8.4 with PDO SQLite, Composer and Node.js 22. In each selected app directory, copy `.env.example` to `.env` if the example exists and you have no local file, then run `composer install`. From the repository root, run
 

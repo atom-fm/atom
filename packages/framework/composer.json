@@ -22,7 +22,7 @@
         "atom-fm/di": "^1.2",
         "atom-fm/profiler": "^1.0",
         "atom-fm/client": "^0.1.1",
-        "atom-fm/page": "^1.0"
+        "atom-fm/page": "^1.1.1"
     },
     "conflict": {
         "symfony/mailer": "<8.1.15 || >=8.2.0 <8.2.2",
@@ -59,6 +59,17 @@
     "minimum-stability": "dev",
     "prefer-stable": true,
     "repositories": [
+        {
+            "type": "path",
+            "url": "../page",
+            "options": {
+                "symlink": true,
+                "versions": {
+                    "atom-fm/page": "1.1.1"
+                },
+                "reference": "none"
+            }
+        },
         {
             "type": "path",
             "url": "../client",

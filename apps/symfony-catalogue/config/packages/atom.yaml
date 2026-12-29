@@ -1,5 +1,5 @@
 atom:
-    directory: '%kernel.project_dir%/src/View'
+    directory: '%kernel.project_dir%/../yii-catalogue/src/Web/Catalogue'
     component_directory: '%kernel.project_dir%/../shared/catalogue'
     strict_components: true
     components:

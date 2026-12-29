@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace Atom\Symfony;
 
+use Atom\Page\ActionResult;
 use Atom\Page\InvalidPageActionInputException;
 use Atom\Page\PageLifecycle;
 use Atom\Page\PageRequest;
+use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Event\ViewEvent;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
@@ -35,6 +37,7 @@ final readonly class PageResponder
         $lifecycle = new PageLifecycle($page);
         $key = "atom.page." . $lifecycle->key;
         $session = $request->getSession();
+        $body = [];
         if ($request->isMethod("POST")) {
             $body = $request->request->all();
             $token = $body["_csrf"] ?? null;
@@ -45,16 +48,29 @@ final readonly class PageResponder
 
         try {
             $response = $lifecycle->run(
-                new PageRequest($request->getMethod(), $body["_action"] ?? null),
+                new PageRequest($request->getMethod(), $body["_action"] ?? null, $body),
                 $session->get($key),
                 Response::class,
-                fn() => $this->view->renderPage($page, $this->csrf->getToken($key)->getValue()),
+                function () use ($page, $session, $key): Response {
+                    $page->restoreFlash($session->getFlashBag()->get("atom.page.flash")[0] ?? "");
+                    return $this->view->renderPage($page, $this->csrf->getToken($key)->getValue());
+                },
                 function (?string $state) use ($session, $key): void {
                     if ($state === null) {
                         $session->remove($key);
                     } else {
                         $session->set($key, $state);
                     }
+                },
+                static function () use ($page): void {
+                    if ($page->status === 200) {
+                        $page->status = 422;
+                    }
+                },
+                static function (ActionResult $result) use ($request, $session): Response {
+                    $location = $result->destination($request->getRequestUri());
+                    $session->getFlashBag()->set("atom.page.flash", [$result->message]);
+                    return new RedirectResponse($location, 303);
                 },
             );
         } catch (InvalidPageActionInputException $error) {

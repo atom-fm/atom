@@ -20,7 +20,7 @@ Open [the catalogue](http://127.0.0.1:8050/products). The database lives in `var
 
 - [CatalogueController](src/Controller/CatalogueController.php) declares Symfony routes and returns [ProductsPage](src/Page/ProductsPage.php) or [ProductFormPage](src/Page/ProductFormPage.php). The [Atom bundle](../../packages/symfony/README.md) handles rendering and dispatches form and delete actions.
 - [Product](src/Entity/Product.php) maps the table through Doctrine attributes. [ProductInput](src/Catalogue/ProductInput.php) defines Symfony validation rules. The database stores prices as integer cents.
-- [Bundle configuration](config/packages/atom.yaml) registers the catalogue layout and template directory. The add and edit screens share [the same form](src/View/form.atom.html).
+- [Bundle configuration](config/packages/atom.yaml) registers the catalogue layout and template directory. The add and edit screens share [the same form](../yii-catalogue/src/Web/Catalogue/form.atom.html).
 - [AtomAssetsController](../../packages/symfony/src/AtomAssetsController.php) serves a fixed set of stylesheet and JavaScript assets from the installed Atom packages.
 
 Invalid inputs return HTTP 422 with field errors. Saves and deletes return HTTP 303 and show a one-time confirmation on the catalogue. The Delete link opens a server-rendered dialog. Atom Client and MorphDOM update the page, and `atom:preserve-scroll` preserves the position when opening or cancelling the dialog.

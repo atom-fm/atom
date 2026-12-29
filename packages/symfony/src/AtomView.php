@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Atom\Symfony;
 
+use Atom\Components\FormCsrf;
 use Atom\Components\Components;
 use Atom\View\Component\ComponentInterface;
 use Atom\View\Component\ComponentRegistry;
@@ -50,7 +51,12 @@ final readonly class AtomView
 
     public function renderPage(Page $page, string $csrfToken): Response
     {
-        $data = ["page" => $page, "csrfToken" => $csrfToken] + $page->viewData();
+        $data = [
+            "this" => $page,
+            "page" => $page,
+            "csrfToken" => $csrfToken,
+            "formCsrf" => new FormCsrf("_csrf", $csrfToken),
+        ] + $page->viewData();
         if ($page::TEMPLATE !== null) {
             return $this->render($page::TEMPLATE, $data, $page->status);
         }

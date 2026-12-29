@@ -4,10 +4,14 @@ declare(strict_types=1);
 
 namespace Atom\Laravel;
 
+use Atom\Components\FormCsrf;
+use Atom\Page\ActionResult;
 use Atom\Page\InvalidPageActionInputException;
+use Atom\Page\PageFlash;
 use Atom\Page\PageLifecycle;
 use Atom\Page\PageRequest;
 use Illuminate\Contracts\Support\Responsable;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Response;
 use ReflectionClass;
 use Symfony\Component\HttpFoundation\Response as HttpResponse;
@@ -16,6 +20,8 @@ use Symfony\Component\HttpKernel\Exception\MethodNotAllowedHttpException;
 
 abstract class Page implements Responsable
 {
+    use PageFlash;
+
     public const ?string TEMPLATE = null;
     public int $status = 200;
 
@@ -36,13 +42,21 @@ abstract class Page implements Responsable
         $key = "atom.page." . $lifecycle->key;
         $session = $request->session();
 
+        $body = $request->request->all();
         try {
             return $lifecycle->run(
-                new PageRequest($request->getMethod(), $request->request->all()["_action"] ?? null),
+                new PageRequest($request->getMethod(), $body["_action"] ?? null, $body),
                 $session->get($key),
                 HttpResponse::class,
                 function () use ($session): HttpResponse {
-                    $data = ["page" => $this, "csrfToken" => $session->token()] + $this->viewData();
+                    $this->restoreFlash($session->pull("atom.page.flash", ""));
+                    $token = $session->token();
+                    $data = [
+                        "this" => $this,
+                        "page" => $this,
+                        "csrfToken" => $token,
+                        "formCsrf" => new FormCsrf("_token", $token),
+                    ] + $this->viewData();
                     if (static::TEMPLATE === null) {
                         $type = new ReflectionClass($this);
                         $file = dirname($type->getFileName()) . "/" . $type->getShortName() . ".atom.html";
@@ -58,6 +72,16 @@ abstract class Page implements Responsable
                     } else {
                         $session->put($key, $state);
                     }
+                },
+                function (): void {
+                    if ($this->status === 200) {
+                        $this->status = 422;
+                    }
+                },
+                static function (ActionResult $result) use ($request, $session): HttpResponse {
+                    $location = $result->destination($request->getRequestUri());
+                    $session->flash("atom.page.flash", $result->message);
+                    return new RedirectResponse($location, 303);
                 },
             );
         } catch (InvalidPageActionInputException $error) {

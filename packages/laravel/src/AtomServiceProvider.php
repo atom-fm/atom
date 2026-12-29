@@ -21,6 +21,11 @@ final class AtomServiceProvider extends ServiceProvider
                 $registry->register($name, $class);
             }
 
+            $directory = config("atom.component_directory");
+            if ($directory !== null) {
+                $registry->discover($directory);
+            }
+
             return new ViewRenderer(components: $registry->seal());
         });
     }

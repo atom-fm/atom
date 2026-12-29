@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace Atom\Yii1;
 
+use Atom\Components\FormCsrf;
+use Atom\Page\ActionResult;
 use Atom\Page\InvalidPageActionInputException;
+use Atom\Page\PageFlash;
 use Atom\Page\PageLifecycle;
 use Atom\Page\PageRequest;
 use CAction;
@@ -13,6 +16,8 @@ use Yii;
 
 abstract class Page extends CAction
 {
+    use PageFlash;
+
     /** Call from run() after assigning route parameters. */
     final protected function respond(string $view = "@page"): void
     {
@@ -31,11 +36,18 @@ abstract class Page extends CAction
         $session = Yii::app()->getSession();
         try {
             $result = $lifecycle->run(
-                new PageRequest($method, $request->getPost("_action")),
+                new PageRequest($method, $request->getPost("_action"), $_POST),
                 $session->get($key),
                 Redirect::class,
                 function () use ($controller, $view, $request): string {
-                    $data = ["page" => $this, "csrfToken" => $request->getCsrfToken()] + $this->viewData();
+                    $this->restoreFlash(Yii::app()->getUser()->getFlash("atom.page.flash", ""));
+                    $token = $request->getCsrfToken();
+                    $data = [
+                        "this" => $this,
+                        "page" => $this,
+                        "csrfToken" => $token,
+                        "formCsrf" => new FormCsrf($request->csrfTokenName, $token),
+                    ] + $this->viewData();
                     return $controller->render($view, $data, true);
                 },
                 static function (?string $state) use ($session, $key): void {
@@ -44,6 +56,16 @@ abstract class Page extends CAction
                     } else {
                         $session->add($key, $state);
                     }
+                },
+                static function (): void {
+                    if (http_response_code() === 200) {
+                        http_response_code(422);
+                    }
+                },
+                static function (ActionResult $result) use ($request): Redirect {
+                    $location = $result->destination($request->getRequestUri());
+                    Yii::app()->getUser()->setFlash("atom.page.flash", $result->message);
+                    return new Redirect($location);
                 },
             );
         } catch (InvalidPageActionInputException) {

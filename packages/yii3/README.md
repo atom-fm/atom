@@ -32,7 +32,7 @@ return $this->pages->respond($request, new CounterPage($item));
 
 The [counter fixture](https://github.com/atom-fm/atom/blob/master/packages/yii3/tests/CounterPage.php) shows the attributes. By default the responder looks for `CounterPage.atom.html` next to the class. Pass a third argument such as `"form"` for a named template. The template receives `$page`, `$csrfToken` and the values from `viewData()`.
 
-GET and HEAD render the page. Include the Yii CSRF field. POST accepts `_action` expressions such as `save`, `add(2)` and `form.submit(true)`. Only public `#[PageAction]` methods on the page or initialized public child objects can run. Invalid targets, argument counts and types return HTTP 400. See the [shared lifecycle](https://github.com/atom-fm/page#shared-page-lifecycle). Return a PSR-7 response for a redirect, or return null to render again. Set `$this->status = 422` for validation errors.
+GET and HEAD render the page. Include the Yii CSRF field. POST accepts `_action` expressions such as `save`, `add(2)` and `form.submit(true)`. Only public `#[PageAction]` methods on the page or initialized public child objects can run. Invalid targets, argument counts and types return HTTP 400. See the [shared lifecycle](https://github.com/atom-fm/page#shared-page-lifecycle). Return a PSR-7 response for a redirect, or return null to render again.
 
 The session stores `#[State]` properties by page class and public `#[Uri]` values. Initialize URI properties before calling the responder. Tabs with the same key share state. The responder ignores client-supplied state.
 
@@ -41,3 +41,26 @@ Run `composer install` and `composer test` here for standalone checks.
 ## Template-only components
 
 Pass `componentDirectory` and `strictComponents: true` as named arguments to `AtomView::renderer()`. Both options are independent and disabled by default. To enable `<Slot />`, map `Slot` to `Atom\View\Component\Slot` in `components`. See the [Atom View 1.3 guide](https://github.com/atom-fm/view/blob/v1.3.0/readme.md#template-only-components).
+
+## Bound forms
+
+Expose a public `$form` on the page extending `Atom\Yii3\Form`. Return the writable string property names from `protected function fields(): array`. On POST, Pages trims these fields before calling the targeted form action. Missing or non-string values become empty strings. Page-level actions bind the default `$form`. Keep identifiers and services outside the field list.
+
+```html
+<Form :model="$this->form" submit="form.submit(true)" csrf>
+    <TextField name="name" label="Product name" errorRole="alert" />
+    <Button type="submit">Save</Button>
+</Form>
+```
+
+In `#[PageAction] public function submit(bool $commit)`, validate before saving. Install yiisoft/validator and pass its validator to $this->validate($validator). Set csrfParam on PageResponder if the middleware uses a custom field name. Return null on failure to render field errors with HTTP 422. The form emits the host CSRF field automatically. Keep host validation enabled.
+
+## Successful actions
+
+Return `Atom\Page\ActionResult::saved("Product changes saved.", "/products")` from the page or its nested form action. The adapter sends a 303 redirect and exposes the message once on the next rendered page. Omit the location to return to the submitted URI. Native responses still work.
+
+```html
+@if($this->hasFlash())
+    <Alert variant="success" role="status">{{ $this->flashMessage() }}</Alert>
+@endif
+```

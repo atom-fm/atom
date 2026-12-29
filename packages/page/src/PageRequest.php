@@ -8,7 +8,12 @@ final readonly class PageRequest
 {
     public const METHODS = ["GET", "HEAD", "POST"];
 
-    public function __construct(public string $method, public mixed $action = null) {}
+    /** @param array<string, mixed> $body */
+    public function __construct(
+        public string $method,
+        public mixed $action = null,
+        public array $body = [],
+    ) {}
 
     public function isSupported(): bool
     {

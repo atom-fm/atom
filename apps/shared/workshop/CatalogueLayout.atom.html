@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ $this->title }} · Workshop Supply</title>
+    <link rel="stylesheet" href="/assets/tabler.min.css">
+    <link rel="stylesheet" href="/assets/atom-dialog.css">
+    <script src="/assets/atom.js" defer></script>
+    <script src="/assets/morphdom.js" defer></script>
+    <script src="/assets/atom-morphdom.js" defer></script>
+</head>
+<body>
+    <div atom:update-root>
+        <header class="bg-white border-bottom">
+            <Navbar label="Primary navigation" class="container-xl py-3">
+                <Navbar.Brand><a class="text-reset text-decoration-none" href="/products" atom:navigate>Workshop Supply</a></Navbar.Brand>
+                <Navbar.Actions><a class="nav-link text-reset" href="/products" atom:navigate :aria-current="$this->title === 'Product catalogue' ? 'page' : null">Catalogue</a></Navbar.Actions>
+            </Navbar>
+        </header>
+        <main class="container-xl py-4 py-md-5">
+            {{ $context->fragmentHtml($this->content) }}
+        </main>
+    </div>
+</body>
+</html>

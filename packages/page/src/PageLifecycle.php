@@ -34,6 +34,8 @@ final readonly class PageLifecycle
      * @param class-string $responseType Native action response class or interface
      * @param Closure(): (object|string) $render
      * @param Closure(?string): void $persist Null removes the session entry.
+     * @param null|Closure(ActionResult): object $onSaved Translate the outcome into a native response.
+     * @param null|Closure(): void $onInvalidForm Set the host response status before rendering.
      */
     public function run(
         PageRequest $request,
@@ -41,6 +43,8 @@ final readonly class PageLifecycle
         string $responseType,
         Closure $render,
         Closure $persist,
+        ?Closure $onInvalidForm = null,
+        ?Closure $onSaved = null,
     ): object|string {
         if (!$request->isSupported()) {
             throw new InvalidPageActionInputException("Unsupported page request method.");
@@ -54,7 +58,25 @@ final readonly class PageLifecycle
             }
             $dispatcher = new PageActionDispatcher();
             $call = $dispatcher->parse($request->action);
-            $result = $dispatcher->dispatch($this->page, $call, $request->method)?->result;
+            $form = null;
+            $result = $dispatcher->dispatch(
+                $this->page,
+                $call,
+                $request->method,
+                beforeInvoke: function (object $target) use ($request, &$form): void {
+                    $candidate = $target === $this->page ? (get_object_vars($target)["form"] ?? null) : $target;
+                    if ($candidate instanceof BoundForm) {
+                        $form = $candidate;
+                        $form->bind($request->body);
+                    }
+                },
+            )?->result;
+            if ($result === null && $form instanceof BoundForm && $form->errors()->failed()) {
+                $onInvalidForm?->__invoke();
+            }
+            if ($result instanceof ActionResult && $onSaved !== null) {
+                $result = $onSaved($result);
+            }
             if ($result !== null && !$result instanceof $responseType) {
                 throw new LogicException("Page actions must return {$responseType} or null.");
             }

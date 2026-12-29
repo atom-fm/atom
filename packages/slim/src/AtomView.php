@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Atom\Slim;
 
 use Atom\Components\Components;
+use Atom\Components\FormCsrf;
 use Atom\View\Component\ComponentInterface;
 use Atom\View\Component\ComponentRegistry;
 use Atom\View\Render\ViewRenderer;
@@ -17,11 +18,14 @@ final readonly class AtomView
     private ViewRenderer $renderer;
 
     /** @param array<string, class-string<ComponentInterface>> $components */
-    public function __construct(private string $directory, array $components = [])
+    public function __construct(private string $directory, array $components = [], ?string $componentDirectory = null)
     {
         $registry = (new ComponentRegistry())->import(Components::definitions());
         foreach ($components as $name => $class) {
             $registry->register($name, $class);
+        }
+        if ($componentDirectory !== null) {
+            $registry->discover($componentDirectory);
         }
         $this->renderer = new ViewRenderer(components: $registry->seal());
     }
@@ -38,7 +42,12 @@ final readonly class AtomView
 
     public function renderPage(ResponseInterface $response, Page $page, string $csrfToken): ResponseInterface
     {
-        $data = ["page" => $page, "csrfToken" => $csrfToken] + $page->viewData();
+        $data = [
+            "this" => $page,
+            "page" => $page,
+            "csrfToken" => $csrfToken,
+            "formCsrf" => new FormCsrf("_csrf", $csrfToken),
+        ] + $page->viewData();
         if ($page::TEMPLATE !== null) {
             return $this->render($response, $page::TEMPLATE, $data);
         }
