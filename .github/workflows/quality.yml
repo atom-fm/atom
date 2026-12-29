@@ -110,9 +110,6 @@ jobs:
         name: SQL Server integration
         runs-on: windows-2022
         timeout-minutes: 15
-        env:
-            ATOM_SQLSERVER_TEST_HOST: '(localdb)\AtomCI'
-            ATOM_SQLSERVER_TEST_DSN: 'sqlsrv:Server=(localdb)\AtomCI;Database=tempdb'
 
         steps:
             - uses: actions/checkout@v6
@@ -131,8 +128,37 @@ jobs:
                       if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
                   }
 
-            - name: Start SQL Server LocalDB
-              run: sqllocaldb create AtomCI -s
+            - name: Start SQL Server LocalDB and verify PDO connectivity
+              shell: pwsh
+              run: |
+                  $probe = @'
+                  <?php
+                  $db = new PDO(getenv("ATOM_SQLSERVER_TEST_DSN") . ";LoginTimeout=5");
+                  exit((int) $db->query("SELECT 1")->fetchColumn() === 1 ? 0 : 1);
+                  '@
+
+                  # SqlLocalDB can report startup failure with a zero exit code.
+                  for ($attempt = 1; $attempt -le 3; $attempt++) {
+                      $instance = "AtomCI$attempt"
+                      $server = "(localdb)\$instance"
+                      $env:ATOM_SQLSERVER_TEST_DSN = "sqlsrv:Server=$server;Database=tempdb"
+                      sqllocaldb create $instance -s
+                      if ($LASTEXITCODE -eq 0) {
+                          $probe | php
+                          if ($LASTEXITCODE -eq 0) {
+                              "ATOM_SQLSERVER_TEST_HOST=$server" >> $env:GITHUB_ENV
+                              "ATOM_SQLSERVER_TEST_DSN=$env:ATOM_SQLSERVER_TEST_DSN" >> $env:GITHUB_ENV
+                              exit 0
+                          }
+                      }
+
+                      Write-Warning "LocalDB attempt $attempt failed. Inspecting $instance."
+                      sqllocaldb info $instance
+                      $log = "$env:LOCALAPPDATA\Microsoft\Microsoft SQL Server Local DB\Instances\$instance\error.log"
+                      if (Test-Path -LiteralPath $log) { Get-Content -LiteralPath $log -Tail 30 }
+                      if ($attempt -lt 3) { Start-Sleep -Seconds 5 }
+                  }
+                  throw "SQL Server LocalDB was unavailable after three attempts."
 
             - name: Run all four SQL Server suites
               run: composer test:sqlserver
