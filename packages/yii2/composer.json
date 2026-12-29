@@ -11,7 +11,7 @@
         "php": "^8.4",
         "atom-fm/client": "^0.1",
         "atom-fm/components": "^0.4",
-        "atom-fm/view": "^1.0",
+        "atom-fm/view": "^1.3",
         "yiisoft/yii2": "^2.0.50",
         "atom-fm/page": "^1.1"
     },

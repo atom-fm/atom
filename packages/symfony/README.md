@@ -61,3 +61,7 @@ The listener restores session-backed `#[State]` properties. Page class and publi
 Include a valid Symfony CSRF token. POST accepts `_action` expressions such as `save`, `add(2)` and `form.submit(true)`. Only public `#[PageAction]` methods on the page or initialized public child objects can run. Invalid targets, argument counts and types return HTTP 400. See the [shared lifecycle](https://github.com/atom-fm/page#shared-page-lifecycle). Return a Symfony response for a redirect or return null to render again. For validation errors, set `$this->status = 422`. Keep authorization in Symfony and perform writes inside the annotated action after token validation.
 
 Run `composer install` and `composer test` here to test the bundle independently.
+
+## Template-only components
+
+Set `atom.component_directory` to a trusted template directory and `atom.strict_components` to `true` in the bundle configuration. Both options are independent and disabled by default. To enable `<Slot />`, map `Slot` to `Atom\View\Component\Slot` in `components`. See the [Atom View 1.3 guide](https://github.com/atom-fm/view/blob/v1.3.0/readme.md#template-only-components).

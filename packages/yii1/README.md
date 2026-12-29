@@ -80,3 +80,7 @@ Call `$this->respond("form")` for a named view. Override viewData() to add varia
 Only annotated POST actions run. The [shared lifecycle](https://github.com/atom-fm/page#shared-page-lifecycle) handles typed arguments and nested targets such as form.submit(true). Keep authorization and input validation in your application. Return null or void to render again. Return `new Atom\Yii1\Redirect("/products")` to save state before Yii sends a 303 redirect. Calling Yii's terminating redirect inside an action would skip persistence.
 
 Run `composer install` and `composer test` from this directory for standalone checks.
+
+## Template-only components
+
+Set `componentDirectory` to a trusted template directory and `strictComponents` to `true` on `AtomViewRenderer`. Both options are independent and disabled by default. To enable `<Slot />`, map `Slot` to `Atom\View\Component\Slot` in `components`. See the [Atom View 1.3 guide](https://github.com/atom-fm/view/blob/v1.3.0/readme.md#template-only-components).

@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "9221c5b453c5b0c72b0abdf1c3983c1c",
+    "content-hash": "2188f65fb450f860f73b2586032564c2",
     "packages": [
         {
             "name": "atom-fm/client",
@@ -134,16 +134,16 @@
         },
         {
             "name": "atom-fm/view",
-            "version": "v1.2.0",
+            "version": "v1.3.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/atom-fm/view.git",
-                "reference": "0d46dbd3428d9e52896a1c79346981fb045c856a"
+                "reference": "e7c5df696737e862cc3aa1a1dced3d341f676884"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/atom-fm/view/zipball/0d46dbd3428d9e52896a1c79346981fb045c856a",
-                "reference": "0d46dbd3428d9e52896a1c79346981fb045c856a",
+                "url": "https://api.github.com/repos/atom-fm/view/zipball/e7c5df696737e862cc3aa1a1dced3d341f676884",
+                "reference": "e7c5df696737e862cc3aa1a1dced3d341f676884",
                 "shasum": ""
             },
             "require": {
@@ -171,9 +171,9 @@
             "description": "Template parsing and component rendering for PHP",
             "support": {
                 "issues": "https://github.com/atom-fm/view/issues",
-                "source": "https://github.com/atom-fm/view/tree/v1.2.0"
+                "source": "https://github.com/atom-fm/view/tree/v1.3.0"
             },
-            "time": "2026-12-20T16:09:53+00:00"
+            "time": "2026-12-29T20:31:41+00:00"
         },
         {
             "name": "httpsoft/http-message",

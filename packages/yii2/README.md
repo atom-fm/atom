@@ -98,3 +98,7 @@ Place `CounterPage.atom.html` beside the PHP class. With Yii's default CSRF fiel
 - Keep access checks in Yii. The adapter uses Yii routes and does not scan for framework page routes.
 
 See [ProductFormPage](https://github.com/atom-fm/atom/blob/master/apps/yii2-catalogue/src/ProductFormPage.php) for validation and redirects.
+
+## Template-only components
+
+Set `componentDirectory` to a trusted template directory and `strictComponents` to `true` on `AtomViewRenderer`. Both options are independent and disabled by default. To enable `<Slot />`, map `Slot` to `Atom\View\Component\Slot` in `components`. See the [Atom View 1.3 guide](https://github.com/atom-fm/view/blob/v1.3.0/readme.md#template-only-components).

@@ -37,3 +37,7 @@ GET and HEAD render the page. Include the Yii CSRF field. POST accepts `_action`
 The session stores `#[State]` properties by page class and public `#[Uri]` values. Initialize URI properties before calling the responder. Tabs with the same key share state. The responder ignores client-supplied state.
 
 Run `composer install` and `composer test` here for standalone checks.
+
+## Template-only components
+
+Pass `componentDirectory` and `strictComponents: true` as named arguments to `AtomView::renderer()`. Both options are independent and disabled by default. To enable `<Slot />`, map `Slot` to `Atom\View\Component\Slot` in `components`. See the [Atom View 1.3 guide](https://github.com/atom-fm/view/blob/v1.3.0/readme.md#template-only-components).
