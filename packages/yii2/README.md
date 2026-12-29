@@ -1,10 +1,16 @@
 # Atom for Yii 2
 
-Until Atom Page 1.1 is released, include the local `atom-fm/page` path repository and `^1.1@dev` requirement from the [example manifest](../../apps/yii2-catalogue/composer.json) in the consuming project.
-
 Use Yii controllers and layouts with Atom View and the bundled Atom Components. Requires PHP 8.4 or later within PHP 8.x and Yii 2.0.50 or later within Yii 2.
 
-For local development, add a Composer path repository for this directory with the version override shown in [the example](../../apps/yii2-catalogue/composer.json). Require `atom-fm/yii2:0.1.x-dev` and retain your Yii application’s asset repository configuration.
+## Install
+
+```sh
+composer require "atom-fm/yii2:^0.1"
+```
+
+Keep the asset repository configured in your Yii application. For a standalone checkout, Composer uses Asset Packagist for Yii Bower dependencies.
+
+## Configure the view renderer
 
 Configure the application’s `components.view` entry as follows.
 
@@ -36,7 +42,7 @@ Register the bundle in a Yii PHP layout before calling `$this->head()`.
 \Atom\Yii2\AtomClientAsset::register($this);
 ```
 
-Use the standard Yii page and body hooks and ensure the asset manager can write to `@webroot/assets`. Yii publishes Atom Client, MorphDOM and the MorphDOM adapter in that order as deferred scripts. Remove any manual script tags for those files. Keep an `atom:update-root` element in the rendered body and use `atom:navigate` on links. See the [catalogue layout](../../apps/yii2-catalogue/views/layouts/main.php).
+Use the standard Yii page and body hooks and ensure the asset manager can write to `@webroot/assets`. Yii publishes Atom Client, MorphDOM and the MorphDOM adapter in that order as deferred scripts. Remove any manual script tags for those files. Keep an `atom:update-root` element in the rendered body and use `atom:navigate` on links. See the [catalogue layout](https://github.com/atom-fm/atom/blob/master/apps/yii2-catalogue/views/layouts/main.php).
 
 ## Pages
 
@@ -88,7 +94,7 @@ Place `CounterPage.atom.html` beside the PHP class. With Yii's default CSRF fiel
 
 - Call `respond("form")` to use a named Yii view instead. Override `viewData(): array` to add template variables. The adapter supplies `$page` and `$csrfToken`.
 - Assign public `#[Uri]` properties from Yii route arguments before calling `respond()`. The page class, Yii action ID and URI bindings identify the session entry. Tabs on the same entry share state. Only `#[State]` properties persist. Posted state is ignored.
-- GET and HEAD render the page. POST accepts `_action` expressions such as `save`, `add(2)` and `form.submit(true)`. Only public `#[PageAction]` methods on the page or initialized public child objects can run. Invalid targets, argument counts and types return HTTP 400. See the [shared lifecycle](../page/README.md#shared-page-lifecycle). Read and validate inputs through Yii. Return a Yii response for a redirect, or return nothing to render again.
+- GET and HEAD render the page. POST accepts `_action` expressions such as `save`, `add(2)` and `form.submit(true)`. Only public `#[PageAction]` methods on the page or initialized public child objects can run. Invalid targets, argument counts and types return HTTP 400. See the [shared lifecycle](https://github.com/atom-fm/page#shared-page-lifecycle). Read and validate inputs through Yii. Return a Yii response for a redirect, or return nothing to render again.
 - Keep access checks in Yii. The adapter uses Yii routes and does not scan for framework page routes.
 
-See [ProductFormPage](../../apps/yii2-catalogue/src/ProductFormPage.php) for validation and redirects.
+See [ProductFormPage](https://github.com/atom-fm/atom/blob/master/apps/yii2-catalogue/src/ProductFormPage.php) for validation and redirects.

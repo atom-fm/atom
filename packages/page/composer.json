@@ -1,8 +1,12 @@
 {
     "name": "atom-fm/page",
-    "description": "Framework-independent page actions, state, and URI bindings",
+    "description": "Framework-independent page lifecycle, actions, state and URI bindings",
     "type": "library",
     "license": "MIT",
+    "support": {
+        "issues": "https://github.com/atom-fm/atom/issues",
+        "source": "https://github.com/atom-fm/atom/tree/master/packages/page"
+    },
     "require": {
         "php": "^8.4"
     },
@@ -10,6 +14,9 @@
         "psr-4": {
             "Atom\\Page\\": "src/"
         }
+    },
+    "extra": {
+        "branch-alias": {"dev-master": "1.1.x-dev"}
     },
     "scripts": {
         "test": "phpunit"

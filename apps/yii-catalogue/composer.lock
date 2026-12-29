@@ -152,6 +152,11 @@
                 "phpunit/phpunit": "^11.0"
             },
             "type": "library",
+            "extra": {
+                "branch-alias": {
+                    "dev-master": "1.1.x-dev"
+                }
+            },
             "autoload": {
                 "psr-4": {
                     "Atom\\Page\\": "src/"
@@ -165,7 +170,11 @@
             "license": [
                 "MIT"
             ],
-            "description": "Framework-independent page actions, state, and URI bindings",
+            "description": "Framework-independent page lifecycle, actions, state and URI bindings",
+            "support": {
+                "issues": "https://github.com/atom-fm/atom/issues",
+                "source": "https://github.com/atom-fm/atom/tree/master/packages/page"
+            },
             "transport-options": {
                 "relative": true
             }
@@ -223,7 +232,7 @@
             "require": {
                 "atom-fm/client": "^0.1",
                 "atom-fm/components": "^0.4",
-                "atom-fm/page": "^1.1@dev",
+                "atom-fm/page": "^1.1",
                 "atom-fm/view": "^1.0",
                 "php": "^8.4",
                 "psr/http-factory": "^1.1",
@@ -238,6 +247,11 @@
                 "yiisoft/router-fastroute": "^4.0"
             },
             "type": "library",
+            "extra": {
+                "branch-alias": {
+                    "dev-master": "0.1.x-dev"
+                }
+            },
             "autoload": {
                 "psr-4": {
                     "Atom\\Yii3\\": "src/"
@@ -252,6 +266,10 @@
                 "MIT"
             ],
             "description": "Atom Pages, View, Components and Client for Yii 3",
+            "support": {
+                "issues": "https://github.com/atom-fm/atom/issues",
+                "source": "https://github.com/atom-fm/atom/tree/master/packages/yii3"
+            },
             "transport-options": {
                 "relative": true
             }

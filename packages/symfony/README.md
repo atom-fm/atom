@@ -1,8 +1,12 @@
 # Atom for Symfony
 
-Until Atom Page 1.1 is released, include the local `atom-fm/page` path repository and `^1.1@dev` requirement from the [example manifest](../../apps/symfony-catalogue/composer.json) in the consuming project.
+This Symfony 7.4 bundle provides Atom View, Components, Client and Pages for PHP 8.4. The [catalogue](https://github.com/atom-fm/atom/blob/master/apps/symfony-catalogue/README.md) demonstrates form validation and Doctrine persistence.
 
-This Symfony 7.4 bundle provides Atom View, Components, Client and Pages for PHP 8.4. The [catalogue](../../apps/symfony-catalogue/README.md) uses the local Composer path repository for `atom-fm/symfony:0.1.x-dev`.
+## Install
+
+```sh
+composer require "atom-fm/symfony:^0.1"
+```
 
 ## Setup
 
@@ -27,11 +31,11 @@ atom_assets:
     type: attribute
 ```
 
-Load the deferred scripts `/assets/atom.js`, `/assets/morphdom.js` and `/assets/atom-morphdom.js` in that order. The [catalogue layout](../../apps/symfony-catalogue/src/View/CatalogueLayout.atom.html) also uses the Tabler and dialog styles and places navigation inside `atom:update-root`.
+Load the deferred scripts `/assets/atom.js`, `/assets/morphdom.js` and `/assets/atom-morphdom.js` in that order. The [catalogue layout](https://github.com/atom-fm/atom/blob/master/apps/symfony-catalogue/src/View/CatalogueLayout.atom.html) also uses the Tabler and dialog styles and places navigation inside `atom:update-root`.
 
 ## Returning a page
 
-Create a new page per request. Exclude page models with runtime constructor arguments from Symfony service discovery, as in [services.yaml](../../apps/symfony-catalogue/config/services.yaml).
+Create a new page per request. Exclude page models with runtime constructor arguments from Symfony service discovery, as in [services.yaml](https://github.com/atom-fm/atom/blob/master/apps/symfony-catalogue/config/services.yaml).
 
 ```php
 #[Route("/counter/{item}", methods: ["GET", "POST"])]
@@ -41,7 +45,7 @@ public function counter(int $item): CounterPage
 }
 ```
 
-See [CounterPage.php](tests/CounterPage.php) for the page model. By default its template is `CounterPage.atom.html` beside the class. For a named view, set `public const string TEMPLATE = "index";`. The template receives `$page`, `$csrfToken` and additional variables from `viewData()`.
+See [CounterPage.php](https://github.com/atom-fm/atom/blob/master/packages/symfony/tests/CounterPage.php) for the page model. By default its template is `CounterPage.atom.html` beside the class. For a named view, set `public const string TEMPLATE = "index";`. The template receives `$page`, `$csrfToken` and additional variables from `viewData()`.
 
 ```html
 <div atom:update-root>
@@ -54,6 +58,6 @@ See [CounterPage.php](tests/CounterPage.php) for the page model. By default its 
 
 The listener restores session-backed `#[State]` properties. Page class and public `#[Uri]` values scope both state and CSRF tokens. Initialize URI values from Symfony route arguments. Tabs with the same key share state.
 
-Include a valid Symfony CSRF token. POST accepts `_action` expressions such as `save`, `add(2)` and `form.submit(true)`. Only public `#[PageAction]` methods on the page or initialized public child objects can run. Invalid targets, argument counts and types return HTTP 400. See the [shared lifecycle](../page/README.md#shared-page-lifecycle). Return a Symfony response for a redirect or return null to render again. For validation errors, set `$this->status = 422`. Keep authorization in Symfony and perform writes inside the annotated action after token validation.
+Include a valid Symfony CSRF token. POST accepts `_action` expressions such as `save`, `add(2)` and `form.submit(true)`. Only public `#[PageAction]` methods on the page or initialized public child objects can run. Invalid targets, argument counts and types return HTTP 400. See the [shared lifecycle](https://github.com/atom-fm/page#shared-page-lifecycle). Return a Symfony response for a redirect or return null to render again. For validation errors, set `$this->status = 422`. Keep authorization in Symfony and perform writes inside the annotated action after token validation.
 
 Run `composer install` and `composer test` here to test the bundle independently.

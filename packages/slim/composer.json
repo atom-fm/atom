@@ -3,13 +3,17 @@
     "description": "Atom Pages, View, Components and Client for Slim 4",
     "type": "library",
     "license": "MIT",
-    "repositories": [{"type": "path", "url": "../page", "options": {"versions": {"atom-fm/page": "1.1.x-dev"}, "reference": "none"}}],
+    "support": {
+        "issues": "https://github.com/atom-fm/atom/issues",
+        "source": "https://github.com/atom-fm/atom/tree/master/packages/slim"
+    },
+    "repositories": [{"type": "path", "url": "../page", "options": {"versions": {"atom-fm/page": "1.1.0"}, "reference": "none"}}],
     "require": {
         "php": "^8.4",
         "ext-session": "*",
         "atom-fm/client": "^0.1",
         "atom-fm/components": "^0.4",
-        "atom-fm/page": "^1.1@dev",
+        "atom-fm/page": "^1.1",
         "atom-fm/view": "^1.0",
         "psr/http-factory": "^1.1",
         "psr/http-message": "^1.1 || ^2.0",
@@ -17,5 +21,8 @@
     },
     "require-dev": {"slim/psr7": "^1.0"},
     "autoload": {"psr-4": {"Atom\\Slim\\": "src/"}},
+    "extra": {
+        "branch-alias": {"dev-master": "0.1.x-dev"}
+    },
     "scripts": {"test": "@php tests/integration.php"}
 }

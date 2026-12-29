@@ -1,21 +1,28 @@
 {
     "name": "atom-fm/yii2",
-    "description": "Atom pages, templates and components for Yii 2",
+    "description": "Atom Pages, View, Components and Client for Yii 2",
     "type": "library",
     "license": "MIT",
+    "support": {
+        "issues": "https://github.com/atom-fm/atom/issues",
+        "source": "https://github.com/atom-fm/atom/tree/master/packages/yii2"
+    },
     "require": {
         "php": "^8.4",
         "atom-fm/client": "^0.1",
         "atom-fm/components": "^0.4",
         "atom-fm/view": "^1.0",
         "yiisoft/yii2": "^2.0.50",
-        "atom-fm/page": "^1.1@dev"
+        "atom-fm/page": "^1.1"
     },
     "autoload": {"psr-4": {"Atom\\Yii2\\": "src/"}},
     "repositories": [
-        {"type": "path", "url": "../page", "options": {"versions": {"atom-fm/page": "1.1.x-dev"}, "reference": "none"}},
+        {"type": "path", "url": "../page", "options": {"versions": {"atom-fm/page": "1.1.0"}, "reference": "none"}},
         {"type": "composer", "url": "https://asset-packagist.org"}
     ],
     "config": {"allow-plugins": {"yiisoft/yii2-composer": true}},
+    "extra": {
+        "branch-alias": {"dev-master": "0.1.x-dev"}
+    },
     "scripts": {"test": ["@php tests/render.php", "@php tests/pages.php"]}
 }

@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "16511e885d34a72c0ae9d1289e02c35b",
+    "content-hash": "975865219d26c7ea4e116545de258c74",
     "packages": [
         {
             "name": "atom-fm/client",
@@ -93,7 +93,7 @@
         },
         {
             "name": "atom-fm/page",
-            "version": "1.1.x-dev",
+            "version": "1.1.0",
             "dist": {
                 "type": "path",
                 "url": "../page"
@@ -105,6 +105,11 @@
                 "phpunit/phpunit": "^11.0"
             },
             "type": "library",
+            "extra": {
+                "branch-alias": {
+                    "dev-master": "1.1.x-dev"
+                }
+            },
             "autoload": {
                 "psr-4": {
                     "Atom\\Page\\": "src/"
@@ -118,7 +123,11 @@
             "license": [
                 "MIT"
             ],
-            "description": "Framework-independent page actions, state, and URI bindings",
+            "description": "Framework-independent page lifecycle, actions, state and URI bindings",
+            "support": {
+                "issues": "https://github.com/atom-fm/atom/issues",
+                "source": "https://github.com/atom-fm/atom/tree/master/packages/page"
+            },
             "transport-options": {
                 "relative": true
             }
@@ -840,9 +849,7 @@
     ],
     "aliases": [],
     "minimum-stability": "stable",
-    "stability-flags": {
-        "atom-fm/page": 20
-    },
+    "stability-flags": {},
     "prefer-stable": false,
     "prefer-lowest": false,
     "platform": {

@@ -1,0 +1,7 @@
+# Release notes
+
+## 0.1.0
+
+Register AtomBundle in Symfony 7.4. Return a page from a controller to render it through the kernel.view listener, with Symfony sessions, CSRF tokens and redirects.
+
+This initial release requires PHP 8.4 or later in the PHP 8 series and Atom Page 1.1. It supports typed action arguments, nested actions and session-backed state. See the [installation and setup guide](README.md).

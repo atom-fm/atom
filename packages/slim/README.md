@@ -1,12 +1,14 @@
 # Atom for Slim 4
 
-Until Atom Page 1.1 is released, include the local `atom-fm/page` path repository and `^1.1@dev` requirement from the [example manifest](../../apps/slim-client/composer.json) in the consuming project.
+The adapter combines Atom View, Components, Client and Pages with Slim 4 and PSR-7. It requires PHP 8.4 with sessions. Bring your own PSR-7 implementation. The [Field Notes app](https://github.com/atom-fm/atom/blob/master/apps/slim-client/README.md) uses Slim PSR-7 and PHP-DI.
 
-The adapter combines Atom View, Components, Client and Pages with Slim 4 and PSR-7. It requires PHP 8.4 with sessions. Bring your own PSR-7 implementation. The [Field Notes app](../../apps/slim-client/README.md) uses Slim PSR-7 and PHP-DI.
+## Install
+
+```sh
+composer require "atom-fm/slim:^0.1"
+```
 
 ## Setup
-
-For local development, add a Composer path repository pointing to this directory with the version override shown in the [example manifest](../../apps/slim-client/composer.json). Require `atom-fm/slim:0.1.x-dev`.
 
 ```php
 use Atom\Slim\AtomAssets;
@@ -24,7 +26,7 @@ Pass a component map such as `["NotesLayout" => Layout::class]` as the second ar
 
 ## Pages
 
-Map Slim routes to a fresh page instance per request. For the [counter example](tests/CounterPage.php), use the following route with the setup above.
+Map Slim routes to a fresh page instance per request. For the [counter example](https://github.com/atom-fm/atom/blob/master/packages/slim/tests/CounterPage.php), use the following route with the setup above.
 
 ```php
 $app->map(["GET", "POST"], "/counter/{id:[0-9]+}", function ($request, $response, $args) use ($pages) {
@@ -32,11 +34,11 @@ $app->map(["GET", "POST"], "/counter/{id:[0-9]+}", function ($request, $response
 });
 ```
 
-By default, the responder looks for [CounterPage.atom.html](tests/CounterPage.atom.html) beside the page class. Set `public const string TEMPLATE = "FieldNotes";` to use a named view. Override `viewData()` to supply variables alongside `$page` and `$csrfToken`.
+By default, the responder looks for [CounterPage.atom.html](https://github.com/atom-fm/atom/blob/master/packages/slim/tests/CounterPage.atom.html) beside the page class. Set `public const string TEMPLATE = "FieldNotes";` to use a named view. Override `viewData()` to supply variables alongside `$page` and `$csrfToken`.
 
 The responder reuses an active PHP session or starts one. It stores the CSRF token and page state under `$_SESSION["atom"]`. Public `#[Uri]` values and the page class identify the session entry for `#[State]` properties. Initialize these values from route parameters before dispatch. Tabs with the same key share state.
 
-GET and HEAD render the page. POST reads the parsed form body. Include a hidden `_csrf` field bound to `$csrfToken`. The Form component's `submit` value supplies `_action`. Invalid tokens render the page with status 403. Missing or invalid actions return 400. POST accepts `_action` expressions such as `save`, `add(2)` and `form.submit(true)`. Only public `#[PageAction]` methods on the page or initialized public child objects can run. Invalid targets, argument counts and types return HTTP 400. See the [shared lifecycle](../page/README.md#shared-page-lifecycle). Apply authorization in the host application.
+GET and HEAD render the page. POST reads the parsed form body. Include a hidden `_csrf` field bound to `$csrfToken`. The Form component's `submit` value supplies `_action`. Invalid tokens render the page with status 403. Missing or invalid actions return 400. POST accepts `_action` expressions such as `save`, `add(2)` and `form.submit(true)`. Only public `#[PageAction]` methods on the page or initialized public child objects can run. Invalid targets, argument counts and types return HTTP 400. See the [shared lifecycle](https://github.com/atom-fm/page#shared-page-lifecycle). Apply authorization in the host application.
 
 Return a PSR-7 response from an action to redirect, or return null to render the page again. Set `$this->status = 422` for validation errors.
 

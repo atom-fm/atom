@@ -105,6 +105,11 @@
                 "phpunit/phpunit": "^11.0"
             },
             "type": "library",
+            "extra": {
+                "branch-alias": {
+                    "dev-master": "1.1.x-dev"
+                }
+            },
             "autoload": {
                 "psr-4": {
                     "Atom\\Page\\": "src/"
@@ -118,7 +123,11 @@
             "license": [
                 "MIT"
             ],
-            "description": "Framework-independent page actions, state, and URI bindings",
+            "description": "Framework-independent page lifecycle, actions, state and URI bindings",
+            "support": {
+                "issues": "https://github.com/atom-fm/atom/issues",
+                "source": "https://github.com/atom-fm/atom/tree/master/packages/page"
+            },
             "transport-options": {
                 "relative": true
             }
@@ -176,12 +185,17 @@
             "require": {
                 "atom-fm/client": "^0.1",
                 "atom-fm/components": "^0.4",
-                "atom-fm/page": "^1.1@dev",
+                "atom-fm/page": "^1.1",
                 "atom-fm/view": "^1.0",
                 "php": "^8.4",
                 "yiisoft/yii2": "^2.0.50"
             },
             "type": "library",
+            "extra": {
+                "branch-alias": {
+                    "dev-master": "0.1.x-dev"
+                }
+            },
             "autoload": {
                 "psr-4": {
                     "Atom\\Yii2\\": "src/"
@@ -196,7 +210,11 @@
             "license": [
                 "MIT"
             ],
-            "description": "Atom pages, templates and components for Yii 2",
+            "description": "Atom Pages, View, Components and Client for Yii 2",
+            "support": {
+                "issues": "https://github.com/atom-fm/atom/issues",
+                "source": "https://github.com/atom-fm/atom/tree/master/packages/yii2"
+            },
             "transport-options": {
                 "relative": true
             }

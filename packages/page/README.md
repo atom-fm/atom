@@ -2,6 +2,14 @@
 
 `atom-fm/page` provides URI bindings, state serialization, and action dispatch for plain PHP models. It requires PHP 8.4.
 
+## Install
+
+```bash
+composer require "atom-fm/page:^1.1"
+```
+
+## Page attributes
+
 - `#[Uri]` declares named URI values. `UriBindings::collect()` gives the host router values and defaults for URL generation. The host supplies its own request hydration and URL generation.
 - `#[State]` declares values to carry between requests. `StateSerializerInterface` defines serialization for plain objects. `JsonStateSerializer` reads and writes the existing Atom base64url JSON format. The encoding provides no integrity or authorization guarantees. Keep authoritative data on the server and choose how to protect or store state in the host application.
 - `#[PageAction]` declares callable methods and their HTTP methods. `PageActionParser` parses an expression into a `PageActionCall`. `PageActionDispatcher` resolves and invokes the annotated method described by that call. Hosts can implement `PageActionInvokerInterface` to bind arguments and resolve services through their own container.
@@ -32,14 +40,6 @@ Initialize a public `Cart $cart` property on the page and submit `cart.add(2)`. 
 The default dispatcher checks positional arguments, including optional and variadic parameters. Quoted strings, integers, floats, booleans and null retain their types. Invalid input raises `InvalidPageActionInputException`, which the adapters map to HTTP 400. Exceptions inside an action propagate.
 
 Returning null or void renders the page. Returning a native response skips rendering. Both paths serialize state after successful completion, including redirects. A null value passed to the storage callback clears previous state.
-
-## Install
-
-The shared lifecycle is in the local 1.1 development version. The examples use Composer path repositories. The published 1.0 release provides the lower-level runtime.
-
-```bash
-composer require atom-fm/page:^1.0
-```
 
 ## Test in isolation
 

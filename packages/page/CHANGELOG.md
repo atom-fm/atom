@@ -1,0 +1,13 @@
+# Release notes
+
+## 1.1.0
+
+- Use `PageRequest` and `PageLifecycle` to share state restoration, POST dispatch, rendering and persistence across hosts. A native redirect also saves state.
+- Restore typed nested objects and backed enums from JSON. Initialized objects keep their identity, including children held by readonly properties. Nested hydration uses public instance fields.
+- The default dispatcher checks argument counts and types before invoking an action. Mismatched arguments raise `InvalidPageActionInputException`. A `TypeError` inside the action still propagates. Custom invokers retain control of argument binding.
+
+The existing base64url JSON format and PHP 8.4 requirement are unchanged. Hosts can continue using the dispatcher, URI bindings and serializer independently.
+
+## 1.0.0
+
+Initial standalone release with URI bindings, annotated actions and state serialization.

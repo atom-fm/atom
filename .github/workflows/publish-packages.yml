@@ -48,8 +48,13 @@ jobs:
               env:
                   PACKAGE_SPLIT_TOKEN: ${{ secrets.PACKAGE_SPLIT_TOKEN }}
                   VERIFY_PACKAGIST_HOOKS: ${{ inputs.verify_packagist_hooks }}
+                  PUBLISH_FRAMEWORK_ADAPTERS: ${{ vars.PUBLISH_FRAMEWORK_ADAPTERS }}
               run: |
-                  for package in sql orm validation view di profiler mail console database client page framework components; do
+                  packages=(sql orm validation view di profiler mail console database client page framework components)
+                  if [ "$PUBLISH_FRAMEWORK_ADAPTERS" = true ]; then
+                      packages+=(yii2 yii3 symfony laravel slim)
+                  fi
+                  for package in "${packages[@]}"; do
                       target="$RUNNER_TEMP/$package"
                       git clone "https://x-access-token:${PACKAGE_SPLIT_TOKEN}@github.com/atom-fm/$package.git" "$target"
                       rsync -a --delete \
@@ -64,6 +69,9 @@ jobs:
                           cd "$target"
                           rm -f composer.lock
                           composer config --unset repositories
+                          if [ "$package" = yii2 ]; then
+                              composer config repositories.asset-packagist composer https://asset-packagist.org
+                          fi
                           composer validate --strict
                           git add --all
                           if ! git diff --cached --quiet; then
@@ -71,7 +79,7 @@ jobs:
                               git push origin HEAD:master
                           elif [ "$VERIFY_PACKAGIST_HOOKS" = true ] && [ "$GITHUB_REF" = refs/heads/master ]; then
                               case "$package" in
-                                  validation|view|di|profiler|mail|console|database|client|page)
+                                  validation|view|di|profiler|mail|console|database|client|page|yii2|yii3|symfony|laravel|slim)
                                       git commit --allow-empty -m "Verify Packagist webhook from atom-fm/atom@${GITHUB_SHA::7}"
                                       git push origin HEAD:master
                                       ;;
