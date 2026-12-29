@@ -15,7 +15,7 @@ use PHPUnit\Framework\TestCase;
 
 final class ResultHandlerRegistryTest extends TestCase
 {
-    public function testArrayOnlyConstructsTheJsonHandler(): void
+    public function testArraySkipsStringConstructionWhenProviderLookupIsAvailable(): void
     {
         $responses = 0;
         $injector = new Injector([Provider::factory(Response::class, static function () use (&$responses): Response {
@@ -25,9 +25,11 @@ final class ResultHandlerRegistryTest extends TestCase
         $registry = new ResultHandlerRegistry($injector);
 
         self::assertInstanceOf(JsonResultHandler::class, $registry->getHandler(["id" => 1]));
-        self::assertSame(1, $responses);
+        // Older injectors must instantiate both handlers to respect application overrides.
+        $expected = method_exists($injector, "getIfProvided") ? 1 : 2;
+        self::assertSame($expected, $responses);
         self::assertInstanceOf(StringResultHandler::class, $registry->getHandler("hello"));
-        self::assertSame(2, $responses);
+        self::assertSame($expected + 1, $responses);
     }
 
     public function testOverridesStillMatchInRegistrationOrder(): void

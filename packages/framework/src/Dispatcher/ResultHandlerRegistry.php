@@ -13,10 +13,16 @@ class ResultHandlerRegistry
 {
     /** @var list<class-string<ResultHandlerInterface>> */
     private array $handlers = [];
+    private readonly \Closure $lookupOverride;
 
     /** @param list<class-string<ResultHandlerInterface>>|null $handlers */
     public function __construct(private Injector $injector, ?array $handlers = null)
     {
+        // DI 1.2.0 only supports resolving with autowiring enabled.
+        $type = new \ReflectionClass($injector);
+        $this->lookupOverride = $type->hasMethod("getIfProvided")
+            ? $type->getMethod("getIfProvided")->getClosure($injector)
+            : $injector->get(...);
         $this->handlers = $handlers ?? [
             StringResultHandler::class,
             JsonResultHandler::class,
@@ -48,8 +54,7 @@ class ResultHandlerRegistry
         foreach ($this->handlers as $handlerType) {
             // The built-in string handler cannot match here, but an application override might.
             $handler = $handlerType === StringResultHandler::class && !is_string($result)
-                && method_exists($this->injector, "getIfProvided") // @phpstan-ignore function.alreadyNarrowedType (older atom-fm/di 1.2 releases)
-                ? $this->injector->getIfProvided($handlerType, $context)
+                ? ($this->lookupOverride)($handlerType, $context)
                 : $this->injector->get($handlerType, $context);
             if ($handler !== null && $handler->isMatch($result)) {
                 return $handler;
