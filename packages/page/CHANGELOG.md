@@ -1,5 +1,10 @@
 # Release notes
 
+## 1.4.0
+
+- Provide Atom\Page\FormModel in this package for native Atom and the six framework adapters.
+- Bind explicitly marked models on page actions and keep nested submissions isolated to their target. Existing unannotated form properties remain supported.
+
 ## 1.3.0
 
 - Share page discovery, route compilation, typed path and query binding, template resolution and two-way URI synchronization across frameworks.

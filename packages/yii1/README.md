@@ -10,7 +10,7 @@ through a controller or manual route, extend `Atom\Yii1\ControllerPage`.
 
 ## Installation
 
-    composer require atom-fm/yii1:^0.3
+    composer require atom-fm/yii1:^0.4
 
 ## Local setup
 
@@ -37,7 +37,7 @@ The component map is optional. Built-in Atom components are registered automatic
 
 ## Discover pages
 
-Version 0.3 uses Atom Page 1.3. Discover trusted page directories before creating the Yii application. Merge the controller map and rules into the configuration above, placing page rules before catch-all patterns.
+Version 0.4 uses Atom Page 1.4. Discover trusted page directories before creating the Yii application. Merge the controller map and rules into the configuration above, placing page rules before catch-all patterns.
 
 ~~~php
 $pages = Atom\Yii1\PageRoutes::discover(__DIR__ . "/src/Pages");

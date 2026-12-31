@@ -11,7 +11,7 @@ through a controller or manual route, extend `Atom\Laravel\ControllerPage`.
 ## Install
 
 ```sh
-composer require "atom-fm/laravel:^0.3"
+composer require "atom-fm/laravel:^0.4"
 ```
 
 ## Register the provider

@@ -11,7 +11,7 @@ through a controller or manual route, extend `Atom\Slim\ControllerPage`.
 ## Install
 
 ```sh
-composer require "atom-fm/slim:^0.3"
+composer require "atom-fm/slim:^0.4"
 ```
 
 ## Setup
@@ -32,7 +32,7 @@ Pass a component map such as `["CatalogueLayout" => Layout::class]` as the secon
 
 ## Discover pages
 
-Discovery is available in version 0.3 with Atom Page 1.3. With the setup above, register the directory once.
+Discovery is available in version 0.4 with Atom Page 1.4. With the setup above, register the directory once.
 
 ```php
 $routes = new Atom\Slim\PageRoutes($pages, static fn(string $class) => new $class());

@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "9ad86b67f49c29b301a4a595fe5df399",
+    "content-hash": "b6078979c4ac0124dcb3c437e67a88a7",
     "packages": [
         {
             "name": "atom-fm/client",
@@ -51,12 +51,12 @@
             },
             "suggest": {
                 "atom-fm/framework": "Enables Atom page actions, FormView integration, and framework-provided services.",
-                "atom-fm/profiler": "Records view.parse spans when FormView parses a form template."
+                "atom-fm/profiler": "Enables view.parse spans for form templates when framework profiling is active."
             },
             "type": "library",
             "extra": {
                 "branch-alias": {
-                    "dev-master": "0.3.x-dev"
+                    "dev-master": "0.4.x-dev"
                 }
             },
             "autoload": {
@@ -260,8 +260,7 @@
                 "atom-fm/di": "^1.2",
                 "atom-fm/mail": "^1.0.1",
                 "atom-fm/orm": "^2.3",
-                "atom-fm/page": "^1.3",
-                "atom-fm/profiler": "^1.0",
+                "atom-fm/page": "^1.4",
                 "atom-fm/sql": "^2.1",
                 "atom-fm/validation": "^1.0",
                 "atom-fm/view": "^1.2",
@@ -275,14 +274,18 @@
                 "symfony/mime": "<7.4.27 || >=8.0.0 <8.1.15 || >=8.2.0 <8.2.2"
             },
             "require-dev": {
+                "atom-fm/profiler": "^1.0",
                 "phpbench/phpbench": "~1.4.0",
                 "phpstan/phpstan": "^2.2",
                 "phpunit/phpunit": "^11.0"
             },
+            "suggest": {
+                "atom-fm/profiler": "Collect request spans and emit X-Atom-Time headers (^1.0)."
+            },
             "type": "library",
             "extra": {
                 "branch-alias": {
-                    "dev-master": "0.5.x-dev"
+                    "dev-master": "0.6.x-dev"
                 }
             },
             "autoload": {
@@ -464,7 +467,7 @@
         },
         {
             "name": "atom-fm/page",
-            "version": "1.3.0",
+            "version": "1.4.0",
             "dist": {
                 "type": "path",
                 "url": "../../packages/page"
@@ -478,7 +481,7 @@
             "type": "library",
             "extra": {
                 "branch-alias": {
-                    "dev-master": "1.1.x-dev"
+                    "dev-master": "1.4.x-dev"
                 }
             },
             "autoload": {
@@ -500,57 +503,6 @@
                 "source": "https://github.com/atom-fm/atom/tree/master/packages/page"
             },
             "transport-options": {
-                "relative": true
-            }
-        },
-        {
-            "name": "atom-fm/profiler",
-            "version": "1.0.x-dev",
-            "dist": {
-                "type": "path",
-                "url": "../../packages/profiler"
-            },
-            "require": {
-                "php": "^8.4"
-            },
-            "require-dev": {
-                "phpstan/phpstan": "^2.2",
-                "phpunit/phpunit": "^11.0"
-            },
-            "type": "library",
-            "extra": {
-                "branch-alias": {
-                    "dev-master": "0.1.x-dev"
-                }
-            },
-            "autoload": {
-                "psr-4": {
-                    "Atom\\Profiler\\": "src/"
-                }
-            },
-            "autoload-dev": {
-                "psr-4": {
-                    "Atom\\Tests\\Profiler\\": "tests/"
-                }
-            },
-            "scripts": {
-                "test": [
-                    "phpunit"
-                ],
-                "analyse": [
-                    "phpstan analyse --memory-limit=512M"
-                ],
-                "check": [
-                    "@analyse",
-                    "@test"
-                ]
-            },
-            "license": [
-                "MIT"
-            ],
-            "description": "In-process timing spans and summaries for PHP",
-            "transport-options": {
-                "symlink": true,
                 "relative": true
             }
         },
@@ -668,7 +620,7 @@
             "type": "library",
             "extra": {
                 "branch-alias": {
-                    "dev-master": "1.3.x-dev"
+                    "dev-master": "1.4.x-dev"
                 }
             },
             "autoload": {

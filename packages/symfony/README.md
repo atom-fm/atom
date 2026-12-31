@@ -11,7 +11,7 @@ through a controller or manual route, extend `Atom\Symfony\ControllerPage`.
 ## Install
 
 ```sh
-composer require "atom-fm/symfony:^0.3"
+composer require "atom-fm/symfony:^0.4"
 ```
 
 ## Setup
