@@ -10,7 +10,7 @@ through a controller or manual route, extend `Atom\Yii1\ControllerPage`.
 
 ## Installation
 
-    composer require atom-fm/yii1:^0.4
+    composer require atom-fm/yii1:^0.4.1
 
 ## Local setup
 

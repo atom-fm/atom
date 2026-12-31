@@ -13,12 +13,12 @@
         "atom-fm/components": "^0.4.1",
         "atom-fm/view": "^1.3",
         "yiisoft/yii2": "^2.0.50",
-        "atom-fm/page": "^1.4"
+        "atom-fm/page": "^1.5"
     },
     "autoload": {"psr-4": {"Atom\\Yii2\\": "src/"}},
     "repositories": [
         {"type": "path", "url": "../components", "options": {"versions": {"atom-fm/components": "0.4.1"}, "reference": "none"}},
-        {"type": "path", "url": "../page", "options": {"versions": {"atom-fm/page": "1.4.0"}, "reference": "none"}},
+        {"type": "path", "url": "../page", "options": {"versions": {"atom-fm/page": "1.5.0"}, "reference": "none"}},
         {"type": "composer", "url": "https://asset-packagist.org"}
     ],
     "config": {"allow-plugins": {"yiisoft/yii2-composer": true}},

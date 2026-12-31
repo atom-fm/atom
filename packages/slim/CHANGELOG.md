@@ -1,5 +1,9 @@
 # Release notes
 
+## 0.4.1
+
+- Enable optional page discovery caching through atom-fm/page ^1.5. Set ATOM_PAGE_CACHE_DIR to a private directory unique to each deployment. Live discovery remains the default.
+
 ## 0.4.0
 
 - Breaking change. Replace RoutedPage with Page for discovered pages. Use ControllerPage for manual routes and controller actions.

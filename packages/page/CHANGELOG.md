@@ -1,5 +1,10 @@
 # Release notes
 
+## 1.5.0
+
+- Add opt-in PageDiscoveryCache for compiled page routes. Cached routes can load the matched page file on demand.
+- Use a private ATOM_PAGE_CACHE_DIR per deployment and rotate it when page routes change.
+
 ## 1.4.0
 
 - Provide Atom\Page\FormModel in this package for native Atom and the six framework adapters.

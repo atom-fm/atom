@@ -11,7 +11,7 @@ through a controller or manual route, extend `Atom\Yii2\ControllerPage`.
 ## Install
 
 ```sh
-composer require "atom-fm/yii2:^0.4"
+composer require "atom-fm/yii2:^0.4.1"
 ```
 
 Keep the asset repository configured in your Yii application. For a standalone checkout, Composer uses Asset Packagist for Yii Bower dependencies.
