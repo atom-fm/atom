@@ -38,7 +38,7 @@ final class PageInitializationTest extends TestCase
         $state = new InitializedTestPage();
         $state->counter = 9;
         $request = new Request('POST', '/init', ['id' => '7'], [
-            '_state' => (new JsonPageStateSerializer())->serialize($state),
+            '_state' => (new \Atom\Page\BrowserPageStateStore(pack("H*", getenv("ATOM_STATE_KEY"))))->save($state::class . "\0/init", (new JsonPageStateSerializer())->serialize($state)),
             '_action' => 'save', 'name' => ' Posted value ', 'id' => '999',
         ]);
         [$context, $route] = $this->context($request);
@@ -47,6 +47,16 @@ final class PageInitializationTest extends TestCase
         self::assertStringContainsString('constructor;init:7:9;action;get:Posted value', $html);
         self::assertStringContainsString('<p>Posted value</p>', $html);
         self::assertSame(1, substr_count($html, 'init:'));
+    }
+
+    public function testInvalidSnapshotStopsActionDispatch(): void
+    {
+        $request = new Request('POST', '/init', ['id' => '7'], ['_action' => 'save', '_state' => 'invalid']);
+        [$context, $route] = $this->context($request);
+        $injector = new Injector();
+        $this->expectException(\Atom\Http\HttpException::class);
+        $this->expectExceptionMessage('Invalid page state');
+        (new PageActionHandler($injector, $context))->handle(new PageRenderer($injector, $context), $route, $request);
     }
 
     public function testFailedActionRendersErrorsWithoutInitializingAgain(): void
@@ -65,7 +75,7 @@ final class PageInitializationTest extends TestCase
     {
         $state = new InitializedTestPage();
         $state->counter = 12;
-        $query = ['id' => '4', '_state' => (new JsonPageStateSerializer())->serialize($state)];
+        $query = ['id' => '4', '_state' => (new \Atom\Page\BrowserPageStateStore(pack("H*", getenv("ATOM_STATE_KEY"))))->save($state::class . "\0/init", (new JsonPageStateSerializer())->serialize($state))];
         [$context] = $this->context(new Request('GET', '/init', $query));
         $injector = new Injector();
         $html = (new PageRenderer($injector, $context))->render(InitializedTestPage::class);

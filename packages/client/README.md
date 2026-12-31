@@ -75,3 +75,17 @@ The notice leaves after five seconds or an outside click. Hovering or focusing i
 The default updater replaces the update root's contents. To enable DOM reconciliation, serve the bundled scripts from [resources](resources/) and load `atom.js`, `morphdom.js`, and `atom-morphdom.js` in that order. Give each new timed notice a distinct HTML ID so it gets a fresh timer when MorphDOM reuses surrounding elements.
 
 Atom Client uses the [MIT license](LICENSE). Include the [MorphDOM license](resources/morphdom.LICENSE) when redistributing the bundled MorphDOM script.
+
+## Request and state boundaries
+
+Atom Client forwards the current page snapshot unchanged. Native Atom puts the snapshot in
+`meta[name="atom-state"]` and reads it back from `_state`. The default signed content is
+readable by the browser. Keep secrets and authorization decisions on the server. Validate
+submitted fields, check CSRF and authorize each action against current server data.
+
+The Yii, Laravel, Symfony and Slim adapters restore page state from the host session.
+Use the host's session protections. Native Atom also supports encrypted snapshots
+and session references. Signing alone does not hide data or prevent replay.
+
+Run `npm run test:security` in `packages/framework/tests/Client` after installing
+the test dependencies and Chromium. These tests cover browser transport only.

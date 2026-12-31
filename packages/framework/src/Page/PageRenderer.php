@@ -49,6 +49,9 @@ final readonly class PageRenderer
             $request = $this->request();
             $route = $this->route();
             $state = $request?->post()->string("_state", $request->query()->string("_state"));
+            if ($request !== null) {
+                $state = (new PageStateTransport($this->injector, $this->context))->load($pageClass, $request, $state);
+            }
             $page = $this->initializer->create($pageClass, $request, $route, $state);
 
             return $this->initializeAndRender($page, $request, $route);
@@ -132,7 +135,8 @@ final readonly class PageRenderer
         );
         $state = $this->measure("page.state", fn(): string => $this->state->serialize($page), ["page" => $page::class]);
 
-        return $this->injectState($html, $state);
+        $token = (new PageStateTransport($this->injector, $this->context))->save($page, $this->request(), $state);
+        return $this->injectState($html, $token);
     }
 
     /** Render a fresh GET snapshot internally after a successful URI-state action. */

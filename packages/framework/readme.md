@@ -6,6 +6,37 @@ The public distribution is generated at [atom-fm/framework](https://github.com/a
 
 The package is developed in the Atom monorepo. Its public API includes Pages, the `.atom.html` template engine, routing, dependency injection, HTTP foundations, database support, and optional feature modules.
 
+## Page state
+
+Native Atom signs browser snapshots by default. For stateless operation set
+`ATOM_STATE_KEY` to a private, randomly generated 64-character hex value shared
+by your application workers. Generate it once with `php -r "echo bin2hex(random_bytes(32));"`
+and keep it outside source control. Without that setting, pages using `#[State]`
+require `SessionServices` and use a random key held in the current session.
+
+| ATOM_STATE_STORE | ATOM_STATE_ENCRYPT | Storage |
+| --- | --- | --- |
+| `page` (default) | `0` (default) | Browser snapshot authenticated with HMAC-SHA256 |
+| `page` | `1` | Browser snapshot protected with AES-256-GCM |
+| `session` | `0` | Serialized snapshot in the host session |
+| `session` | `1` | AES-256-GCM snapshot in the host session, requires an independent `ATOM_STATE_KEY` |
+
+Encryption requires PHP OpenSSL. Session mode requires `SessionServices` and sends
+only an opaque reference to the browser. The latest 32 renders with state share
+one session history across tabs. Older references expire.
+
+Snapshots belong to a page class and request path. Query changes on the same
+path preserve scope. Invalid or expired snapshots return HTTP 400. Reload open
+pages after upgrading from unsigned state, changing modes or rotating keys.
+Empty state starts a fresh page. A global application key allows reuse across
+sessions. Keep authorization, CSRF checks and freshness decisions on the server.
+Signed content is readable by the client.
+
+For custom storage bind `Atom\Page\PageStateStoreInterface` in the application
+container. Its `save($scope, $state)` returns the browser token and
+`load($scope, $token)` validates it and returns serialized state. This binding
+replaces the built-in storage and protection settings.
+
 ## Install
 
 Add the stable framework to a PHP 8.4 or later project.

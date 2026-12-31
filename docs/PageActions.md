@@ -9,13 +9,17 @@ A page action is a PHP method marked with `#[PageAction]`. A button or form name
 1. a `GET` request renders a page
 2. the page template includes an `atom-state` meta value for `#[State]` properties
 3. the user clicks an `atom:action` element or submits an enhanced form
-4. Atom restores page state
+4. Atom validates the snapshot or resolves its session reference, then restores page state
 5. Atom hydrates page inputs
 6. Atom invokes the `#[PageAction]` method
 7. Atom renders the page again
 8. the browser updates the configured update root
 
 The server can keep returning complete HTML. The client decides how to apply it.
+
+See [page state settings](../packages/framework/readme.md#page-state) for signing keys,
+encrypted snapshots and session storage. Use `atom:preserve-state` for navigation
+within the same page path.
 
 Ordinary form posts and Atom-enhanced requests use the same status rules. A malformed `_action`, an unavailable action, or invalid action arguments return `400 Bad Request`. When an action returns `null` (including a `void` action) and the page has validation errors, Atom renders the current page with HTTP 422 and the submitted values. An explicit response from the action keeps its own status. A dependency failure while invoking an action returns `500 Internal Server Error`.
 

@@ -64,6 +64,31 @@ jobs:
             - name: Run quality checks
               run: composer check
 
+    client-security:
+        name: Atom Client security contracts (Chromium)
+        runs-on: ubuntu-latest
+        timeout-minutes: 10
+        defaults:
+            run:
+                working-directory: packages/framework/tests/Client
+        steps:
+            - uses: actions/checkout@v6
+            - uses: actions/setup-node@v6
+              with:
+                  node-version: "22"
+                  cache: npm
+                  cache-dependency-path: packages/framework/tests/Client/package-lock.json
+            - run: npm ci
+            - run: npx playwright install --with-deps chromium
+            - run: npm run test:security
+            - uses: shivammathur/setup-php@v2
+              with:
+                  php-version: "8.4"
+                  extensions: mbstring, intl, openssl
+                  coverage: none
+            - run: composer install --working-dir=../.. --no-interaction --prefer-dist --no-progress
+            - run: npm run test:view-state
+
     browser:
         name: Chromium (${{ matrix.app }})
         runs-on: ubuntu-latest

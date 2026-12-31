@@ -282,7 +282,9 @@ final class PageRendererTest extends TestCase
                     public function template(): string { return $this->file; }
                 };
                 $html = $renderer->renderPage($page, false);
-                self::assertStringContainsString('content="price=$12"', $html);
+                preg_match('/name="atom-state" content="([^"]+)"/', $html, $matches);
+                $store = new \Atom\Page\BrowserPageStateStore(pack("H*", getenv("ATOM_STATE_KEY")));
+                self::assertSame('price=$12', $store->load($page::class . "\0", $matches[1]));
                 self::assertSame(1, substr_count($html, 'name="atom-state"'));
             } finally {
                 unlink($file);
@@ -295,7 +297,7 @@ final class PageRendererTest extends TestCase
         $serializer = new \Atom\Page\JsonPageStateSerializer();
         $page = new CounterRenderedTestPage();
         $page->count = 2;
-        $state = $serializer->serialize($page);
+        $state = (new \Atom\Page\BrowserPageStateStore(pack("H*", getenv("ATOM_STATE_KEY"))))->save($page::class . "\0/counter-page", $serializer->serialize($page));
 
         $router = new Router();
         (new PageRouteRegistrar())->register($router, [
@@ -324,7 +326,7 @@ final class PageRendererTest extends TestCase
         $serializer = new \Atom\Page\JsonPageStateSerializer();
         $page = new QueryAndStateRenderedTestPage();
         $page->localTab = "source";
-        $state = $serializer->serialize($page);
+        $state = (new \Atom\Page\BrowserPageStateStore(pack("H*", getenv("ATOM_STATE_KEY"))))->save($page::class . "\0/tabs", $serializer->serialize($page));
 
         $router = new Router();
         (new PageRouteRegistrar())->register($router, [

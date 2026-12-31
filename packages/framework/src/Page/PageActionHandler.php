@@ -55,7 +55,8 @@ final readonly class PageActionHandler
         }
         $call = (new PageActionParser())->parse($expression);
 
-        $page = $this->initializer->create($metadata->pageClass, $request, $route, $post->string("_state"));
+        $state = (new PageStateTransport($this->injector, $this->context))->load($metadata->pageClass, $request, $post->string("_state"));
+        $page = $this->initializer->create($metadata->pageClass, $request, $route, $state);
         $response = $this->initializer->initialize($page, $request, $route);
         if ($response !== null) {
             return $response;

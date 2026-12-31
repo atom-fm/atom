@@ -420,7 +420,7 @@ final class AccountsModuleTest extends TestCase
         $register = $app->handle(new Request("POST", "/account/register", parsedBody: [
             CsrfTokenManagerInterface::FIELD_NAME => $token,
             "_action" => "register",
-            "_state" => "ignored-transport-state",
+            "_state" => "",
             "login" => "new@example.com",
             "password" => "secret",
             "password_confirmation" => "secret",
