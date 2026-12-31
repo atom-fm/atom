@@ -21,7 +21,7 @@
         "atom-fm/view": "^1.2",
         "atom-fm/di": "^1.2",
         "atom-fm/client": "^0.1.1",
-        "atom-fm/page": "^1.4"
+        "atom-fm/page": "^1.6"
     },
     "conflict": {
         "symfony/mailer": "<8.1.15 || >=8.2.0 <8.2.2",
@@ -56,7 +56,7 @@
     },
     "extra": {
         "branch-alias": {
-            "dev-master": "0.7.x-dev"
+            "dev-master": "0.8.x-dev"
         }
     },
     "minimum-stability": "dev",
@@ -68,7 +68,7 @@
             "options": {
                 "symlink": true,
                 "versions": {
-                    "atom-fm/page": "1.4.0"
+                    "atom-fm/page": "1.6.0"
                 },
                 "reference": "none"
             }

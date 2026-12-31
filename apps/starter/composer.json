@@ -17,7 +17,7 @@
         }
     },
     "repositories": [
-        {"type": "path", "url": "../../packages/page", "options": {"versions": {"atom-fm/page": "1.4.0"}, "reference": "none"}},
+        {"type": "path", "url": "../../packages/page", "options": {"versions": {"atom-fm/page": "1.6.0"}, "reference": "none"}},
         {
             "type": "path",
             "url": "../../packages/client",

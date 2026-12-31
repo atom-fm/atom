@@ -5,7 +5,7 @@
 ## Install
 
 ```bash
-composer require "atom-fm/page:^1.5"
+composer require "atom-fm/page:^1.6"
 ```
 
 ## Routing and discovery

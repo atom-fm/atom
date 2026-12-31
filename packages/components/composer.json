@@ -56,7 +56,7 @@
             "options": {
                 "symlink": true,
                 "versions": {
-                    "atom-fm/page": "1.4.0"
+                    "atom-fm/page": "1.6.0"
                 },
                 "reference": "none"
             }

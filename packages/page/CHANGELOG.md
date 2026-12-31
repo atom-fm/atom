@@ -1,5 +1,10 @@
 # Release notes
 
+## 1.6.0
+
+- Add RawJsonStateSerializerInterface and implement it in JsonStateSerializer for transports that encode their own payloads.
+- Preserve the existing Base64URL format for serialize() and deserialize().
+
 ## 1.5.0
 
 - Add opt-in PageDiscoveryCache for compiled page routes. Cached routes can load the matched page file on demand.
