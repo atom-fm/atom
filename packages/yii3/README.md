@@ -5,13 +5,13 @@ This PHP 8.4 adapter combines Atom View, Components, Client and Page with Yii 3 
 ## Install
 
 ```sh
-composer require "atom-fm/yii3:^0.1"
+composer require "atom-fm/yii3:^0.3"
 ```
 
 Yii needs a PSR-17 HTTP factory and a router implementation. Keep the providers already configured by your application. For a new project without either provider, install them in the same command.
 
 ```sh
-composer require "atom-fm/yii3:^0.1" "httpsoft/http-message:^1.1" "yiisoft/router-fastroute:^4.0"
+composer require "atom-fm/yii3:^0.3" "httpsoft/http-message:^1.1" "yiisoft/router-fastroute:^4.0"
 ```
 
 ## Views and assets
@@ -94,7 +94,7 @@ Run `composer install` and `composer test` here for standalone checks.
 
 ## Template-only components
 
-Pass `componentDirectory` and `strictComponents: true` as named arguments to `AtomView::renderer()`. Both options are independent and disabled by default. To enable `<Slot />`, map `Slot` to `Atom\View\Component\Slot` in `components`. See the [Atom View 1.3 guide](https://github.com/atom-fm/view/blob/v1.3.0/readme.md#template-only-components).
+Pass `componentDirectory` and `strictComponents: true` as named arguments to `AtomView::renderer()`. Both options are independent and disabled by default. Atom View 1.4 recognizes `<Slot />` automatically. With View 1.3, map `Slot` to `Atom\View\Component\Slot` in `components`. See the [Atom View 1.4 guide](https://github.com/atom-fm/view/blob/v1.4.0/readme.md#template-only-components).
 
 ## Bound forms
 

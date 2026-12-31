@@ -1,5 +1,9 @@
 # Release notes
 
+## 1.3.0
+
+- Share page discovery, route compilation, typed path and query binding, template resolution and two-way URI synchronization across frameworks.
+
 ## 1.1.0
 
 - Use `PageRequest` and `PageLifecycle` to share state restoration, POST dispatch, rendering and persistence across hosts. A native redirect also saves state.

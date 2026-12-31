@@ -5,7 +5,7 @@ Use Atom Pages, View, Components and Client in a Laravel 12 application running 
 ## Install
 
 ```sh
-composer require "atom-fm/laravel:^0.1"
+composer require "atom-fm/laravel:^0.3"
 ```
 
 ## Register the provider

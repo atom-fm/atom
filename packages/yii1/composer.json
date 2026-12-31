@@ -20,6 +20,6 @@
         "yiisoft/yii": "^1.1.33"
     },
     "autoload": {"psr-4": {"Atom\\Yii1\\": "src/"}},
-    "extra": {"branch-alias": {"dev-master": "0.1.x-dev"}},
+    "extra": {"branch-alias": {"dev-master": "0.3.x-dev"}},
     "scripts": {"test": "@php tests/integration.php"}
 }

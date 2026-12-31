@@ -5,7 +5,7 @@ This Symfony 7.4 bundle provides Atom View, Components, Client and Pages for PHP
 ## Install
 
 ```sh
-composer require "atom-fm/symfony:^0.1"
+composer require "atom-fm/symfony:^0.3"
 ```
 
 ## Setup
@@ -122,7 +122,7 @@ Run `composer install` and `composer test` here to test the bundle independently
 
 ## Template-only components
 
-Set `atom.component_directory` to a trusted template directory and `atom.strict_components` to `true` in the bundle configuration. Both options are independent and disabled by default. To enable `<Slot />`, map `Slot` to `Atom\View\Component\Slot` in `components`. See the [Atom View 1.3 guide](https://github.com/atom-fm/view/blob/v1.3.0/readme.md#template-only-components).
+Set `atom.component_directory` to a trusted template directory and `atom.strict_components` to `true` in the bundle configuration. Both options are independent and disabled by default. Atom View 1.4 recognizes `<Slot />` automatically. With View 1.3, map `Slot` to `Atom\View\Component\Slot` in `components`. See the [Atom View 1.4 guide](https://github.com/atom-fm/view/blob/v1.4.0/readme.md#template-only-components).
 
 ## Bound forms
 

@@ -1,5 +1,9 @@
 # Release notes
 
+## 0.3.0
+
+- Discover pages with `#[PageRoute]`, bind typed inputs, and synchronize `#[Uri]` properties with browser history. Existing integration entry points remain available.
+
 ## 0.1.0
 
 Register asset routes in Slim 4 and render pages with the PSR-7 responder. The adapter uses PHP sessions and checks CSRF tokens before dispatching actions.

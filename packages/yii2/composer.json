@@ -23,7 +23,7 @@
     ],
     "config": {"allow-plugins": {"yiisoft/yii2-composer": true}},
     "extra": {
-        "branch-alias": {"dev-master": "0.1.x-dev"}
+        "branch-alias": {"dev-master": "0.3.x-dev"}
     },
     "scripts": {"test": ["@php tests/render.php", "@php tests/pages.php"]}
 }

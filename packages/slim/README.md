@@ -5,7 +5,7 @@ The adapter combines Atom View, Components, Client and Pages with Slim 4 and PSR
 ## Install
 
 ```sh
-composer require "atom-fm/slim:^0.1"
+composer require "atom-fm/slim:^0.3"
 ```
 
 ## Setup
@@ -26,7 +26,7 @@ Pass a component map such as `["CatalogueLayout" => Layout::class]` as the secon
 
 ## Discover pages
 
-Discovery requires the local development versions of the Slim adapter and Atom Page 1.3. With the setup above, register the directory once.
+Discovery is available in version 0.3 with Atom Page 1.3. With the setup above, register the directory once.
 
 ```php
 $routes = new Atom\Slim\PageRoutes($pages, static fn(string $class) => new $class());

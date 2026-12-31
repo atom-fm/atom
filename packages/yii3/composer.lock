@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "1e5ef9fe8f9e7eacb0fd70ec53e618b6",
+    "content-hash": "ec46c7b23e14438a1bb0d535025434f6",
     "packages": [
         {
             "name": "atom-fm/client",
@@ -60,12 +60,12 @@
             },
             "suggest": {
                 "atom-fm/framework": "Enables Atom page actions, FormView integration, and framework-provided services.",
-                "atom-fm/profiler": "Records view.parse spans when FormView parses a form template."
+                "atom-fm/profiler": "Enables view.parse spans for form templates when framework profiling is active."
             },
             "type": "library",
             "extra": {
                 "branch-alias": {
-                    "dev-master": "0.3.x-dev"
+                    "dev-master": "0.4.x-dev"
                 }
             },
             "autoload": {
@@ -114,7 +114,7 @@
             "type": "library",
             "extra": {
                 "branch-alias": {
-                    "dev-master": "1.1.x-dev"
+                    "dev-master": "1.3.x-dev"
                 }
             },
             "autoload": {

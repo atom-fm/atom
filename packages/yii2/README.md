@@ -5,7 +5,7 @@ Use Yii controllers and layouts with Atom View and the bundled Atom Components. 
 ## Install
 
 ```sh
-composer require "atom-fm/yii2:^0.1"
+composer require "atom-fm/yii2:^0.3"
 ```
 
 Keep the asset repository configured in your Yii application. For a standalone checkout, Composer uses Asset Packagist for Yii Bower dependencies.
@@ -170,7 +170,7 @@ See [ProductFormPage](https://github.com/atom-fm/atom/blob/master/apps/yii2-cata
 
 ## Template-only components
 
-Set `componentDirectory` to a trusted template directory and `strictComponents` to `true` on `AtomViewRenderer`. Both options are independent and disabled by default. To enable `<Slot />`, map `Slot` to `Atom\View\Component\Slot` in `components`. See the [Atom View 1.3 guide](https://github.com/atom-fm/view/blob/v1.3.0/readme.md#template-only-components).
+Set `componentDirectory` to a trusted template directory and `strictComponents` to `true` on `AtomViewRenderer`. Both options are independent and disabled by default. Atom View 1.4 recognizes `<Slot />` automatically. With View 1.3, map `Slot` to `Atom\View\Component\Slot` in `components`. See the [Atom View 1.4 guide](https://github.com/atom-fm/view/blob/v1.4.0/readme.md#template-only-components).
 
 ## Bound forms
 

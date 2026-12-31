@@ -1,5 +1,9 @@
 # Release notes
 
+## 0.3.0
+
+- Discover pages with `#[PageRoute]`, bind typed inputs, and synchronize `#[Uri]` properties with browser history. Existing integration entry points remain available.
+
 ## 0.1.0
 
 Use the auto-discovered service provider to render Atom views and inline Blade blocks. Return a page from a web route and use Laravel sessions, validation and redirects.

@@ -4,7 +4,7 @@ Use Atom templates, components, page actions and MorphDOM in a Yii 1.1 applicati
 
 ## Installation
 
-    composer require atom-fm/yii1:^0.1
+    composer require atom-fm/yii1:^0.3
 
 ## Local setup
 
@@ -31,7 +31,7 @@ The component map is optional. Built-in Atom components are registered automatic
 
 ## Discover pages
 
-The development adapter uses Atom Page 1.3. Discover trusted page directories before creating the Yii application. Merge the controller map and rules into the configuration above, placing page rules before catch-all patterns.
+Version 0.3 uses Atom Page 1.3. Discover trusted page directories before creating the Yii application. Merge the controller map and rules into the configuration above, placing page rules before catch-all patterns.
 
 ~~~php
 $pages = Atom\Yii1\PageRoutes::discover(__DIR__ . "/src/Pages");
@@ -129,7 +129,7 @@ Run `composer install` and `composer test` from this directory for standalone ch
 
 ## Template-only components
 
-Set `componentDirectory` to a trusted template directory and `strictComponents` to `true` on `AtomViewRenderer`. Both options are independent and disabled by default. To enable `<Slot />`, map `Slot` to `Atom\View\Component\Slot` in `components`. See the [Atom View 1.3 guide](https://github.com/atom-fm/view/blob/v1.3.0/readme.md#template-only-components).
+Set `componentDirectory` to a trusted template directory and `strictComponents` to `true` on `AtomViewRenderer`. Both options are independent and disabled by default. Atom View 1.4 recognizes `<Slot />` automatically. With View 1.3, map `Slot` to `Atom\View\Component\Slot` in `components`. See the [Atom View 1.4 guide](https://github.com/atom-fm/view/blob/v1.4.0/readme.md#template-only-components).
 
 ## Bound forms and action results
 

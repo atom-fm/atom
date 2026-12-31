@@ -1,5 +1,9 @@
 # Release notes
 
+## 0.3.0
+
+- Discover pages with `#[PageRoute]`, bind typed inputs, and synchronize `#[Uri]` properties with browser history. Existing integration entry points remain available.
+
 ## 0.1.0
 
 Register AtomBundle in Symfony 7.4. Return a page from a controller to render it through the kernel.view listener, with Symfony sessions, CSRF tokens and redirects.
