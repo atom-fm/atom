@@ -4,31 +4,30 @@ declare(strict_types=1);
 
 namespace App\Pages;
 
-use Atom\Slim\Page;
 use Atom\Page\ActionResult;
-use Atom\Page\InvalidPageActionInputException;
 use Atom\Page\PageAction;
-use Atom\Page\Uri;
-use Workshop\Products;
+use Atom\Page\PageRoute;
+use Workshop\Catalogue\BrowsesProducts;
 
-final class ProductsPage extends Page
+#[PageRoute("/", name: "home")]
+#[PageRoute("/products", name: "products")]
+#[PageRoute("/products/{id}/delete", name: "products.delete")]
+final class ProductsPage extends CataloguePage
 {
-    public const string TEMPLATE = "index";
+    use BrowsesProducts;
 
-    #[Uri("id")]
-    public readonly ?int $productId;
+    public readonly ?object $deleteProduct;
 
-    public function __construct(
-        public readonly Products $products,
-        public readonly ?object $deleteProduct = null,
-    ) {
-        $this->productId = $deleteProduct?->id;
+    public function init(): void
+    {
+        $this->deleteProduct = $this->id === null ? null : $this->product();
+        $this->loadProducts($this->store->all());
     }
 
     #[PageAction]
     public function delete(): ActionResult
     {
-        $this->products->delete($this->productId ?? throw new InvalidPageActionInputException("Missing product."));
+        $this->store->delete($this->deleteProduct?->id ?? $this->notFound());
         return ActionResult::saved("Product deleted from the catalogue.", "/products");
     }
 }

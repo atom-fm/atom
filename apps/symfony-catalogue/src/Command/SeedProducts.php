@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Command;
 
 use App\Entity\Product;
+use Workshop\Catalogue\SampleProducts;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
@@ -21,14 +22,9 @@ final class SeedProducts extends Command
 
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
-        $samples = [
-            ['Workshop Apron', 'Heavy cotton canvas with deep pockets and an adjustable neck strap.', 4200],
-            ['Bench Brush', 'A beechwood handle and soft bristles for clearing dust from your work surface.', 1850],
-            ['Pocket Notebook', 'A compact grid notebook for dimensions, sketches, and materials lists.', 850],
-        ];
         $products = $this->entityManager->getRepository(Product::class);
         $added = 0;
-        foreach ($samples as [$name, $description, $price]) {
+        foreach (SampleProducts::ITEMS as [$name, $description, $price]) {
             if ($products->findOneBy(['name' => $name]) === null) {
                 $this->entityManager->persist(new Product($name, $description, $price));
                 $added++;

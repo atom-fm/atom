@@ -25,8 +25,10 @@ Test-CatalogueResponse '/products/new' 422 'Enter a price' $d
 $d.price='12.03';$d._csrf=$token
 $d._action='form.submit(false)'
 Test-CatalogueResponse '/products/new' 200 'Add product' $d
+$newToken=$token
 Test-CatalogueResponse '/products' 200 'No products yet'
-$d._action='form.submit(true)';$d._csrf=$token
+Test-CatalogueResponse '/products/new' 403 "." @{_action='form.submit(true)';_csrf=$token}
+$d._action='form.submit(true)';$d._csrf=$newToken
 Test-CatalogueResponse '/products/new' 200 'Product added' $d
 Test-CatalogueResponse "/products/$productId/edit" 200 '12.03'
 Test-CatalogueResponse "/products/$productId/edit" 403 "." $d

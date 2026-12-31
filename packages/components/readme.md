@@ -1,6 +1,6 @@
 # Atom Components
 
-Server-rendered PHP components for Atom View. Slim and Laravel can render them inside their own layouts. The only required Composer package is `atom-fm/view`. When `atom-fm/profiler` is installed, `FormView` records a `view.parse` span while parsing a form template.
+Server-rendered PHP components for Atom View. Slim and Laravel can render them inside their own layouts. The only required Composer package is `atom-fm/view`. When framework profiling is enabled, form templates use the same `view.parse` instrumentation as other component templates.
 
 Install the package in your application.
 
@@ -12,7 +12,7 @@ For a new application, use [Atom Pages](../../docs/PagesAndViews.md) and follow 
 
 ## Migrate a form in an existing Slim or Laravel app
 
-For a group of components, write Atom markup in the host view. The Laravel example registers an `@atom` block in its [bootstrap](../../apps/laravel-client/bootstrap/app.php). Place the delimiters on their own lines. Inside, Atom owns the markup and can read the Blade view variables.
+For a group of components, write Atom markup in the host view. The [Laravel adapter](../laravel/README.md) registers an `@atom` block for Blade. Place the delimiters on their own lines. Inside, Atom owns the markup and can read the Blade view variables.
 
 ```blade
 @atom
@@ -48,7 +48,7 @@ In a PHP view:
 <?= $components->renderComponent(\Atom\Components\Button::class, ["type" => "submit", "text" => "Save"]) ?>
 ```
 
-The return value is rendered HTML. Pass user-entered text as component properties so the component can escape it. See the [Slim PHP view](../../apps/slim-client/page.php) and [Laravel Blade view](../../apps/laravel-client/resources/views/notes.blade.php) for forms with host-managed CSRF and validation. Add `atom-fm/client` for enhanced navigation and form submission.
+The return value is rendered HTML. Pass user-entered text as component properties so the component can escape it. See the [catalogue form](../../apps/yii-catalogue/src/Web/Catalogue/form.atom.html) shared by Slim and Laravel for an example with CSRF and validation. Add `atom-fm/client` for enhanced navigation and form submission.
 
 For a dedicated Atom template, import the component definitions into a registry:
 

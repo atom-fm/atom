@@ -26,7 +26,7 @@ Follow the [Getting started guide](https://atom-framework.dev/docs/getting-start
 
 ## Adopt Atom in an existing application
 
-To add the framework to an existing PHP project, run `composer require atom-fm/framework`. To migrate one form at a time, the [Slim migration example](apps/slim-client/README.md) embeds Atom components in a PHP view and the [Laravel migration example](apps/laravel-client/README.md) embeds them in Blade. Each host continues to handle routing, validation, CSRF, and sessions. See [Field notes with Atom Pages](apps/field-notes/README.md) for the completed migration.
+To add the framework to an existing PHP project, run `composer require atom-fm/framework`. Compare the [Slim catalogue](apps/slim-client/README.md) and [Laravel catalogue](apps/laravel-client/README.md) to see the same Atom templates running with host routing, CSRF protection and sessions.
 
 ## Repository layout
 

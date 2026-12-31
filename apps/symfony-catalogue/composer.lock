@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "06dfd43e0df1f61e403a5aa552b72dac",
+    "content-hash": "ba6d3eca1df1aaa61395c980824cdd3a",
     "packages": [
         {
             "name": "atom-fm/client",
@@ -100,7 +100,7 @@
         },
         {
             "name": "atom-fm/page",
-            "version": "1.1.x-dev",
+            "version": "1.3.x-dev",
             "dist": {
                 "type": "path",
                 "url": "../../packages/page"
@@ -149,7 +149,7 @@
             "require": {
                 "atom-fm/client": "^0.1",
                 "atom-fm/components": "^0.4.1",
-                "atom-fm/page": "^1.1.1",
+                "atom-fm/page": "^1.3",
                 "atom-fm/view": "^1.3",
                 "php": "^8.4",
                 "symfony/dependency-injection": "^7.4",

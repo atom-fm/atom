@@ -7,20 +7,20 @@ Runnable applications used to develop and exercise Atom live here.
 - [`pokedex/`](pokedex/readme.md) walks through SQLite migrations, seeders, models, and REST controllers.
 - `showcase/` is the interactive framework component catalogue.
 - [`view-lab/`](view-lab/readme.md) previews and checks components using View on its own.
-- [`slim-client/`](slim-client/README.md) uses Slim 4, Atom Pages and PHP sessions for Field Notes.
-- [`laravel-client/`](laravel-client/README.md) integrates Atom Pages and Components with a Laravel Blade layout.
+- [`slim-client/`](slim-client/README.md) uses Slim 4, Atom Pages and PHP sessions for the product catalogue.
+- [`laravel-client/`](laravel-client/README.md) uses discovered Atom Pages with Laravel sessions and CSRF protection.
 - [`symfony-catalogue/`](symfony-catalogue/README.md) uses the Atom Symfony bundle with Doctrine and SQLite.
 - [`yii-catalogue/`](yii-catalogue/README.md) uses the Yii 3 adapter with SQLite, Atom Pages and MorphDOM.
-- [`yii1-catalogue/`](yii1-catalogue/README.md) uses Yii 1.1 actions, form validation and client scripts with the shared catalogue templates.
-- [`yii2-catalogue/`](yii2-catalogue/README.md) renders the shared catalogue templates through Yii 2 controllers and Atom Components.
+- [`yii1-catalogue/`](yii1-catalogue/README.md) uses discovered Atom pages, Yii 1.1 form validation and client scripts with the shared catalogue templates.
+- [`yii2-catalogue/`](yii2-catalogue/README.md) renders the shared catalogue templates through discovered Yii 2 pages and Atom Components.
 
 The applications use local Composer path repositories for the Atom packages they depend on.
 
 ## Browser integration tests
 
-All six integrations serve /products using the same [list](yii-catalogue/src/Web/Catalogue/index.atom.html), [form](yii-catalogue/src/Web/Catalogue/form.atom.html) and [header](shared/catalogue/CatalogueHeader.atom.html). The list and form match native Atom inside the catalogue layout. Keep these directories together when running the examples. Laravel and Slim also share the [workshop form and session store](shared/workshop/) and serve Field Notes at /.
+All six integrations serve /products using the same [list](yii-catalogue/src/Web/Catalogue/index.atom.html), [form](yii-catalogue/src/Web/Catalogue/form.atom.html) and [header](shared/catalogue/CatalogueHeader.atom.html). The list and form match native Atom inside the catalogue layout. Keep these directories together when running the examples. Laravel and Slim also share the [workshop form and session store](shared/workshop/).
 
-The [Quality workflow](../.github/workflows/quality.yml) runs a Chromium job for each of the six framework apps on pushes and pull requests. Each job runs the [nested state test](../packages/framework/tests/Client/state.test.mjs) and the [catalogue flow](../packages/framework/tests/Client/catalogue.test.mjs). Laravel and Slim also run the Field Notes flow.
+The [Quality workflow](../.github/workflows/quality.yml) runs a Chromium job for each of the six framework apps on pushes and pull requests. Each job runs the [nested state test](../packages/framework/tests/Client/state.test.mjs) and the [catalogue flow](../packages/framework/tests/Client/catalogue.test.mjs). All six apps exercise [URL-bound sorting, search, pagination and browser history](../packages/framework/tests/Client/catalogue-uri.test.mjs).
 
 For local runs, use PHP 8.4 with PDO SQLite, Composer and Node.js 22. In each selected app directory, copy `.env.example` to `.env` if the example exists and you have no local file, then run `composer install`. From the repository root, run
 

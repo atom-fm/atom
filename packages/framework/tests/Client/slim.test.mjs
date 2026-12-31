@@ -1,1 +1,1 @@
-import "./example-app.test.mjs";
+import "./catalogue.test.mjs";

@@ -6,6 +6,7 @@ namespace Atom\Symfony;
 
 use Atom\Components\FormCsrf;
 use Atom\Components\Components;
+use Atom\Page\PageViewLocator;
 use Atom\View\Component\ComponentInterface;
 use Atom\View\Component\ComponentRegistry;
 use Atom\View\Render\ViewRenderer;
@@ -57,6 +58,10 @@ final readonly class AtomView
             "csrfToken" => $csrfToken,
             "formCsrf" => new FormCsrf("_csrf", $csrfToken),
         ] + $page->viewData();
+        if ($page instanceof RoutedPage) {
+            $file = (new PageViewLocator())->locate($page, $this->directory);
+            return $this->renderFile($file, $data, $page->status);
+        }
         if ($page::TEMPLATE !== null) {
             return $this->render($page::TEMPLATE, $data, $page->status);
         }

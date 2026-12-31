@@ -162,6 +162,6 @@
     },
     "suggest": {
         "atom-fm/framework": "Enables Atom page actions, FormView integration, and framework-provided services.",
-        "atom-fm/profiler": "Records view.parse spans when FormView parses a form template."
+        "atom-fm/profiler": "Enables view.parse spans for form templates when framework profiling is active."
     }
 }

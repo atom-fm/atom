@@ -1,3 +1,6 @@
+@if(isset($page->initialTitle))
+    <title>{{ $page->initialTitle }}</title>
+@endif
 @if(!$page->usesAssetBundle)
     <script defer src="/assets/atom.js"></script>
     <script defer src="/assets/morphdom.js"></script>

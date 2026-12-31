@@ -106,19 +106,11 @@ class Application
                 ? $injector->get(LoggerInterface::class, self::$app?->currentContext)
                 : null;
         });
-        Profile::resolveUsing(static fn(): ?Profiler => self::$app?->activeProfiler());
         Templates::resolveUsing(static function (): ?TemplateCache {
             $injector = self::$app?->injector;
 
             return $injector?->has(TemplateCache::class) ? $injector->get(TemplateCache::class) : null;
         });
-        Templates::instrumentComponentParsingUsing(
-            static fn(string $path, string $component, Closure $parse): TemplateNode => Profile::measure(
-                "view.parse",
-                $parse,
-                ["component" => $component, "template" => $path]
-            )
-        );
     }
 
     final public function getProviders(): ServiceProviderRegistry
@@ -163,7 +155,7 @@ class Application
 
     final public function getProfiler(): Profiler
     {
-        return $this->activeProfiler() ?? throw new RuntimeException("Application has not been initialized.");
+        return $this->activeProfiler() ?? throw new RuntimeException("Profiling is disabled or the application has not been initialized.");
     }
 
     private function activeProfiler(): ?Profiler
@@ -366,14 +358,26 @@ class Application
             return;
         }
 
-        if ($this->bootstrapProfiler !== null) {
+        if ($this->paths !== null) {
             $this->resetFailedInitialization();
         }
 
-        $this->bootstrapProfiler = new Profiler();
-        $span = $this->bootstrapProfiler->begin("app.initialize");
+        $span = null;
         $restoreRoutes = $this->router->registrationCheckpoint();
         try {
+            $this->initializeEnvironment();
+            $this->bootstrapProfiler = null;
+            if ($this->profilingEnabled() && class_exists(Profiler::class)) {
+                $this->bootstrapProfiler = new Profiler();
+                $span = $this->bootstrapProfiler->begin("app.initialize");
+                Profile::resolveUsing(static fn(): ?Profiler => self::$app?->activeProfiler());
+                Templates::instrumentComponentParsingUsing(
+                    static fn(string $path, string $component, Closure $parse): TemplateNode =>
+                        self::$app?->activeProfiler() === null ? $parse() : Profile::measure(
+                            "view.parse", $parse, ["component" => $component, "template" => $path]
+                        )
+                );
+            }
             $this->initializeConfiguration();
             $this->initializeServices($this->bootstrapProfiler);
             $this->registerApplicationHooks();
@@ -387,7 +391,7 @@ class Application
             $restoreRoutes();
             throw $exception;
         } finally {
-            $span->end();
+            $span?->end();
         }
     }
 
@@ -405,7 +409,17 @@ class Application
         $this->bootstrappers = null;
     }
 
-    private function initializeConfiguration(): void
+    protected function profilingEnabled(): bool
+    {
+        return Env::bool("APP_PROFILER", !$this->isProduction());
+    }
+
+    private function isProduction(): bool
+    {
+        return in_array(Env::string("APP_ENV"), ["production", "prod"], true);
+    }
+
+    private function initializeEnvironment(): void
     {
         $root = $this->rootPath();
         $paths = new Paths($root);
@@ -421,13 +435,16 @@ class Application
         foreach ($this->environmentFiles() as $path) {
             Env::loadIfExists($paths->resolve($path));
         }
+    }
 
+    private function initializeConfiguration(): void
+    {
         $config = Config::fromEnv();
         $this->config = $config;
         $this->configure($config);
     }
 
-    private function initializeServices(Profiler $profiler): void
+    private function initializeServices(?Profiler $profiler): void
     {
         $providers = ServiceProviderRegistry::create();
         $this->registerDefaultServices($providers);
@@ -436,7 +453,9 @@ class Application
         $bindings = $providers->bindings();
         $bindings->value(Application::class, $this);
         $bindings->value(Router::class, $this->router);
-        $bindings->value(Profiler::class, $profiler);
+        if ($profiler !== null) {
+            $bindings->value(Profiler::class, $profiler);
+        }
         $bindings->value(Paths::class, $this->getPaths());
         $bindings->value(Config::class, $this->getConfig());
         $bindings->addTypeFactory(TypeFactory::match(
@@ -533,7 +552,7 @@ class Application
             $this->getRouter(),
             $directories,
             $this->getPaths(),
-            useCache: PHP_SAPI !== "cli" && Env::string("APP_ENV") === "production"
+            useCache: PHP_SAPI !== "cli" && $this->isProduction()
         );
     }
 
@@ -556,7 +575,7 @@ class Application
             return $this->finishResponse($this->renderException($exception, $request ?? Request::fromGlobals()), $emit);
         }
 
-        $profiler = new Profiler();
+        $profiler = $this->bootstrapProfiler === null ? null : new Profiler();
         $context = $this->createRequestContext($request, $profiler);
 
         $previousContext = $this->currentContext;
@@ -565,7 +584,9 @@ class Application
         $this->requestProfiler = $profiler;
         try {
             $response = $this->handleRequest($context, $profiler);
-            $this->addProfilerHeaders($response, $profiler, $initializing);
+            if ($profiler !== null) {
+                $this->addProfilerHeaders($response, $profiler, $initializing);
+            }
             return $this->finishResponse($response, $emit);
         } finally {
             if ($previousContext === null) {
@@ -576,21 +597,25 @@ class Application
         }
     }
 
-    private function createRequestContext(?Request $request, Profiler $profiler): InjectionContext
+    private function createRequestContext(?Request $request, ?Profiler $profiler): InjectionContext
     {
         $context = new InjectionContext();
-        $context->set(Profiler::class, $profiler);
+        if ($profiler !== null) {
+            $context->set(Profiler::class, $profiler);
+        }
         if ($request !== null) {
             $context->set(Request::class, $request);
         }
         return $context;
     }
 
-    private function handleRequest(InjectionContext $context, Profiler $profiler): Response
+    private function handleRequest(InjectionContext $context, ?Profiler $profiler): Response
     {
         try {
             $request = $this->getRequest();
-            $response = $profiler->measure("request.dispatch", fn(): Response => $this->dispatchRequest($request, $context));
+            $response = $profiler === null
+                ? $this->dispatchRequest($request, $context)
+                : $profiler->measure("request.dispatch", fn(): Response => $this->dispatchRequest($request, $context));
         } catch (Throwable $exception) {
             $request ??= Request::fromGlobals();
             $response = $this->renderException($exception, $request);

@@ -10,11 +10,11 @@ use Atom\Router\RouteEntry;
 use Atom\Router\Router;
 use Atom\Support\Paths;
 
-final readonly class PageRouteRegistrar
+final class PageRouteRegistrar
 {
     public function __construct(
-        private PageDiscovery $discovery = new PageDiscovery(),
-        private PageActionDiscovery $actions = new PageActionDiscovery()
+        private ?PageDiscovery $discovery = null,
+        private ?PageActionDiscovery $actions = null
     ) {
     }
 
@@ -24,7 +24,7 @@ final readonly class PageRouteRegistrar
         $cache = $useCache ? PageRouteCache::load($paths) : [];
         foreach ($directories as $directory) {
             [$descriptors, $methods] = $cache[$directory->directory]
-                ?? [$this->discovery->discover($paths->resolve($directory->directory)), []];
+                ?? [($this->discovery ??= new PageDiscovery())->discover($paths->resolve($directory->directory), Page::class), []];
 
             $this->register($router, $descriptors, $directory->pathPrefix, $directory->middlewares, $methods);
         }
@@ -40,7 +40,7 @@ final readonly class PageRouteRegistrar
         string $pathPrefix = "",
         array $middlewares = []
     ): array {
-        return $this->register($router, $this->discovery->discover($directory), $pathPrefix, $middlewares);
+        return $this->register($router, ($this->discovery ??= new PageDiscovery())->discover($directory, Page::class), $pathPrefix, $middlewares);
     }
 
     /**
@@ -57,11 +57,7 @@ final readonly class PageRouteRegistrar
         array $actionMethods = []
     ): array {
         $entries = [];
-        $scores = array_map(fn(PageDescriptor $page): int => $this->pathScore($page->path), $descriptors);
-        arsort($scores, SORT_NUMERIC);
-
-        foreach ($scores as $index => $_) {
-            $descriptor = $descriptors[$index];
+        foreach (PageRouteCompiler::ordered($descriptors) as $descriptor) {
             $path = Router::joinPaths($pathPrefix, $descriptor->path);
             $metadata = new PageRouteMetadata($descriptor->pageClass);
             $routeMiddlewares = [...$middlewares, ...$descriptor->middlewares];
@@ -71,9 +67,13 @@ final readonly class PageRouteRegistrar
             }
 
             $routes = [$render];
-            $methods = $actionMethods[$descriptor->pageClass] ??= $this->actions->methods($descriptor->pageClass);
+            $methods = [];
+            if ($descriptor->actions) {
+                $methods = $actionMethods[$descriptor->pageClass] ??=
+                    ($this->actions ??= new PageActionDiscovery())->methods($descriptor->pageClass);
+            }
             foreach ($methods as $method) {
-                $routes[] = RouteEntry::create($method, $path, RouteAction::method(PageActionHandler::class, "handle"));
+                $routes[] = RouteEntry::create($method, $path, RouteAction::method(PageActionHandler::class, "dispatch"));
             }
 
             foreach ($routes as $entry) {
@@ -89,21 +89,6 @@ final readonly class PageRouteRegistrar
         }
 
         return $entries;
-    }
-
-    private function pathScore(string $path): int
-    {
-        $score = 0;
-
-        foreach (explode("/", trim($path, " /")) as $segment) {
-            if ($segment === "") {
-                continue;
-            }
-
-            $score += str_starts_with($segment, "{") && str_ends_with($segment, "}") ? 1 : 10;
-        }
-
-        return $score;
     }
 
     private function applyPresentation(RouteEntry $entry, PageDescriptor $descriptor): void

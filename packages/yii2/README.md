@@ -44,7 +44,77 @@ Register the bundle in a Yii PHP layout before calling `$this->head()`.
 
 Use the standard Yii page and body hooks and ensure the asset manager can write to `@webroot/assets`. Yii publishes Atom Client, MorphDOM and the MorphDOM adapter in that order as deferred scripts. Remove any manual script tags for those files. Keep an `atom:update-root` element in the rendered body and use `atom:navigate` on links. See the [catalogue layout](https://github.com/atom-fm/atom/blob/master/apps/yii2-catalogue/views/layouts/main.php).
 
-## Pages
+## Discovered pages
+
+Register `PageBootstrap` once in the web application configuration alongside the view renderer.
+
+```php
+"bootstrap" => [
+    ["class" => \Atom\Yii2\PageBootstrap::class, "directory" => "@app/Pages"],
+],
+"components" => [
+    "urlManager" => [
+        "enablePrettyUrl" => true,
+        "enableStrictParsing" => true,
+        "showScriptName" => false,
+    ],
+    // Configure the view renderer here too.
+],
+```
+
+Create `Pages/Article.php` and put `<h1>Article {{ $page->id }}</h1>` in `Pages/Article.atom.html`.
+
+```php
+<?php
+
+namespace app\Pages;
+
+use Atom\Page\PageRoute;
+use Atom\Page\FromRoute;
+use Atom\Yii2\RoutedPage;
+
+#[PageRoute("/articles/{id}", name: "article", title: "Article")]
+final class Article extends RoutedPage
+{
+    #[FromRoute]
+    public int $id;
+}
+```
+
+Yii builds the page through its container. The adapter restores state, assigns request values, calls `init()`, then binds forms and dispatches actions. For a readonly nested state object, initialize it in the constructor or use `$this->draft ??= new Draft();` in `init()` to preserve a restored instance.
+
+Use public writable `int` or `string` properties with these attributes from `Atom\Page`.
+
+- `#[FromRoute("id")]` reads only the path. Use a nullable default for a page with both create and edit routes.
+- `#[FromQuery("q")]` reads only the query. Invalid input returns HTTP 400.
+- `#[Uri]` reads the path when a matching placeholder exists and otherwise reads the query.
+
+The route and bound values identify the session entry. Integer path IDs use canonical unsigned decimal notation. Invalid paths return HTTP 404. Generate a named URL with `Url::to(["/atom-page/article", "id" => 42])`.
+
+The adapter registers GET and HEAD, plus POST for pages with direct or nested POST actions. Use `actions: false` on a read-only route. Existing Yii rules take precedence. Strict parsing prevents access through alternate controller URLs. The internal Yii controller performs CSRF checks. Configure Yii filters through the bootstrap's `behaviors` array. Atom middleware is unsupported here and causes a configuration error.
+
+For shared templates, set `templateDirectory` on the bootstrap, for example `@app/Templates`. An explicit `public function template(): ?string` can return an absolute file or a filename relative to that directory (otherwise relative to the page). Without an override, the locator looks for `Article.atom.html` in the configured directory and then beside the PHP file. Named Yii views still work through `viewPath` and `view()`. Use a different `controllerId` for each additional discovery directory.
+
+### Synchronizing the browser URL
+
+On a discovered page, change a `#[Uri]` property from an action to update the URL.
+
+```php
+#[Uri]
+public int $page = 1;
+
+#[PageAction]
+public function next(): void
+{
+    ++$this->page;
+}
+```
+
+Import `Uri` and `PageAction` from `Atom\Page`. Use `$this->url(["page" => 2])` to generate a link without changing the current page. Use `#[Uri("q")]` to give a property a shorter URL name.
+
+The adapter binds the new parameters to a fresh page and restores the action snapshot before `init()`. Atom Client receives the HTML with `X-Atom-Uri` and updates browser history. An ordinary form submission receives a 303 redirect. Explicit responses and failed validation keep their normal behavior. Use `#[FromRoute]` and `#[FromQuery]` for one-way inputs.
+
+## Controller-based pages
 
 Register a page class in a Yii web controller's `actions()` map, for example `["counter" => CounterPage::class]`. Map GET and POST to that action in the Yii URL manager. Yii binds route parameters to `run()` and applies controller filters and CSRF validation.
 

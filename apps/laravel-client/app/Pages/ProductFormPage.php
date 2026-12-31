@@ -4,24 +4,25 @@ declare(strict_types=1);
 
 namespace App\Pages;
 
-use Atom\Laravel\Page;
-use Atom\Page\Uri;
+use Atom\Page\PageRoute;
 use Workshop\ProductForm;
-use Workshop\Products;
 
-final class ProductFormPage extends Page
+#[PageRoute("/products/new", name: "products.create")]
+#[PageRoute("/products/{id}/edit", name: "products.edit")]
+final class ProductFormPage extends CataloguePage
 {
-    public const string TEMPLATE = "catalogue::form";
-
-    #[Uri("id")]
-    public readonly ?int $productId;
     public readonly string $title;
     public readonly ProductForm $form;
 
-    public function __construct(Products $products, ?object $product = null)
+    public function template(): string
     {
-        $this->productId = $product?->id;
+        return "form.atom.html";
+    }
+
+    public function init(): void
+    {
+        $product = $this->id === null ? null : $this->product();
         $this->title = $product === null ? "Add product" : "Edit product";
-        $this->form = new ProductForm($products, $product);
+        $this->form = new ProductForm($this->store, $product);
     }
 }

@@ -164,7 +164,11 @@ Bootstrappers run after modules, components, and pages are registered, and befor
 
 ## Profiling
 
-`atom-fm/profiler` provides the `Atom\Profiler` classes. Framework binds `Profiler` in the application container. `Profile::begin()` and `Profile::measure()` use the active profiler provided by Application. In standalone scripts, they record spans in a default profiler available through `Profile::profiler()`.
+Install the optional profiler with `composer require --dev atom-fm/profiler:^1.0`. When installed, it runs by default outside `APP_ENV=production` and `APP_ENV=prod`. Set `APP_PROFILER=0` to turn it off or `APP_PROFILER=1` to enable it explicitly. Environment files are read before this decision. If you deploy without development dependencies and want profiling, install the package as a runtime dependency.
+
+With profiling disabled or the package absent, Atom skips its instrumentation, profiler binding and timing headers. Only call `getProfiler()` when profiling is enabled. Code that directly references the profiler package must still require it.
+
+With profiling enabled, Atom binds `Profiler` in the application container. `Profile::begin()` and `Profile::measure()` use the active profiler provided by Application. In standalone scripts, they record spans in a default profiler available through `Profile::profiler()`.
 
 ```php
 use Atom\Profiler\Profile;
@@ -180,7 +184,7 @@ try {
 $result = Profile::measure("request.dispatch", fn() => $handler->handle($request));
 ```
 
-Each HTTP response reports its own timing in `X-Atom-Time` and grouped headers such as `X-Atom-Time-Request-Dispatch`, `X-Atom-Time-Page-Render`, `X-Atom-Time-View-Parse`, and `X-Atom-Time-View-Render`. Repeated spans within that request include a count, for example `0.42ms; count=3`. When a request triggers application initialization, its response reports that duration separately in `X-Atom-Time-App-Initialize`. Outside request handling, the application profiler contains bootstrap timings.
+With profiling enabled, each HTTP response reports its own timing in `X-Atom-Time` and grouped headers such as `X-Atom-Time-Request-Dispatch`, `X-Atom-Time-Page-Render`, `X-Atom-Time-View-Parse`, and `X-Atom-Time-View-Render`. Repeated spans within that request include a count, for example `0.42ms; count=3`. When a request triggers application initialization, its response reports initialization after environment loading separately in `X-Atom-Time-App-Initialize`. Outside request handling, the application profiler contains bootstrap timings.
 
 ### Measure repeated work in one request
 

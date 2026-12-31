@@ -32,8 +32,8 @@ final class ComponentRegistry
             throw new ComponentRegistryException("Component '{$name}' is already registered.");
         }
 
-        if (!is_a($className, ComponentInterface::class, true)) {
-            throw new ComponentRegistryException("Component '{$name}' must implement " . ComponentInterface::class . ".");
+        if (trim($className) === "") {
+            throw new ComponentRegistryException("Component '{$name}' requires a class name.");
         }
 
         $this->components[$name] = $className;

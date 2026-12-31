@@ -562,6 +562,59 @@ final class ApplicationTest extends TestCase
         $this->assertSame($fallback, Templates::cache());
     }
 
+    #[RunInSeparateProcess]
+    #[PreserveGlobalState(false)]
+    public function testProductionPageSkipsProfilerAndUnusedServices(): void
+    {
+        putenv("APP_ENV=production");
+        putenv("APP_PROFILER");
+        unset($_SERVER["APP_PROFILER"], $_ENV["APP_PROFILER"]);
+        $app = new TestPageApplication(__DIR__ . "/Page/PageFixtures");
+        $response = $app->handle(new Request("GET", "/app/hello-page"));
+        self::assertSame(200, $response->getStatus());
+        self::assertNull($response->headers()->get("X-Atom-Time"));
+        self::assertFalse($app->getBindings()->has(Profiler::class));
+        foreach ([Profile::class, Profiler::class, \Atom\Dispatcher\DtoTypeFactory::class] as $class) {
+            self::assertFalse(class_exists($class, false), "Unexpected autoload of {$class}");
+        }
+    }
+
+    #[RunInSeparateProcess]
+    #[PreserveGlobalState(false)]
+    public function testProductionProfilingCanBeEnabled(): void
+    {
+        putenv("APP_ENV=production");
+        putenv("APP_PROFILER=1");
+        $app = new TestApplication();
+        $response = $app->handle(new Request("GET", "/hello/Atom"));
+        self::assertNotNull($response->headers()->get("X-Atom-Time"));
+    }
+
+    #[RunInSeparateProcess]
+    #[PreserveGlobalState(false)]
+    public function testCachedRoutesSkipDiscovery(): void
+    {
+        $root = sys_get_temp_dir() . "/atom-routes-" . bin2hex(random_bytes(8));
+        $paths = new Paths($root);
+        $file = $paths->resolve(\Atom\Page\PageRouteCache::FILE);
+        mkdir(dirname($file), 0777, true);
+        $class = "Example\\CachedPage";
+        $cache = ["@pages" => [[["/cached", $class]], [$class => ["POST"]]]];
+        file_put_contents($file, "<?php return " . var_export($cache, true) . ";");
+        try {
+            $router = new Router();
+            $pages = (new PageRegistry())->directory("@pages");
+            (new \Atom\Page\PageRouteRegistrar())->registerDirectories($router, $pages->directories(), $paths, true);
+            self::assertCount(2, $router->getAllRoutes());
+            self::assertFalse(class_exists(\Atom\Page\PageDiscovery::class, false));
+            self::assertFalse(class_exists(\Atom\Page\PageActionDiscovery::class, false));
+        } finally {
+            unlink($file);
+            rmdir(dirname($file));
+            rmdir($root);
+        }
+    }
+
     public function testRunAddsProfilerHeadersAndBindsProfiler(): void
     {
         $app = new TestApplication();

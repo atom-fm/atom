@@ -16,6 +16,7 @@ final class AtomBundle extends AbstractBundle
     {
         $definition->rootNode()->children()
             ->scalarNode("directory")->defaultValue("%kernel.project_dir%/templates")->end()
+            ->arrayNode("page_directories")->scalarPrototype()->end()->end()
             ->scalarNode("component_directory")->defaultNull()->end()
             ->booleanNode("strict_components")->defaultFalse()->end()
             ->arrayNode("components")->normalizeKeys(false)->useAttributeAsKey("name")->scalarPrototype()->end()->end()
@@ -30,6 +31,9 @@ final class AtomBundle extends AbstractBundle
         ]);
         $services->set(PageResponder::class)->autowire()
             ->tag("kernel.event_listener", ["event" => KernelEvents::VIEW, "method" => "__invoke"]);
+        if ($config["page_directories"] !== []) {
+            PageRoutes::register($container, $config["page_directories"]);
+        }
         $services->set(AtomAssetsController::class)->tag("controller.service_arguments");
     }
 }

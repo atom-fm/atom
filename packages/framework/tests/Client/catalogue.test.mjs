@@ -54,6 +54,11 @@ async function checkCatalogue(base) {
     }
 
     try {
+        if (process.env.ATOM_CHECK_CATALOGUE_HOME === "1") {
+            assert.equal((await page.goto(base + "/")).status(), 200);
+            await page.getByRole("heading", { name: "Product catalogue", exact: true }).waitFor();
+            assert.equal((await page.request.get(base + "/archive", { maxRedirects: 0 })).status(), 404);
+        }
         for (const token of [{}, { [field]: "invalid" }]) {
             const rejected = await page.request.post(base + "/products/new", {
                 form: { _action: "form.submit(true)", name, description: "Browser test", price: "12.03", ...token },

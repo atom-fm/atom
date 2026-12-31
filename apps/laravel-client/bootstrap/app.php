@@ -3,9 +3,19 @@
 declare(strict_types=1);
 
 use Illuminate\Foundation\Application;
+use Workshop\Products;
 
-return Application::configure(basePath: dirname(__DIR__))
+$app = Application::configure(basePath: dirname(__DIR__))
     ->withRouting(web: __DIR__ . "/../routes/web.php")
     ->withMiddleware()
     ->withExceptions()
     ->create();
+
+$app->bind(Products::class, static fn() => new Products(
+    session("products"),
+    static function (array $items): void {
+        session()->put("products", $items);
+    },
+));
+
+return $app;

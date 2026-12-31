@@ -22,7 +22,61 @@ Inject `AtomView` to return HTML responses directly. Calling `$view->relativeTo(
 
 Include `Group::create()->routes(...AtomAssets::routes())` in the Yii router. The five fixed routes provide Tabler and dialog styles plus three deferred scripts. Load `/assets/atom.js`, `/assets/morphdom.js` and `/assets/atom-morphdom.js` in that order. The [layout](https://github.com/atom-fm/atom/blob/master/apps/yii-catalogue/src/Shared/Layout/Catalogue/CatalogueLayout.atom.html) keeps the navigation and body inside one `atom:update-root`.
 
-## Pages
+## Discovered pages
+
+Register the discovered routes in `config/common/routes.php`. Use a trusted directory of autoloadable PHP classes. Keep session and CSRF middleware before the Yii router and apply any access controls to the route group.
+
+```php
+use Atom\Yii3\AtomAssets;
+use Atom\Yii3\PageRoutes;
+use Yiisoft\Router\Group;
+
+return [
+    Group::create()->routes(...AtomAssets::routes()),
+    Group::create()->routes(...PageRoutes::discover(dirname(__DIR__, 2) . "/src/Web/Pages")),
+];
+```
+
+Create `src/Web/Pages/ArticlesPage.php`.
+
+```php
+<?php
+
+namespace App\Web\Pages;
+
+use Atom\Page\PageAction;
+use Atom\Page\PageRoute;
+use Atom\Page\Uri;
+use Atom\Yii3\RoutedPage;
+
+#[PageRoute("/articles", name: "articles")]
+final class ArticlesPage extends RoutedPage
+{
+    #[Uri]
+    public int $page = 1;
+
+    #[PageAction]
+    public function next(): void
+    {
+        ++$this->page;
+    }
+}
+```
+
+Place `ArticlesPage.atom.html` beside it. Include the Atom Client and MorphDOM assets in your layout.
+
+```html
+<main atom:update-root>
+    <p>Page {{ $page->page }}</p>
+    <Form csrf submit="next"><Button type="submit">Next</Button></Form>
+</main>
+```
+
+The compiler registers one named Yii route per path. Direct and nested POST actions enable POST on that route. Use `actions: false` for a read-only route. Inject services through the page constructor. The adapter restores state, binds typed request values and calls `init()` before dispatch. Use `$this->notFound()` for a missing record. Override `template()` to select another file. Relative names resolve under the configured AtomView directory or beside the page.
+
+Use `Atom\Page\FromRoute` and `Atom\Page\FromQuery` for one-way inputs. A public writable `int` or `string` with `#[Uri]` is bound to a matching placeholder or otherwise to the query string. Generate a link with `$this->url(["page" => 2])`. Successful actions return fresh HTML and `X-Atom-Uri` for Atom Client, or redirect with HTTP 303 for a regular form POST. Default values disappear from the query. URL changes carry state to the new session entry and preserve the old one.
+
+## Controller-based pages
 
 Configure Yii session and CSRF middleware before routing. The host validates CSRF, authorizes access and binds route parameters. Create a fresh Page per request and inject `Atom\Yii3\PageResponder` into the route handler.
 

@@ -11,12 +11,8 @@ final readonly class SessionServices implements ServiceProviderInterface
 {
     public function register(Bindings $bindings): void
     {
-        $bindings->bind(SessionInterface::class)
-            ->to(NativeSession::class)
-            ->scoped();
+        $bindings->type(SessionInterface::class, NativeSession::class)->scoped();
 
-        $bindings->bind(FlashBag::class)
-            ->toSelf()
-            ->scoped();
+        $bindings->type(FlashBag::class)->scoped();
     }
 }

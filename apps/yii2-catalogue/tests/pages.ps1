@@ -27,7 +27,10 @@ function Test-CataloguePage($path, $status, $pattern, $form = $null) {
     Write-Output "$status /products$path"
 }
 
-Test-CataloguePage "" 200 "Steel ruler"
+Test-CataloguePage "" 200 "Safety glasses"
+Test-CataloguePage "?page=2" 200 "Steel ruler"
+Test-CataloguePage "?page=invalid" 400 "."
+Test-CataloguePage "?q=steel&sort=price" 200 "Steel ruler"
 Test-CataloguePage "/new" 200 'name="_action" value="form\.submit\(true\)"'
 Test-CataloguePage "/new" 400 "." @{_action="save"}
 foreach ($action in "delete", "run", "save(1)", "form.submit(1)", "form.submit()", "input.save", "") {
@@ -39,16 +42,16 @@ $form.price = "12.03"
 $form._action = "form.submit(false)"
 $form._csrf = $token
 Test-CataloguePage "/new" 200 "Add product" $form
-Test-CataloguePage "/3/edit" 404 "."
+Test-CataloguePage "/10/edit" 404 "."
 $form._action = "form.submit(true)"
 $form._csrf = $token
 Test-CataloguePage "/new" 200 "Product added" $form
 Test-CataloguePage "" 200 "&lt;Gauge&gt;"
-Test-CataloguePage "/3/edit" 200 "12.03"
+Test-CataloguePage "/10/edit" 200 "12.03"
 $form.name = "Updated gauge"
 $form._csrf = $token
-Test-CataloguePage "/3/edit" 200 "Product changes saved" $form
-Test-CataloguePage "/3/delete" 200 "Remove Updated gauge"
-Test-CataloguePage "/3/delete" 400 "." @{_csrf=$token; _action="save"}
-Test-CataloguePage "/3/delete" 200 "Product deleted" @{_csrf=$token; _action="delete"}
-Test-CataloguePage "/3/edit" 404 "."
+Test-CataloguePage "/10/edit" 200 "Product changes saved" $form
+Test-CataloguePage "/10/delete" 200 "Remove Updated gauge"
+Test-CataloguePage "/10/delete" 400 "." @{_csrf=$token; _action="save"}
+Test-CataloguePage "/10/delete" 200 "Product deleted" @{_csrf=$token; _action="delete"}
+Test-CataloguePage "/10/edit" 404 "."

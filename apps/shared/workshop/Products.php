@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Workshop;
 
 use Closure;
+use Workshop\Catalogue\SampleProducts;
 
 final class Products
 {
@@ -14,10 +15,15 @@ final class Products
      */
     public function __construct(private ?array $items, private readonly Closure $persist)
     {
-        $this->items ??= [
-            1 => (object) ["id" => 1, "name" => "Steel ruler", "description" => "30 cm workshop ruler", "price_cents" => 895],
-            2 => (object) ["id" => 2, "name" => "Claw hammer", "description" => "Ash handle", "price_cents" => 1995],
-        ];
+        if ($this->items === null) {
+            $this->items = [];
+            foreach (SampleProducts::ITEMS as $index => [$name, $description, $price]) {
+                $id = $index + 1;
+                $this->items[$id] = (object) [
+                    "id" => $id, "name" => $name, "description" => $description, "price_cents" => $price,
+                ];
+            }
+        }
     }
 
     /** @return array<int, object> */

@@ -14,11 +14,14 @@ php bin/console catalogue:seed
 php -S 127.0.0.1:8050 -t public public/index.php
 ```
 
-Open [the catalogue](http://127.0.0.1:8050/products). The database lives in `var/catalogue.db`. The seed command skips sample products already present by name.
+Open [the catalogue](http://127.0.0.1:8050/products). The database lives in `var/catalogue.db`. The seed command adds nine sample products and skips names already present. On a fresh database, use Next to see the second page, or search for steel and sort by descending price. The resulting URL is `/products?q=steel&sort=price-desc`. Back, Forward and reload restore the list.
+
+The [shared list controls](../shared/catalogue/BrowsesProducts.php) and [sample data](../shared/catalogue/SampleProducts.php) are also used by Yii2. This small demo loads products from Doctrine and filters, sorts and paginates in PHP.
 
 ## Follow the request
 
-- [CatalogueController](src/Controller/CatalogueController.php) declares Symfony routes and returns [ProductsPage](src/Page/ProductsPage.php) or [ProductFormPage](src/Page/ProductFormPage.php). The [Atom bundle](../../packages/symfony/README.md) handles rendering and dispatches form and delete actions.
+- [ProductsPage](src/Page/ProductsPage.php) and [ProductFormPage](src/Page/ProductFormPage.php) declare `#[PageRoute]` attributes. The [Atom bundle](../../packages/symfony/README.md) discovers them during container compilation. The [route import](config/routes.yaml) exposes the existing Symfony route names.
+- `#[FromRoute]` binds product IDs. `#[Uri]` synchronizes search, sorting and pagination through Atom Client and MorphDOM. Ordinary POSTs redirect to the same destination.
 - [Product](src/Entity/Product.php) maps the table through Doctrine attributes. [ProductInput](src/Catalogue/ProductInput.php) defines Symfony validation rules. The database stores prices as integer cents.
 - [Bundle configuration](config/packages/atom.yaml) registers the catalogue layout and template directory. The add and edit screens share [the same form](../yii-catalogue/src/Web/Catalogue/form.atom.html).
 - [AtomAssetsController](../../packages/symfony/src/AtomAssetsController.php) serves a fixed set of stylesheet and JavaScript assets from the installed Atom packages.

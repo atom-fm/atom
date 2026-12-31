@@ -13,3 +13,7 @@ controllers:
 atom_assets:
     resource: '@AtomBundle/src/AtomAssetsController.php'
     type: attribute
+
+atom_pages:
+    resource: Atom\Symfony\PageRoutes
+    type: service

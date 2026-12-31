@@ -8,7 +8,9 @@ use Atom\Di\InjectionContext;
 use Atom\Di\Injector;
 use Atom\Http\Request;
 use Atom\Module\ModuleScope;
+use Atom\Application;
 use Atom\Profiler\Profile;
+use Atom\Profiler\Profiler;
 use Atom\Router\MatchedRoute;
 use Atom\View\Ast\AttributeNode;
 use Atom\View\Ast\ElementNode;
@@ -43,7 +45,7 @@ final readonly class PageRenderer
      */
     public function render(string $pageClass): mixed
     {
-        return Profile::measure("page.render", function () use ($pageClass): mixed {
+        return $this->measure("page.render", function () use ($pageClass): mixed {
             $request = $this->request();
             $route = $this->route();
             $state = $request?->post()->string("_state", $request->query()->string("_state"));
@@ -51,6 +53,23 @@ final readonly class PageRenderer
 
             return $this->initializeAndRender($page, $request, $route);
         }, ["page" => $pageClass]);
+    }
+
+    /**
+     * @template T
+     * @param callable(): T $work
+     * @param array<string, mixed> $metadata
+     * @return T
+     */
+    private function measure(string $name, callable $work, array $metadata): mixed
+    {
+        if ($this->context->has(Profiler::class)) {
+            return $this->context->get(Profiler::class)->measure($name, $work, $metadata);
+        }
+        // Standalone renderers can still use the profiler package's fallback.
+        return Application::$app === null && class_exists(Profile::class)
+            ? Profile::measure($name, $work, $metadata)
+            : $work();
     }
 
     public function renderPage(Page $page, bool $invokeGet = true): mixed
@@ -71,7 +90,7 @@ final readonly class PageRenderer
     /** @param array<string, mixed> $routeParams */
     public function renderPrepared(Page $page, array $routeParams): mixed
     {
-        $result = Profile::measure("page.invoke.get", fn(): mixed => $this->invokeGet($page, $routeParams), ["page" => $page::class]);
+        $result = $this->measure("page.invoke.get", fn(): mixed => $this->invokeGet($page, $routeParams), ["page" => $page::class]);
         return $result ?? $this->renderTemplate($page);
     }
 
@@ -94,24 +113,24 @@ final readonly class PageRenderer
         $templatePath = $this->viewLocator->locate($page);
         $template = $this->templates->remember(
             $templatePath,
-            fn(): TemplateNode => Profile::measure(
+            fn(): TemplateNode => $this->measure(
                 "view.parse",
                 fn(): TemplateNode => $this->parser->parseFile($templatePath),
                 ["page" => $page::class, "template" => $templatePath]
             )
         );
-        $content = Profile::measure(
+        $content = $this->measure(
             "view.render",
             fn(): string => $renderer->render($template, $variables),
             ["page" => $page::class, "template" => $templatePath]
         );
 
-        $html = Profile::measure(
+        $html = $this->measure(
             "page.layout",
             fn(): string => $this->renderLayout($renderer, $page, $content, $variables),
             ["page" => $page::class]
         );
-        $state = Profile::measure("page.state", fn(): string => $this->state->serialize($page), ["page" => $page::class]);
+        $state = $this->measure("page.state", fn(): string => $this->state->serialize($page), ["page" => $page::class]);
 
         return $this->injectState($html, $state);
     }

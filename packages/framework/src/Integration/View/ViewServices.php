@@ -23,38 +23,24 @@ final readonly class ViewServices implements ServiceProviderInterface
 {
     public function register(Bindings $bindings): void
     {
-        $bindings->bind(ExpressionEvaluatorInterface::class)
-            ->to(PhpExpressionEvaluator::class)
+        $bindings->type(ExpressionEvaluatorInterface::class, PhpExpressionEvaluator::class)->singleton();
+
+        $bindings->type(ComponentStyleScanner::class)->singleton();
+
+        $bindings->factory(ComponentRegistry::class, static fn(): ComponentRegistry => (new ComponentRegistry())->register("CsrfField", CsrfField::class))
             ->singleton();
 
-        $bindings->bind(ComponentStyleScanner::class)
-            ->toSelf()
-            ->singleton();
-
-        $bindings->bind(ComponentRegistry::class)
-            ->toFactory(static fn(): ComponentRegistry => (new ComponentRegistry())->register("CsrfField", CsrfField::class))
-            ->singleton();
-
-        $bindings->bind(ComponentFactoryInterface::class)
-            ->toFactory(static fn(Injector $injector, InjectionContext $context): ComponentFactoryInterface =>
+        $bindings->factory(ComponentFactoryInterface::class,
+            static fn(Injector $injector, InjectionContext $context): ComponentFactoryInterface =>
                 new InjectorComponentFactory($injector, $context)
-            )
-            ->scoped();
+        )->scoped();
 
-        $bindings->bind(ComponentHydrator::class)
-            ->toSelf()
-            ->scoped();
+        $bindings->type(ComponentHydrator::class)->scoped();
 
-        $bindings->bind(ViewParser::class)
-            ->toSelf()
-            ->singleton();
+        $bindings->type(ViewParser::class)->singleton();
 
-        $bindings->bind(TemplateCache::class)
-            ->toSelf()
-            ->singleton();
+        $bindings->type(TemplateCache::class)->singleton();
 
-        $bindings->bind(ViewRenderer::class)
-            ->toSelf()
-            ->scoped();
+        $bindings->type(ViewRenderer::class)->scoped();
     }
 }

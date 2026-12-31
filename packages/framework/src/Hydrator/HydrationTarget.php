@@ -6,6 +6,8 @@ namespace Atom\Hydrator;
 
 use Atom\Hydrator\Attributes\Raw;
 use Atom\Hydrator\Attributes\SourceAttributeInterface;
+use Atom\Page\FromQuery;
+use Atom\Page\FromRoute;
 use Atom\Page\Uri;
 use ReflectionAttribute;
 use ReflectionNamedType;
@@ -97,6 +99,12 @@ final class HydrationTarget
     {
         foreach ($reflection->getAttributes() as $attribute) {
             $name = $attribute->getName();
+            if ($name === FromRoute::class) {
+                return new Attributes\FromRoute($attribute->newInstance()->name);
+            }
+            if ($name === FromQuery::class) {
+                return new Attributes\FromQuery($attribute->newInstance()->name);
+            }
             if ($name === Uri::class || is_a($name, SourceAttributeInterface::class, true)) {
                 return $attribute->newInstance();
             }

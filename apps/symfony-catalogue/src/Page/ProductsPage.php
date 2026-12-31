@@ -7,26 +7,23 @@ namespace App\Page;
 use App\Entity\Product;
 use Atom\Page\ActionResult;
 use Atom\Page\PageAction;
-use Atom\Page\Uri;
-use Atom\Symfony\Page;
-use Doctrine\ORM\EntityManagerInterface;
+use Atom\Page\PageRoute;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
+use Workshop\Catalogue\BrowsesProducts;
 
-final class ProductsPage extends Page
+#[PageRoute("/", name: "home")]
+#[PageRoute("/products", name: "products")]
+#[PageRoute("/products/{id}/delete", name: "product_delete")]
+final class ProductsPage extends CataloguePage
 {
-    public const string TEMPLATE = "index";
+    use BrowsesProducts;
 
-    public readonly ProductList $products;
+    public readonly ?Product $deleteProduct;
 
-    #[Uri("id")]
-    public readonly ?int $productId;
-
-    public function __construct(
-        private readonly EntityManagerInterface $db,
-        public readonly ?Product $deleteProduct,
-    ) {
-        $this->productId = $deleteProduct?->id;
-        $this->products = new ProductList(fn() => $db->getRepository(Product::class)->findBy([], ["id" => "DESC"]));
+    public function init(): void
+    {
+        $this->deleteProduct = $this->id === null ? null : $this->product();
+        $this->loadProducts($this->db->getRepository(Product::class)->findAll());
     }
 
     #[PageAction]

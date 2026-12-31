@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Atom\Yii3;
 
 use Atom\Components\Components;
+use Atom\Page\PageViewLocator;
 use Atom\View\Component\ComponentInterface;
 use Atom\View\Component\ComponentRegistry;
 use Atom\View\Render\ViewRenderer;
@@ -65,6 +66,17 @@ final readonly class AtomView
         $path = $adjacent !== null && is_file($adjacent)
             ? $adjacent
             : $this->aliases->get("@src/Web/{$template}");
+        return $this->renderFile($path, $data, $status);
+    }
+
+    public function renderPage(RoutedPage $page, array $data): ResponseInterface
+    {
+        $directory = $this->directory === null ? null : $this->aliases->get($this->directory);
+        return $this->renderFile((new PageViewLocator())->locate($page, $directory), $data, $page->status);
+    }
+
+    private function renderFile(string $path, array $data, int $status): ResponseInterface
+    {
         $response = $this->responses->createResponse($status);
         $response->getBody()->write($this->renderer->renderFile($path, $data));
 

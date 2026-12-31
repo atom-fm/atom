@@ -20,6 +20,7 @@ use Atom\View\Component\ComponentHydrator;
 use Atom\View\Component\ComponentInterface;
 use Atom\View\Component\ComponentRegistry;
 use Atom\View\Component\FragmentOutlet;
+use Atom\View\Component\Slot;
 use Atom\View\Component\NameSuggestion;
 use Atom\View\Component\NewComponentFactory;
 use Atom\View\Component\TemplateOnlyComponent;
@@ -140,7 +141,7 @@ final readonly class ViewRenderer
         }
 
         if ($this->strictComponents && preg_match('/^[A-Z](?=[A-Z0-9_]*[a-z])[a-zA-Z0-9_]*$/D', $node->name)) {
-            $names = [...array_keys($this->components->all()), "FragmentOutlet"];
+            $names = [...array_keys($this->components->all()), "FragmentOutlet", "Slot"];
             throw new ViewRenderException(rtrim(
                 "Unknown component <{$node->name}>. " . NameSuggestion::for($node->name, $names)
             ));
@@ -163,7 +164,15 @@ final readonly class ViewRenderer
     private function resolveComponentClass(ElementNode $node): ?string
     {
         if ($this->components->has($node->name)) {
-            return $this->components->get($node->name);
+            $class = $this->components->get($node->name);
+            if (!is_a($class, ComponentInterface::class, true)) {
+                throw new ViewRenderException("Component <{$node->name}> ({$class}) must implement " . ComponentInterface::class . ".");
+            }
+            return $class;
+        }
+
+        if ($node->name === "Slot") {
+            return Slot::class;
         }
 
         if ($node->name === "FragmentOutlet") {

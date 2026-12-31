@@ -8,6 +8,8 @@ use Atom\View\Component\ComponentInterface;
 use Atom\View\Component\ComponentRegistry;
 use Atom\View\Component\ComponentRegistryException;
 use Atom\View\Component\ComponentSet;
+use Atom\View\Render\ViewRenderException;
+use Atom\View\Render\ViewRenderer;
 use PHPUnit\Framework\TestCase;
 use stdClass;
 
@@ -129,11 +131,33 @@ final class ComponentRegistryTest extends TestCase
         $registry->register("Alert", TestAlertComponent::class);
     }
 
-    public function testThrowsWhenComponentClassDoesNotImplementInterface(): void
+    public function testRegistrationDoesNotAutoloadComponents(): void
     {
-        $this->expectException(ComponentRegistryException::class);
+        $loads = [];
+        $loader = static function (string $class) use (&$loads): void {
+            if (str_starts_with($class, "Deferred\\")) {
+                $loads[] = $class;
+            }
+        };
+        spl_autoload_register($loader, true, true);
+        try {
+            $set = ComponentSet::from(["One" => "Deferred\\One"])->with("Two", "Deferred\\Two");
+            $registry = (new ComponentRegistry())->import($set)->register("Three", "Deferred\\Three")->seal();
+            self::assertSame("Deferred\\One", $registry->get("One"));
+            self::assertSame([], $loads);
+        } finally {
+            spl_autoload_unregister($loader);
+        }
+    }
 
-        (new ComponentRegistry())->register("Alert", stdClass::class);
+    public function testInvalidComponentFailsWhenRendered(): void
+    {
+        $registry = (new ComponentRegistry())->register("Alert", stdClass::class);
+        $view = new ViewRenderer(components: $registry);
+        self::assertSame("<p>OK</p>", $view->renderString("<p>OK</p>"));
+        $this->expectException(ViewRenderException::class);
+        $this->expectExceptionMessage("Component <Alert> (stdClass) must implement");
+        $view->renderString("<Alert />");
     }
 }
 

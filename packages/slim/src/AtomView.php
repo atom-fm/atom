@@ -6,6 +6,7 @@ namespace Atom\Slim;
 
 use Atom\Components\Components;
 use Atom\Components\FormCsrf;
+use Atom\Page\PageViewLocator;
 use Atom\View\Component\ComponentInterface;
 use Atom\View\Component\ComponentRegistry;
 use Atom\View\Render\ViewRenderer;
@@ -48,6 +49,10 @@ final readonly class AtomView
             "csrfToken" => $csrfToken,
             "formCsrf" => new FormCsrf("_csrf", $csrfToken),
         ] + $page->viewData();
+        if ($page instanceof RoutedPage) {
+            $file = (new PageViewLocator())->locate($page, $this->directory);
+            return $this->renderFile($response, $file, $data);
+        }
         if ($page::TEMPLATE !== null) {
             return $this->render($response, $page::TEMPLATE, $data);
         }

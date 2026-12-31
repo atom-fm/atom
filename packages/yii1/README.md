@@ -27,7 +27,53 @@ Register the renderer in the Yii application configuration. Keep a private, stab
 ],
 ~~~
 
-The component map is optional. Built-in Atom components are registered automatically. Add the trait to controllers that render Atom views. It handles Yii's final-extension check for .atom.html and delegates PHP views and layouts to Yii.
+The component map is optional. Built-in Atom components are registered automatically.
+
+## Discover pages
+
+The development adapter uses Atom Page 1.3. Discover trusted page directories before creating the Yii application. Merge the controller map and rules into the configuration above, placing page rules before catch-all patterns.
+
+~~~php
+$pages = Atom\Yii1\PageRoutes::discover(__DIR__ . "/src/Pages");
+$config["controllerMap"] = $pages->controllerMap() + ($config["controllerMap"] ?? []);
+$config["components"]["urlManager"] = [
+    "urlFormat" => "path",
+    "showScriptName" => false,
+    "useStrictParsing" => true,
+    "rules" => $pages->rules(),
+];
+Yii::createWebApplication($config)->run();
+~~~
+
+The adapter uses the controller ID `atom`. Page classes can declare multiple routes and need no application controller or action map.
+
+~~~php
+use Atom\Page\PageAction;
+use Atom\Page\PageRoute;
+use Atom\Page\Uri;
+use Atom\Yii1\RoutedPage;
+
+#[PageRoute("/products", name: "products")]
+final class ProductsPage extends RoutedPage
+{
+    #[Uri]
+    public int $page = 1;
+
+    #[PageAction]
+    public function next(): void
+    {
+        ++$this->page;
+    }
+}
+~~~
+
+Put `ProductsPage.atom.html` beside the class or pass a template directory to `controllerMap()`. Override `template()` to select another file. Yii still renders the layout and registers client scripts.
+
+The adapter restores session state and binds typed inputs before calling `init()`. Use `#[FromRoute]` for path parameters and `#[FromQuery]` for query inputs. Use `#[Uri]` to synchronize a property in both directions. Generate a link with `$page->url(["page" => 2])`. A form action that changes the URL returns updated HTML with `X-Atom-Uri` to Atom Client or a 303 redirect to an ordinary browser submission.
+
+## Existing controllers
+
+Add the trait to controllers that render Atom views. It handles Yii's final-extension check for .atom.html and delegates PHP views and layouts to Yii.
 
 ~~~php
 final class CounterController extends CController
@@ -43,7 +89,7 @@ final class CounterController extends CController
 
 Use the fully qualified class name in the action map when using Composer PSR-4. In your PHP layout call `Atom\Yii1\AtomClient::register()` before emitting the document. Yii publishes the scripts through CAssetManager and CClientScript adds Atom Client, MorphDOM and the adapter in that order. Keep the asset directory writable and use one atom:update-root per document.
 
-## Pages
+## Manual action pages
 
 ~~~php
 final class CounterPage extends Atom\Yii1\Page

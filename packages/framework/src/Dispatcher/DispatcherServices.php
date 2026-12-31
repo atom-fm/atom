@@ -8,6 +8,9 @@ use Atom\Di\Bindings;
 use Atom\Di\InjectionContext;
 use Atom\Di\Injector;
 use Atom\Di\ServiceProviderInterface;
+use Atom\Di\TypeFactory;
+use Atom\Di\TypeInfo;
+use Atom\Hydrator\Attributes\Dto;
 use Atom\Hydrator\HydrationPlanFactory;
 use Atom\Hydrator\RequestHydrator;
 use Atom\Hydrator\ValueCoercer;
@@ -29,101 +32,75 @@ final class DispatcherServices implements ServiceProviderInterface
 {
     public function register(Bindings $bindings): void
     {
-        $bindings->bind(Injector::class)
-            ->toFactory(fn(Injector $injector) => $injector)
+        $bindings->factory(Injector::class, fn(Injector $injector) => $injector)
             ->singleton();
 
-        $bindings->bind(InjectionContext::class)
-            ->toFactory(fn(Injector $injector, InjectionContext $context) => $context)
+        $bindings->factory(InjectionContext::class, fn(Injector $injector, InjectionContext $context) => $context)
             ->scoped();
 
-        $bindings->bind(HydrationPlanFactory::class)
-            ->toSelf()
-            ->singleton();
+        $bindings->type(HydrationPlanFactory::class)->singleton();
 
-        $bindings->bind(ValueCoercer::class)
-            ->toSelf()
-            ->singleton();
+        $bindings->type(ValueCoercer::class)->singleton();
 
-        $bindings->bind(RequestHydrator::class)
-            ->toSelf()
-            ->singleton();
+        $bindings->type(RequestHydrator::class)->singleton();
 
-        $bindings->bind(Router::class)
-            ->toSelf()
-            ->singleton();
+        $bindings->type(Router::class)->singleton();
 
-        $bindings->bind(ErrorPageHandlerInterface::class)
-            ->to(DefaultErrorPageHandler::class)
+        $bindings->type(ErrorPageHandlerInterface::class, DefaultErrorPageHandler::class)->scoped();
+
+        $bindings->factory(Request::class, fn() => Request::fromGlobals())
             ->scoped();
 
-        $bindings->bind(Request::class)
-            ->toFactory(fn() => Request::fromGlobals())
-            ->scoped();
+        $bindings->type(CookieJar::class)->scoped();
 
-        $bindings->bind(CookieJar::class)
-            ->toSelf()
-            ->scoped();
+        $bindings->type(TrustedProxyMiddleware::class)->scoped();
 
-        $bindings->bind(TrustedProxyMiddleware::class)
-            ->toSelf()
-            ->scoped();
+        $bindings->type(CorsMiddleware::class)->scoped();
 
-        $bindings->bind(CorsMiddleware::class)
-            ->toSelf()
-            ->scoped();
+        $bindings->type(RequestIdMiddleware::class)->scoped();
 
-        $bindings->bind(RequestIdMiddleware::class)
-            ->toSelf()
-            ->scoped();
+        $bindings->type(RequestBodyLimitMiddleware::class)->scoped();
 
-        $bindings->bind(RequestBodyLimitMiddleware::class)
-            ->toSelf()
-            ->scoped();
+        $bindings->type(TrustedHostMiddleware::class)->scoped();
 
-        $bindings->bind(TrustedHostMiddleware::class)
-            ->toSelf()
-            ->scoped();
+        $bindings->type(RateLimitMiddleware::class)->scoped();
 
-        $bindings->bind(RateLimitMiddleware::class)
-            ->toSelf()
-            ->scoped();
-
-        $bindings->bind(Response::class)
-            ->toFactory(fn(Injector $injector, InjectionContext $context) => new Response(
+        $bindings->factory(Response::class,
+            static fn(Injector $injector, InjectionContext $context) => new Response(
                 $injector->get(CookieJar::class, $context)
-            ))
-            ->scoped();
+            )
+        )->scoped();
 
-        $bindings->bind(ResponseEmitterInterface::class)
-            ->to(ResponseEmitter::class)
-            ->singleton();
+        $bindings->type(ResponseEmitterInterface::class, ResponseEmitter::class)->singleton();
 
-        $bindings->bind(ResultHandlerRegistry::class)
-            ->toSelf()
-            ->scoped();
+        $bindings->type(ResultHandlerRegistry::class)->scoped();
 
-        $bindings->bind(ResultConverter::class)
-            ->toSelf()
-            ->scoped();
+        $bindings->type(ResultConverter::class)->scoped();
 
-        $bindings->bind(RouteInvoker::class)
-            ->toSelf()
-            ->singleton();
+        $bindings->type(RouteInvoker::class)->singleton();
 
-        $bindings->bind(Dispatcher::class)
-            ->toFactory(static fn(Injector $injector, InjectionContext $context): Dispatcher => new Dispatcher(
+        $bindings->factory(Dispatcher::class,
+            static fn(Injector $injector, InjectionContext $context): Dispatcher => new Dispatcher(
                 $injector->get(Router::class, $context),
                 $injector,
                 $injector->get(RouteInvoker::class, $context),
                 $injector->get(ResultConverter::class, $context),
                 $context
-            ))
-            ->scoped();
+            )
+        )->scoped();
 
-        $bindings->bind(RequestHandlerInterface::class)
-            ->toExisting(Dispatcher::class);
+        $bindings->existing(RequestHandlerInterface::class, Dispatcher::class);
 
-        $bindings->addTypeFactory(DtoTypeFactory::create());
+        $bindings->addTypeFactory(self::dtoFactory());
+    }
+
+    /** @internal */
+    public static function dtoFactory(): TypeFactory
+    {
+        return TypeFactory::match(
+            static fn(TypeInfo $type): bool => $type->hasAttribute(Dto::class),
+            static fn(string $class, Injector $injector, InjectionContext $context): object =>
+                DtoTypeFactory::hydrate($class, $injector, $context),
+        );
     }
 }

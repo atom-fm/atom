@@ -45,12 +45,22 @@ try {
         await page.waitForFunction(() => window.morphed);
         await check(page, response, expected);
         await check(page, await page.reload(), expected);
+        if (process.argv.includes("--check-init")) {
+            assert.equal((await page.title()).match(/^Initial count (\d+)/)?.[1], expected.split("-")[1],
+                "init() saw the wrong restored count: " + await page.title());
+        }
     }
 
     await add("Add three", "draft.item.add(3, 'north', true)", "north-3-on");
     await add("Add four", "draft.item.add(4, 'south', false)", "south-7-off");
     const tab = await context.newPage();
     await check(tab, await tab.goto(url), "south-7-off");
+    if (process.argv.includes("--check-init")) {
+        await check(tab, await tab.goto(url + "?workspace=2"), "empty-0-off");
+        assert.match(await tab.title(), /^Initial count 0 in workspace 2(?: |$)/);
+        await check(tab, await tab.goto(url + "?workspace=1"), "south-7-off");
+        assert.equal((await tab.request.get(url + "?workspace=invalid")).status(), 400);
+    }
     const isolated = await browser.newPage();
     await check(isolated, await isolated.goto(url), "empty-0-off");
     assert.deepEqual(errors, []);

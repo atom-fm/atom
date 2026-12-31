@@ -15,12 +15,13 @@ final readonly class PageLifecycle
         private object $page,
         ?string $scope = null,
         private StateSerializerInterface $serializer = new JsonStateSerializer(),
+        private ?PageParameters $parameters = null,
     ) {
         $identity = [$page::class];
         if ($scope !== null) {
             $identity[] = $scope;
         }
-        $identity[] = (new UriBindings())->collect($page)["values"];
+        $identity[] = $parameters?->identity ?? (new UriBindings())->collect($page)["values"];
         $this->key = hash("sha256", serialize($identity));
     }
 
@@ -31,6 +32,8 @@ final readonly class PageLifecycle
     }
 
     /**
+     * @param null|Closure(): void $initialize Runs after state and request properties, before action dispatch.
+     * @param null|Closure(array, string): (object|string|null) $onUri Render or redirect with the new URL values and snapshot.
      * @param class-string $responseType Native action response class or interface
      * @param Closure(): (object|string) $render
      * @param Closure(?string): void $persist Null removes the session entry.
@@ -45,12 +48,16 @@ final readonly class PageLifecycle
         Closure $persist,
         ?Closure $onInvalidForm = null,
         ?Closure $onSaved = null,
+        ?Closure $initialize = null,
+        ?Closure $onUri = null,
     ): object|string {
         if (!$request->isSupported()) {
             throw new InvalidPageActionInputException("Unsupported page request method.");
         }
 
         $this->restore($state);
+        $this->parameters?->bind($this->page);
+        $initialize?->__invoke();
         $result = null;
         if ($request->method === "POST") {
             if (!is_string($request->action)) {
@@ -71,7 +78,8 @@ final readonly class PageLifecycle
                     }
                 },
             )?->result;
-            if ($result === null && $form instanceof BoundForm && $form->errors()->failed()) {
+            $invalid = $form instanceof BoundForm && $form->errors()->failed();
+            if ($result === null && $invalid) {
                 $onInvalidForm?->__invoke();
             }
             if ($result instanceof ActionResult && $onSaved !== null) {
@@ -79,6 +87,17 @@ final readonly class PageLifecycle
             }
             if ($result !== null && !$result instanceof $responseType) {
                 throw new LogicException("Page actions must return {$responseType} or null.");
+            }
+            if ($result === null && !$invalid && $onUri !== null && $this->parameters?->route !== null
+                && (new UriBindings())->hasBindings($this->page)) {
+                $navigation = $onUri(
+                    $this->parameters->urlValues($this->page),
+                    $this->serializer->serialize($this->page),
+                );
+                if ($navigation !== null) {
+                    // The host persists the fresh snapshot under the destination identity.
+                    return $navigation;
+                }
             }
         }
 

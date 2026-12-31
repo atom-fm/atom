@@ -19,7 +19,7 @@ final class TemplateOnlyTest extends TestCase
 
     private function registry(): ComponentRegistry
     {
-        return (new ComponentRegistry())->register("Slot", Slot::class);
+        return new ComponentRegistry();
     }
 
     public function testDiscoveryPairsClassesAndTemplates(): void
@@ -77,12 +77,13 @@ final class TemplateOnlyTest extends TestCase
         $registry->registerTemplate("Other", self::DIRECTORY . "/Panel.atom.html");
     }
 
-    public function testSlotIsOptInAndNativeSlotsPassThrough(): void
+    public function testSlotIsBuiltInAndNativeSlotsPassThrough(): void
     {
         $native = '<my-card><slot name="title">Fallback</slot><span slot="title">Title</span></my-card>';
         $view = new ViewRenderer(components: $this->registry(), strictComponents: true);
         self::assertSame($native, $view->renderString($native));
-        self::assertSame("<Slot />", (new ViewRenderer())->renderString("<Slot />"));
+        $registry = $this->registry()->register("Slot", Slot::class)->register("Label", Label::class);
+        self::assertSame("<b>Hi!</b>", (new ViewRenderer(components: $registry))->renderString('<Label text="Hi">!</Label>'));
         self::assertSame("<TextFeild />", (new ViewRenderer())->renderString("<TextFeild />"));
     }
 

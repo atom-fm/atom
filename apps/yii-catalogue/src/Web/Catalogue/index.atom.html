@@ -7,7 +7,42 @@
         <Alert variant="success" role="status">{{ $this->flashMessage() }}</Alert>
     @endif
 
-    @if($this->products->all() === [])
+    @if(isset($this->sortOptions) && $this->deleteProduct === null)
+        <div class="mb-4">
+            <Form csrf submit="apply" role="search">
+                <div class="row g-2 align-items-end">
+                    <div class="col-12 col-md">
+                        <label class="form-label" for="product-search">Search products</label>
+                        <input id="product-search" class="form-control" type="search" name="search"
+                               placeholder="Name or description" :value="$this->search">
+                    </div>
+                    <div class="col-8 col-md-4">
+                        <label class="form-label" for="product-sort">Sort by</label>
+                        <select class="form-select" id="product-sort" name="sort">
+                            @foreach($this->sortOptions as $key => $label)
+                                <option :value="$key" :selected="$key === $this->sort">{{ $label }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div class="col-4 col-md-auto">
+                        <Button type="submit" variant="primary" class="w-100">Apply</Button>
+                    </div>
+                </div>
+            </Form>
+            <div class="d-flex align-items-center justify-content-between mt-3">
+                <span class="text-secondary" aria-live="polite">{{ $this->products->count }} results</span>
+                @if($this->search !== "" || $this->sort !== "newest")
+                    <Form csrf submit="clear">
+                        <Button type="submit" appearance="outline" size="sm">Clear filters</Button>
+                    </Form>
+                @endif
+            </div>
+        </div>
+    @endif
+
+    @if($this->products->all() === [] && isset($this->sortOptions) && $this->search !== "")
+        <Alert>No matching products. Try another search.</Alert>
+    @elseif($this->products->all() === [])
         <Alert>No products yet. Add a product to start the catalogue.</Alert>
     @else
         <section class="row g-3" aria-label="Products">
@@ -26,6 +61,18 @@
                 </div>
             @endforeach
         </section>
+    @endif
+
+    @if(isset($this->sortOptions) && $this->deleteProduct === null && $this->products->pages > 1)
+        <nav class="d-flex align-items-center justify-content-center gap-3 mt-4" aria-label="Product pages">
+            <Form csrf submit="previous">
+                <Button type="submit" appearance="outline" :disabled="$this->page === 1">Previous</Button>
+            </Form>
+            <span>Page {{ $this->page }} of {{ $this->products->pages }}</span>
+            <Form csrf submit="next">
+                <Button type="submit" appearance="outline" :disabled="$this->page === $this->products->pages">Next</Button>
+            </Form>
+        </nav>
     @endif
 
     @if($this->deleteProduct !== null)

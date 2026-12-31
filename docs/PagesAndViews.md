@@ -57,7 +57,7 @@ Page templates and `TemplateComponent` `.atom.html` templates are parsed into an
 
 ### Cache page routes for production
 
-Run `php atom routes:cache` after installing dependencies in a release. The command writes `storage/page-routes.php`. Web requests with `APP_ENV=production` load this file when available. Regenerate it for every release that changes page routes or actions. Keep the generated file outside the public document root.
+Run `php atom routes:cache` after installing dependencies in a release. The command writes `storage/page-routes.php`. Web requests with `APP_ENV=production` or `APP_ENV=prod` load this file when available. Fully cached directories skip page and action discovery. Missing directories fall back to discovery. Regenerate it for every release that changes page routes or actions. Keep the generated file outside the public document root.
 
 Run `php atom routes:clear` to remove the cache and return to directory discovery. Both commands currently apply only to page routes. Controller routes are registered from PHP attributes on each application startup.
 

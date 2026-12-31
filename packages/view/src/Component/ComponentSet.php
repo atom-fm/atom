@@ -20,7 +20,9 @@ final readonly class ComponentSet implements \Countable, \IteratorAggregate
         $validated = [];
         foreach ($components as $name => $className) {
             $name = self::validName($name);
-            self::assertComponent($name, $className);
+            if (!is_string($className) || trim($className) === "") {
+                throw new ComponentRegistryException("Component '{$name}' requires a class name.");
+            }
 
             if (isset($validated[$name])) {
                 throw new ComponentRegistryException("Component '{$name}' is defined more than once in the set.");
@@ -109,15 +111,5 @@ final readonly class ComponentSet implements \Countable, \IteratorAggregate
         }
 
         return $name;
-    }
-
-    /** @param class-string<ComponentInterface> $className */
-    private static function assertComponent(string $name, string $className): void
-    {
-        if (!is_a($className, ComponentInterface::class, true)) {
-            throw new ComponentRegistryException(
-                "Component '{$name}' must implement " . ComponentInterface::class . "."
-            );
-        }
     }
 }

@@ -29,7 +29,18 @@ final readonly class PageActionHandler
         $this->initializer = new PageInitializer($injector, $context, $state, $input, $constructorParameters);
     }
 
-    public function handle(PageRenderer $pages, MatchedRoute $route, Request $request): mixed
+    /** Route entry point. Redirects and direct responses need no renderer. */
+    public function dispatch(MatchedRoute $route, Request $request): mixed
+    {
+        return $this->handle(null, $route, $request);
+    }
+
+    private function renderer(?PageRenderer $pages): PageRenderer
+    {
+        return $pages ?? $this->injector->get(PageRenderer::class, $this->context);
+    }
+
+    public function handle(?PageRenderer $pages, MatchedRoute $route, Request $request): mixed
     {
         $metadata = $route->getRouteEntry()->getMetadataOfType(PageRouteMetadata::class);
 
@@ -50,7 +61,7 @@ final readonly class PageActionHandler
             return $response;
         }
         if ($page->hasFormInputErrors()) {
-            return $pages->renderPrepared($page, $route->getRouteParams());
+            return $this->renderer($pages)->renderPrepared($page, $route->getRouteParams());
         }
 
         $dispatcher = new PageActionDispatcher(Page::class);
@@ -76,14 +87,14 @@ final readonly class PageActionHandler
         );
 
         return $this->resolveResult($invocation, $page, $pages, $route, $request)
-            ?? $pages->renderPrepared($page, $route->getRouteParams());
+            ?? $this->renderer($pages)->renderPrepared($page, $route->getRouteParams());
     }
 
     /** A null result keeps the current page and its submitted values. */
     private function resolveResult(
         ?PageActionInvocation $invocation,
         Page $page,
-        PageRenderer $pages,
+        ?PageRenderer $pages,
         MatchedRoute $route,
         Request $request
     ): mixed {
@@ -127,7 +138,7 @@ final readonly class PageActionHandler
     }
 
     private function navigate(
-        PageRenderer $pages,
+        ?PageRenderer $pages,
         Page $page,
         MatchedRoute $route,
         Request $request,
@@ -137,7 +148,7 @@ final readonly class PageActionHandler
         // URI bindings can change route parameters while keeping the same Page.
         if ($request->headers()->get("X-Requested-With") === "Atom"
             && ($destination === null || parse_url($url, PHP_URL_PATH) === $request->getPath())) {
-            $html = $pages->renderUpdated($page, $url, $route, $request);
+            $html = $this->renderer($pages)->renderUpdated($page, $url, $route, $request);
 
             return $html instanceof Response ? $html : (new Response())
                 ->content((string) $html)->header("X-Atom-Uri", $url)->header("Cache-Control", "no-store");

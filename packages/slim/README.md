@@ -1,6 +1,6 @@
 # Atom for Slim 4
 
-The adapter combines Atom View, Components, Client and Pages with Slim 4 and PSR-7. It requires PHP 8.4 with sessions. Bring your own PSR-7 implementation. The [Field Notes app](https://github.com/atom-fm/atom/blob/master/apps/slim-client/README.md) uses Slim PSR-7 and PHP-DI.
+The adapter combines Atom View, Components, Client and Pages with Slim 4 and PSR-7. It requires PHP 8.4 with sessions. Bring your own PSR-7 implementation. The [catalogue app](https://github.com/atom-fm/atom/blob/master/apps/slim-client/README.md) uses Slim PSR-7 and PHP-DI.
 
 ## Install
 
@@ -22,9 +22,44 @@ $pages = new PageResponder($views);
 AtomAssets::register($app);
 ```
 
-Pass a component map such as `["NotesLayout" => Layout::class]` as the second argument to AtomView to add application components before the registry is sealed. To render a template directly, return `$views->render($response, "Archive", $data)`. It resolves `Views/Archive.atom.html` and writes HTML to the supplied response.
+Pass a component map such as `["CatalogueLayout" => Layout::class]` as the second argument to AtomView to add application components before the registry is sealed. To render a template directly, return `$views->render($response, "Products", $data)`. It resolves `Views/Products.atom.html` and writes HTML to the supplied response.
 
-## Pages
+## Discover pages
+
+Discovery requires the local development versions of the Slim adapter and Atom Page 1.3. With the setup above, register the directory once.
+
+```php
+$routes = new Atom\Slim\PageRoutes($pages, static fn(string $class) => new $class());
+$routes->discover($app, __DIR__ . "/Pages");
+```
+
+With PHP-DI, pass `$container->make(...)` as the factory to create a fresh page for each render. Apply middleware through Slim route groups.
+
+```php
+use Atom\Page\PageAction;
+use Atom\Page\PageRoute;
+use Atom\Page\Uri;
+use Atom\Slim\RoutedPage;
+
+#[PageRoute("/products", name: "products")]
+final class ProductsPage extends RoutedPage
+{
+    #[Uri]
+    public int $page = 1;
+
+    #[PageAction]
+    public function next(): void
+    {
+        ++$this->page;
+    }
+}
+```
+
+Place `ProductsPage.atom.html` beside the class or in the configured view directory. Override `template()` to select a different file. Bind a form to `next` and use `$page->url(["page" => 2])` for a direct link.
+
+The responder restores session state and binds typed parameters before calling `init()`. Use `#[FromRoute]` or `#[FromQuery]` for input from a single source. Use `#[Uri]` for two-way synchronization. When an action changes the URL, Atom Client receives the destination HTML and `X-Atom-Uri`. Ordinary form submissions receive a 303 redirect. A failed CSRF check returns 403 before initialization.
+
+## Manual routes
 
 Map Slim routes to a fresh page instance per request. For the [counter example](https://github.com/atom-fm/atom/blob/master/packages/slim/tests/CounterPage.php), use the following route with the setup above.
 
@@ -34,11 +69,11 @@ $app->map(["GET", "POST"], "/counter/{id:[0-9]+}", function ($request, $response
 });
 ```
 
-By default, the responder looks for [CounterPage.atom.html](https://github.com/atom-fm/atom/blob/master/packages/slim/tests/CounterPage.atom.html) beside the page class. Set `public const string TEMPLATE = "FieldNotes";` to use a named view. Override `viewData()` to supply variables alongside `$page` and `$csrfToken`.
+By default, the responder looks for [CounterPage.atom.html](https://github.com/atom-fm/atom/blob/master/packages/slim/tests/CounterPage.atom.html) beside the page class. Set `public const string TEMPLATE = "index";` to use a named view. Override `viewData()` to supply variables alongside `$page` and `$csrfToken`.
 
 The responder reuses an active PHP session or starts one. It stores the CSRF token and page state under `$_SESSION["atom"]`. Public `#[Uri]` values and the page class identify the session entry for `#[State]` properties. Initialize these values from route parameters before dispatch. Tabs with the same key share state.
 
-GET and HEAD render the page. POST reads the parsed form body. Include a hidden `_csrf` field bound to `$csrfToken`. The Form component's `submit` value supplies `_action`. Invalid tokens render the page with status 403. Missing or invalid actions return 400. POST accepts `_action` expressions such as `save`, `add(2)` and `form.submit(true)`. Only public `#[PageAction]` methods on the page or initialized public child objects can run. Invalid targets, argument counts and types return HTTP 400. See the [shared lifecycle](https://github.com/atom-fm/page#shared-page-lifecycle). Apply authorization in the host application.
+GET and HEAD render the page. POST reads the parsed form body. Include a hidden `_csrf` field bound to `$csrfToken`. The Form component's `submit` value supplies `_action`. Invalid tokens return status 403. Missing or invalid actions return 400. POST accepts `_action` expressions such as `save`, `add(2)` and `form.submit(true)`. Only public `#[PageAction]` methods on the page or initialized public child objects can run. Invalid targets, argument counts and types return HTTP 400. See the [shared lifecycle](https://github.com/atom-fm/page#shared-page-lifecycle). Apply authorization in the host application.
 
 Return a PSR-7 response from an action to redirect, or return null to render the page again.
 

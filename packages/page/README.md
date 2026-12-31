@@ -8,9 +8,46 @@
 composer require "atom-fm/page:^1.1"
 ```
 
+## Routing and discovery
+
+`#[PageRoute("/articles/{id}", name: "article")]` can be repeated on a concrete page class. Pass `actions: false` to expose a read-only route on a class that also handles form submissions.
+
+```php
+$routes = (new \Atom\Page\PageDiscovery())->discover($directory, MyPage::class);
+$plans = (new \Atom\Page\PageRouteCompiler())->compile($routes);
+foreach ($plans as $plan) {
+    // Translate $plan->descriptor->path, $plan->placeholders and
+    // $plan->actionMethods to the host router's rules.
+}
+```
+
+Discovery loads PHP files recursively. Use a trusted directory containing page classes. The optional second argument limits matches to subclasses or implementations of the supplied type. Descriptors include the path, class, name, title, description and middleware. The host adapter translates parameters and enforces HTTP methods and middleware. Action discovery follows public typed nested objects up to two levels by default.
+
+The compiler orders routes by specificity and rejects duplicate names, ambiguous path shapes and missing bindings. Match the compiled plan with the host router, then pass its parameters to the lifecycle.
+
+```php
+$parameters = $plan->parameters($page, $pathValues, $queryValues);
+$lifecycle = new \Atom\Page\PageLifecycle($page, $routeId, parameters: $parameters);
+// Read stored state with $lifecycle->key and pass initialize: $page->init(...) to run().
+```
+
+The lifecycle uses typed input values to identify state. It restores the stored snapshot, assigns request properties, calls the optional initializer, and then binds forms and dispatches actions. Select templates inside the render callback to observe the final page state.
+
+## Two-way URL binding
+
+For compiled routes, pass an `onUri` callback to `PageLifecycle::run()`. A successful POST action returning null on a page with `#[Uri]` properties supplies the destination values and serialized snapshot to this callback. Validation failures, saved results and explicit responses bypass it.
+
+`$parameters->urlValues($page, ["page" => 2])` builds values for the host router without changing the object. It accepts property names or URI aliases, preserves matched `FromRoute` and supplied `FromQuery` parameters, and drops optional URI query values that equal their declared defaults. Unbound query parameters are omitted.
+
+Return rendered HTML or a redirect and save the snapshot under the destination identity. Returning null keeps the ordinary render and persistence flow.
+
 ## Page attributes
 
-- `#[Uri]` declares named URI values. `UriBindings::collect()` gives the host router values and defaults for URL generation. The host supplies its own request hydration and URL generation.
+- `#[FromRoute("id")]` takes a value only from a matched path placeholder. Other routes on the class keep the property default.
+- `#[FromQuery("q")]` takes a value only from the query string.
+- Compiled bindings support public writable `int` and `string` properties, including nullable ones. `#[Uri]` uses the path if the route declares a matching placeholder and otherwise uses the query. Invalid inputs raise `InvalidPageParameterException` with the input source.
+
+- `#[Uri]` declares named URI values. `UriBindings::collect()` gives the host router values and defaults for URL generation. The host supplies URL generation.
 - `#[State]` declares values to carry between requests. `StateSerializerInterface` defines serialization for plain objects. `JsonStateSerializer` reads and writes the existing Atom base64url JSON format. The encoding provides no integrity or authorization guarantees. Keep authoritative data on the server and choose how to protect or store state in the host application.
 - `#[PageAction]` declares callable methods and their HTTP methods. `PageActionParser` parses an expression into a `PageActionCall`. `PageActionDispatcher` resolves and invokes the annotated method described by that call. Hosts can implement `PageActionInvokerInterface` to bind arguments and resolve services through their own container.
 

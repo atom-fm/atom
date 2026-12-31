@@ -33,7 +33,66 @@ atom_assets:
 
 Load the deferred scripts `/assets/atom.js`, `/assets/morphdom.js` and `/assets/atom-morphdom.js` in that order. The [catalogue layout](https://github.com/atom-fm/atom/blob/master/apps/symfony-catalogue/src/View/CatalogueLayout.atom.html) also uses the Tabler and dialog styles and places navigation inside `atom:update-root`.
 
-## Returning a page
+## Discovered pages
+
+Add the directories containing your page classes to `config/packages/atom.yaml`.
+
+```yaml
+atom:
+    page_directories:
+        - '%kernel.project_dir%/src/Page'
+```
+
+Import the route collection in `config/routes.yaml`.
+
+```yaml
+atom_pages:
+    resource: Atom\Symfony\PageRoutes
+    type: service
+```
+
+For example, create `src/Page/ArticlesPage.php`.
+
+```php
+<?php
+
+namespace App\Page;
+
+use Atom\Page\PageAction;
+use Atom\Page\PageRoute;
+use Atom\Page\Uri;
+use Atom\Symfony\RoutedPage;
+
+#[PageRoute("/articles", name: "articles")]
+final class ArticlesPage extends RoutedPage
+{
+    #[Uri]
+    public int $page = 1;
+
+    #[PageAction]
+    public function next(): void
+    {
+        ++$this->page;
+    }
+}
+```
+
+Put the following in `ArticlesPage.atom.html` in the configured template directory or beside the class. Override `template()` for a custom filename or an absolute file path.
+
+```html
+<main atom:update-root>
+    <p>Page {{ $page->page }}</p>
+    <Form csrf submit="next"><Button type="submit">Next</Button></Form>
+</main>
+```
+
+Symfony discovers pages during container compilation. Each render uses a fresh, autowired page. Keep the classes in an autoloadable namespace and configure constructor dependencies as Symfony services. Run `php bin/console debug:router` to inspect routes. Rebuild the production cache when routes change.
+
+`#[FromRoute]` reads path parameters and `#[FromQuery]` reads query parameters. `#[Uri]` supports two-way binding to a matching placeholder or a query field. The adapter restores state and binds typed values before `init()`. Use `$this->url(["page" => 2])` to generate a link without changing state.
+
+A successful action changing URI values returns fresh HTML with `X-Atom-Uri` to Atom Client. An ordinary form POST receives a 303 redirect. Default values are omitted. Validation failures preserve the submitted form. Existing Symfony access controls still apply. Use `actions: false` to make a route read-only.
+
+## Returning a page from a controller
 
 Create a new page per request. Exclude page models with runtime constructor arguments from Symfony service discovery, as in [services.yaml](https://github.com/atom-fm/atom/blob/master/apps/symfony-catalogue/config/services.yaml).
 

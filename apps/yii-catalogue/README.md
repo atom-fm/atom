@@ -15,11 +15,16 @@ php -S 127.0.0.1:8040 -t public public/index.php
 
 Open [the catalogue](http://127.0.0.1:8040/products). Try adding a product, then reload to see it again. The database lives in the git-ignored `runtime/catalogue.sqlite`. Running the seed command again skips the sample names already present.
 
+## Browse the catalogue
+
+A fresh seed adds nine products, six per page. Use Next to reach `/products?page=2`, or search for steel and sort by descending price to get `/products?q=steel&sort=price-desc`. Reload, Back and Forward restore the list. The [list controls](../shared/catalogue/BrowsesProducts.php) are shared with Yii2 and Symfony. This small demo filters, sorts and paginates the Active Record results in PHP.
+
 ## Follow the request
 
-- [Routes](config/common/routes.php) map the catalogue and create form to [CatalogueController](src/Web/Catalogue/CatalogueController.php).
+- [Routes](config/common/routes.php) discover `#[PageRoute]` attributes on [ProductsPage](src/Web/Catalogue/ProductsPage.php) and [ProductFormPage](src/Web/Catalogue/ProductFormPage.php). The adapter creates a fresh page and binds the product ID before `init()`. Missing products return 404.
+- GET and POST now use the same route names. Use `products.create`, `products.edit` and `products.confirm-delete` in place of the old POST names `products.store`, `products.update` and `products.delete`. The URL paths are unchanged.
 - [ProductInput](src/Catalogue/ProductInput.php) defines the Yii validation rules. [Products](src/Catalogue/Products.php) uses the Yii Active Record [Product model](src/Catalogue/Product.php) for reads and writes. Active Record registers the configured SQLite connection as its default during Yii bootstrap. Prices are saved as integer cents.
-- [Yii web DI](config/web/di/atom-view.php) registers the layout through [atom-fm/yii3](../../packages/yii3/README.md). The controller passes [ProductsPage](src/Web/Catalogue/ProductsPage.php) or [ProductFormPage](src/Web/Catalogue/ProductFormPage.php) to the package responder. The pages use the existing index and form templates. The 404 handler uses AtomView directly.
+- [Yii web DI](config/web/di/atom-view.php) registers the layout through [atom-fm/yii3](../../packages/yii3/README.md). The pages use the existing index and form templates. The 404 handler uses AtomView directly.
 - The [migration](src/Migration/M261210000001CreateProduct.php) manages the table. The [seed command](src/Console/SeedProducts.php) populates the sample catalogue separately.
 
 Yii3 rejects submissions with an invalid CSRF token. A form with invalid product data returns 422 with inline errors. A valid submission redirects to the catalogue with 303.

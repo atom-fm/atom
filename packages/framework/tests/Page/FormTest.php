@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Atom\Tests\Page;
 
+use Atom\Di\Bindings;
 use Atom\Di\InjectionContext;
 use Atom\Di\Injector;
 use Atom\Http\Request;
@@ -291,6 +292,28 @@ final class FormTest extends TestCase
         $context->set(SessionInterface::class, $session);
 
         return new PageRenderer(new Injector(), $context);
+    }
+
+    public function testSuccessfulFormRedirectDoesNotResolveRenderer(): void
+    {
+        $router = new \Atom\Router\Router();
+        (new \Atom\Page\PageRouteRegistrar())->register($router, [
+            new \Atom\Page\PageDescriptor('/form', ActionResultPage::class),
+        ]);
+        $route = (new \Atom\Router\RouteMatcher($router))->match('POST', '/form')->matchedRoute;
+        self::assertNotNull($route);
+        self::assertSame('dispatch', $route->getRouteAction()->methodName);
+        $request = new Request('POST', '/form', parsedBody: [
+            '_action' => 'form.save', 'name' => 'Valid', 'notes' => 'redirect',
+        ]);
+        $context = new InjectionContext();
+        $context->set(Request::class, $request);
+        $context->set(SessionInterface::class, new ArraySession());
+        $bindings = new Bindings();
+        $bindings->factory(PageRenderer::class, static fn() => self::fail('Unexpected renderer resolution.'));
+        $response = (new PageActionHandler(new Injector($bindings), $context))->dispatch($route, $request);
+        self::assertInstanceOf(Response::class, $response);
+        self::assertSame(303, $response->getStatus());
     }
 
     public function testPostStopsWhenInitReturnsAResponse(): void

@@ -133,15 +133,13 @@ It uses ordinary render variables and needs no PHP class.
 </section>
 ```
 
-Register a trusted directory and enable the optional `Slot` shorthand.
+Register a trusted directory. The Slot component is built in.
 
 ```php
 use Atom\View\Component\ComponentRegistry;
-use Atom\View\Component\Slot;
 use Atom\View\Render\ViewRenderer;
 
 $registry = (new ComponentRegistry())
-    ->register("Slot", Slot::class)
     ->discover(__DIR__ . "/Components")
     ->seal();
 
@@ -163,11 +161,14 @@ properties, context injection or an attribute bag, use a PHP component.
 
 `<Slot />` renders the default `$content`. Use `<Slot name="actions" />` for named
 content and `:variables` to pass data back to the caller. The same shorthand works in
-class-backed templates with fragment properties. Registration is case-sensitive.
+class-backed templates with fragment properties. The name is case-sensitive.
 Native `<slot>` elements and HTML `slot` attributes remain untouched. Without the
 shorthand you can always use `<FragmentOutlet :fragment="$content" />`.
 
 ### Registration and discovery
+
+Component sets and explicit registrations store class names without autoloading them.
+The renderer checks the component interface when it encounters a registered tag.
 
 - To register one file, call `$registry->registerTemplate("Panel", $path)` before sealing.
 - `discover($directory)` recursively registers PascalCase `*.atom.html` files by their

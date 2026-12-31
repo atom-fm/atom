@@ -17,6 +17,8 @@ $app = AppFactory::create();
 $views = new AtomView(__DIR__);
 $pages = new PageResponder($views);
 AtomAssets::register($app);
+$routes = new Atom\Slim\PageRoutes($pages, static fn(string $class) => new $class());
+$routes->discover($app, __DIR__ . "/Pages");
 $app->map(["GET", "POST", "PUT"], "/counter/{id}", static function (
     ServerRequestInterface $request,
     ResponseInterface $response,
@@ -51,6 +53,27 @@ try {
         throw new RuntimeException("Expected a rendered counter and CSRF field.");
     }
     $token = $matches[1];
+    $visit = static function (string $slug, string $method = "GET", bool $atom = true) use ($app, $token): ResponseInterface {
+        $request = (new ServerRequestFactory())->createServerRequest($method, "/articles/{$slug}");
+        if ($method === "POST") {
+            $request = $request->withParsedBody(["_csrf" => $token, "_action" => "advance"]);
+        }
+        return $app->handle($atom ? $request->withHeader("X-Requested-With", "Atom") : $request);
+    };
+    $update = $visit("first", "POST");
+    $html = (string) $update->getBody();
+    if ($update->getHeaderLine("X-Atom-Uri") !== "/articles/second"
+        || !str_contains($html, 'href="/articles/second"')
+        || !str_contains($html, "second 1")
+        || !str_contains((string) $visit("second")->getBody(), "second 1")
+        || !str_contains((string) $visit("first")->getBody(), "first 0")) {
+        throw new RuntimeException("Unexpected URI or state after page navigation.");
+    }
+    $redirect = $visit("first", "POST", false);
+    if ($redirect->getStatusCode() !== 303 || $redirect->getHeaderLine("Location") !== "/articles/second") {
+        throw new RuntimeException("Expected redirect to the updated article.");
+    }
+
     $send("POST", 1, ["_action" => "increment"], 403);
     $send("POST", 1, ["_action" => "increment", "_csrf" => ["bad"]], 403);
     $send("PUT", 1, [], 405);

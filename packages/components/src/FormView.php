@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Atom\Components;
 
 use Atom\Page\Form as PageForm;
-use Atom\Profiler\Profile;
 use Atom\View\Ast\AttributeSpreadNode;
 use Atom\View\Ast\ElementNode;
 use Atom\View\Ast\TemplateNode;
@@ -58,21 +57,12 @@ final class FormView extends StructuralComponent
             throw new ViewRenderException("Cannot find form template '{$path}' for '{$reflection->getName()}'.");
         }
 
-        return Templates::remember($path, function () use ($path, $reflection): TemplateNode {
+        return Templates::rememberComponent($path, $reflection->getName(), static function () use ($path): TemplateNode {
             $source = file_get_contents($path);
             if ($source === false) {
                 throw new ViewRenderException("Cannot read form template '{$path}'.");
             }
-            $parse = fn(): TemplateNode => (new ViewParser())->parse($source);
-            if (!class_exists(Profile::class)) {
-                return $parse();
-            }
-
-            return Profile::measure(
-                "view.parse",
-                $parse,
-                ["form" => $reflection->getName(), "template" => $path]
-            );
+            return (new ViewParser())->parse($source);
         });
     }
 }

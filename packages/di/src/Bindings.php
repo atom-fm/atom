@@ -37,23 +37,23 @@ final class Bindings implements IteratorAggregate
 
     public function type(string $token, ?string $className = null): BindingRegistration
     {
-        return $this->bind($token)->to($className);
+        return $this->setProvider(Provider::type($token, $className));
     }
 
     public function value(string $token, mixed $value): self
     {
-        $this->setProvider(Provider::value($token, $value));
+        $this->store(Provider::value($token, $value));
         return $this;
     }
 
     public function factory(string $token, callable $factory): BindingRegistration
     {
-        return $this->bind($token)->toFactory($factory);
+        return $this->setProvider(Provider::factory($token, $factory));
     }
 
     public function existing(string $token, string $existingToken): self
     {
-        $this->setProvider(Provider::existing($token, $existingToken));
+        $this->store(Provider::existing($token, $existingToken));
         return $this;
     }
 
@@ -65,9 +65,15 @@ final class Bindings implements IteratorAggregate
 
     public function setProvider(Provider $provider): BindingRegistration
     {
+        $this->store($provider);
+        return new BindingRegistration($this, $provider);
+    }
+
+    /** @internal Store a provider when no fluent registration is needed. */
+    public function store(Provider $provider): void
+    {
         $this->providers[$provider->token] = $provider;
         $this->revisions[$provider->token] = $this->revision($provider->token) + 1;
-        return new BindingRegistration($this, $provider);
     }
 
     /** @internal */

@@ -7,13 +7,39 @@ namespace Atom\Page\Tests;
 use Atom\Page\BoundForm;
 use Atom\Page\InvalidPageActionInputException;
 use Atom\Page\PageAction;
+use Atom\Page\PageDescriptor;
 use Atom\Page\PageLifecycle;
+use Atom\Page\PageRouteCompiler;
+use Atom\Page\Uri;
 use Atom\Page\PageRequest;
 use PHPUnit\Framework\TestCase;
 use stdClass;
 
 final class BoundFormTest extends TestCase
 {
+    public function testUriNavigationIsSkippedForValidationErrors(): void
+    {
+        $page = new class {
+            #[Uri]
+            public int $page = 1;
+            public SampleInput $form;
+        };
+        $page->form = new SampleInput();
+        [$plan] = (new PageRouteCompiler())->compile([new PageDescriptor("/form", $page::class)]);
+        $lifecycle = new PageLifecycle($page, parameters: $plan->parameters($page, [], ["page" => "2"]));
+        $submit = fn(string $name) => $lifecycle->run(
+            new PageRequest("POST", "form.submit", ["name" => $name]),
+            null,
+            stdClass::class,
+            fn() => "form",
+            static function (): void {},
+            onUri: fn(array $values, string $state) => "page " . $values["page"],
+        );
+
+        self::assertSame("form", $submit(""));
+        self::assertSame("page 2", $submit("Alice"));
+    }
+
     public function testOnlyTheTargetFormBindsListedFieldsBeforeValidation(): void
     {
         $form = new SampleInput();

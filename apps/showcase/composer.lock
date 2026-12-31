@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "f6e70aa6e608a313e6651a603ee2e78b",
+    "content-hash": "9ad86b67f49c29b301a4a595fe5df399",
     "packages": [
         {
             "name": "atom-fm/client",
@@ -260,7 +260,7 @@
                 "atom-fm/di": "^1.2",
                 "atom-fm/mail": "^1.0.1",
                 "atom-fm/orm": "^2.3",
-                "atom-fm/page": "^1.0",
+                "atom-fm/page": "^1.3",
                 "atom-fm/profiler": "^1.0",
                 "atom-fm/sql": "^2.1",
                 "atom-fm/validation": "^1.0",
@@ -464,17 +464,10 @@
         },
         {
             "name": "atom-fm/page",
-            "version": "v1.0.0",
-            "source": {
-                "type": "git",
-                "url": "https://github.com/atom-fm/page.git",
-                "reference": "1a348f3172fe96d6e2a518e061ed283643045482"
-            },
+            "version": "1.3.0",
             "dist": {
-                "type": "zip",
-                "url": "https://api.github.com/repos/atom-fm/page/zipball/1a348f3172fe96d6e2a518e061ed283643045482",
-                "reference": "1a348f3172fe96d6e2a518e061ed283643045482",
-                "shasum": ""
+                "type": "path",
+                "url": "../../packages/page"
             },
             "require": {
                 "php": "^8.4"
@@ -483,21 +476,32 @@
                 "phpunit/phpunit": "^11.0"
             },
             "type": "library",
+            "extra": {
+                "branch-alias": {
+                    "dev-master": "1.1.x-dev"
+                }
+            },
             "autoload": {
                 "psr-4": {
                     "Atom\\Page\\": "src/"
                 }
             },
-            "notification-url": "https://packagist.org/downloads/",
+            "scripts": {
+                "test": [
+                    "phpunit"
+                ]
+            },
             "license": [
                 "MIT"
             ],
-            "description": "Framework-independent page actions, state, and URI bindings",
+            "description": "Framework-independent page lifecycle, actions, state and URI bindings",
             "support": {
-                "issues": "https://github.com/atom-fm/page/issues",
-                "source": "https://github.com/atom-fm/page/tree/v1.0.0"
+                "issues": "https://github.com/atom-fm/atom/issues",
+                "source": "https://github.com/atom-fm/atom/tree/master/packages/page"
             },
-            "time": "2026-12-10T18:25:56+00:00"
+            "transport-options": {
+                "relative": true
+            }
         },
         {
             "name": "atom-fm/profiler",
@@ -664,7 +668,7 @@
             "type": "library",
             "extra": {
                 "branch-alias": {
-                    "dev-master": "1.2.x-dev"
+                    "dev-master": "1.3.x-dev"
                 }
             },
             "autoload": {

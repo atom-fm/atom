@@ -55,10 +55,18 @@ final class CounterController extends CController
 
 $_SERVER["SCRIPT_NAME"] = "/index.php";
 $_SERVER["HTTP_HOST"] = "localhost";
+$pages = Atom\Yii1\PageRoutes::discover(__DIR__ . "/Pages");
 $app = Yii::createWebApplication([
+    "controllerMap" => $pages->controllerMap(),
     "basePath" => __DIR__,
     "components" => [
         "request" => ["scriptUrl" => "/index.php", "enableCsrfValidation" => true],
+        "urlManager" => [
+            "urlFormat" => "path",
+            "showScriptName" => false,
+            "useStrictParsing" => true,
+            "rules" => $pages->rules(),
+        ],
         "viewRenderer" => ["class" => AtomViewRenderer::class],
     ],
 ]);
@@ -79,6 +87,31 @@ function sendPage(string $method, int $item, mixed $action = null): string
 }
 
 try {
+    $visit = static function (string $slug, string $method = "GET", bool $atom = true) use ($app, $pages): string {
+        http_response_code(200);
+        $_SERVER["REQUEST_METHOD"] = $method;
+        $_SERVER["HTTP_X_REQUESTED_WITH"] = $atom ? "Atom" : "";
+        $_GET = ["slug" => $slug];
+        $_POST = $method === "POST" ? ["_action" => "advance"] : [];
+        ob_start();
+        try {
+            $app->runController(array_values($pages->rules())[0]);
+            return ob_get_contents();
+        } finally {
+            ob_end_clean();
+        }
+    };
+    $update = $visit("first", "POST");
+    if (!str_contains($update, 'href="/articles/second"')
+        || !str_contains($update, "second 1")
+        || !str_contains($visit("second"), "second 1")
+        || !str_contains($visit("first"), "first 0")) {
+        throw new RuntimeException("Unexpected URI or session state after navigation: {$update}");
+    }
+    if ($visit("first", "POST", false) !== "" || http_response_code() !== 303) {
+        throw new RuntimeException("Expected a redirect for an ordinary form submission.");
+    }
+    http_response_code(200);
     $includePath = Yii::$enableIncludePath;
     $html = sendPage("GET", 1, "add(9)");
     foreach (["<main>", "<button", "Count 0", "&lt;counter&gt;"] as $part) {

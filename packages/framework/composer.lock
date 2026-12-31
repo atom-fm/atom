@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "a8edbcce1688d3c31e85328204475c43",
+    "content-hash": "c715a698840b1b18e8578cf528be3844",
     "packages": [
         {
             "name": "atom-fm/client",
@@ -292,7 +292,7 @@
         },
         {
             "name": "atom-fm/page",
-            "version": "1.1.1",
+            "version": "1.3.0",
             "dist": {
                 "type": "path",
                 "url": "../page"
@@ -327,57 +327,6 @@
                 "issues": "https://github.com/atom-fm/atom/issues",
                 "source": "https://github.com/atom-fm/atom/tree/master/packages/page"
             },
-            "transport-options": {
-                "symlink": true,
-                "relative": true
-            }
-        },
-        {
-            "name": "atom-fm/profiler",
-            "version": "1.0.x-dev",
-            "dist": {
-                "type": "path",
-                "url": "../profiler"
-            },
-            "require": {
-                "php": "^8.4"
-            },
-            "require-dev": {
-                "phpstan/phpstan": "^2.2",
-                "phpunit/phpunit": "^11.0"
-            },
-            "type": "library",
-            "extra": {
-                "branch-alias": {
-                    "dev-master": "0.1.x-dev"
-                }
-            },
-            "autoload": {
-                "psr-4": {
-                    "Atom\\Profiler\\": "src/"
-                }
-            },
-            "autoload-dev": {
-                "psr-4": {
-                    "Atom\\Tests\\Profiler\\": "tests/"
-                }
-            },
-            "scripts": {
-                "test": [
-                    "phpunit"
-                ],
-                "analyse": [
-                    "phpstan analyse --memory-limit=512M"
-                ],
-                "check": [
-                    "@analyse",
-                    "@test"
-                ]
-            },
-            "license": [
-                "MIT"
-            ],
-            "description": "In-process timing spans and summaries for PHP",
             "transport-options": {
                 "symlink": true,
                 "relative": true
@@ -1695,6 +1644,57 @@
         }
     ],
     "packages-dev": [
+        {
+            "name": "atom-fm/profiler",
+            "version": "1.0.x-dev",
+            "dist": {
+                "type": "path",
+                "url": "../profiler"
+            },
+            "require": {
+                "php": "^8.4"
+            },
+            "require-dev": {
+                "phpstan/phpstan": "^2.2",
+                "phpunit/phpunit": "^11.0"
+            },
+            "type": "library",
+            "extra": {
+                "branch-alias": {
+                    "dev-master": "0.1.x-dev"
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Atom\\Profiler\\": "src/"
+                }
+            },
+            "autoload-dev": {
+                "psr-4": {
+                    "Atom\\Tests\\Profiler\\": "tests/"
+                }
+            },
+            "scripts": {
+                "test": [
+                    "phpunit"
+                ],
+                "analyse": [
+                    "phpstan analyse --memory-limit=512M"
+                ],
+                "check": [
+                    "@analyse",
+                    "@test"
+                ]
+            },
+            "license": [
+                "MIT"
+            ],
+            "description": "In-process timing spans and summaries for PHP",
+            "transport-options": {
+                "symlink": true,
+                "relative": true
+            }
+        },
         {
             "name": "doctrine/annotations",
             "version": "2.0.2",

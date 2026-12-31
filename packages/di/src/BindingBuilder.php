@@ -22,8 +22,7 @@ final readonly class BindingBuilder
 
     public function toValue(mixed $value): Bindings
     {
-        $this->bindings->setProvider(Provider::value($this->token, $value));
-        return $this->bindings;
+        return $this->bindings->value($this->token, $value);
     }
 
     public function toFactory(callable $factory): BindingRegistration
@@ -33,7 +32,6 @@ final readonly class BindingBuilder
 
     public function toExisting(string $existingToken): Bindings
     {
-        $this->bindings->setProvider(Provider::existing($this->token, $existingToken));
-        return $this->bindings;
+        return $this->bindings->existing($this->token, $existingToken);
     }
 }

@@ -31,6 +31,16 @@ use PHPUnit\Framework\TestCase;
 
 final class RequestHydratorTest extends TestCase
 {
+    public function testSharedPageSourcesUseNativeBindingRules(): void
+    {
+        $input = (new RequestHydrator())->hydrate(SharedPageInput::class, new HydrationContext(
+            route: ["id" => "42"],
+            query: ["id" => "99", "q" => "example"],
+        ));
+        self::assertSame(42, $input->productId);
+        self::assertSame("example", $input->search);
+    }
+
     public function testDtoLookupsReusePlansAndKeepNonDtoClassesAvailableForHydration(): void
     {
         $plans = new HydrationPlanFactory();
@@ -584,4 +594,13 @@ class BaseInput
 final class InheritedInput extends BaseInput
 {
     public function __construct(public string $name) {}
+}
+
+final class SharedPageInput
+{
+    #[\Atom\Page\FromRoute("id")]
+    public int $productId;
+
+    #[\Atom\Page\FromQuery("q")]
+    public string $search;
 }

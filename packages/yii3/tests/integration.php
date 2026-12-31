@@ -2,14 +2,23 @@
 
 declare(strict_types=1);
 
+use Atom\Page\PageDiscovery;
+use Atom\Page\PageRouteCompiler;
 use Atom\Yii3\AtomAssets;
 use Atom\Yii3\AtomView;
+use Atom\Yii3\PageEndpoint;
 use Atom\Yii3\PageResponder;
+use Atom\Yii3\PageRoutes;
 use HttpSoft\Message\ResponseFactory;
 use HttpSoft\Message\ServerRequest;
 use HttpSoft\Message\StreamFactory;
 use Yiisoft\Aliases\Aliases;
 use Yiisoft\Csrf\CsrfTokenInterface;
+use Psr\Container\ContainerInterface;
+use Yiisoft\Router\CurrentRoute;
+use Yiisoft\Router\FastRoute\UrlGenerator;
+use Yiisoft\Router\RouteCollection;
+use Yiisoft\Router\RouteCollector;
 use Yiisoft\Session\Session;
 
 require dirname(__DIR__) . "/vendor/autoload.php";
@@ -48,7 +57,36 @@ try {
     if ($pages->respond(new ServerRequest(method: "PUT"), new CounterPage(1))->getStatusCode() !== 405) {
         throw new RuntimeException("Unsupported HTTP method accepted.");
     }
+
+    $routes = PageRoutes::discover(__DIR__ . "/Pages");
+    $collection = new RouteCollection((new RouteCollector())->addRoute(...$routes));
+    $urls = new UrlGenerator($collection);
+    [$plan] = (new PageRouteCompiler())->compile((new PageDiscovery())->discover(__DIR__ . "/Pages"));
+    $container = new class implements ContainerInterface {
+        public function has(string $id): bool { return false; }
+        public function get(string $id): mixed { throw new LogicException("Unexpected dependency: {$id}"); }
+    };
+    $visit = static function (string $slug, string $method = "GET", bool $atom = true)
+        use ($collection, $container, $urls, $pages, $responses, $plan) {
+        $current = new CurrentRoute();
+        $current->setRouteWithArguments($collection->getRoute("article"), ["slug" => $slug]);
+        $endpoint = new PageEndpoint($container, $current, $urls, $pages, $responses);
+        $request = new ServerRequest(method: $method, parsedBody: ["_action" => "advance"]);
+        return $endpoint->handle($atom ? $request->withHeader("X-Requested-With", "Atom") : $request, $plan);
+    };
+    $update = $visit("first", "POST");
+    if ($update->getHeaderLine("X-Atom-Uri") !== "/articles/second"
+        || !str_contains((string) $update->getBody(), 'href="/articles/second"')
+        || !str_contains((string) $update->getBody(), "second 1")
+        || !str_contains((string) $visit("second")->getBody(), "second 1")
+        || !str_contains((string) $visit("first")->getBody(), "first 0")) {
+        throw new RuntimeException("Unexpected updated page URI or restored state.");
+    }
+    $redirect = $visit("first", "POST", false);
+    if ($redirect->getStatusCode() !== 303 || $redirect->getHeaderLine("Location") !== "/articles/second") {
+        throw new RuntimeException("Expected a redirect to the updated article.");
+    }
 } finally {
     $session->destroy();
 }
-echo "Yii 3 asset, rendering, state and dispatch checks passed.\n";
+echo "Yii 3 asset, rendering, state, routing, two-way URI and dispatch checks passed.\n";

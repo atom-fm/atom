@@ -11,16 +11,10 @@ final readonly class SecurityServices implements ServiceProviderInterface
 {
     public function register(Bindings $bindings): void
     {
-        $bindings->bind(CsrfTokenManagerInterface::class)
-            ->to(CsrfTokenManager::class)
-            ->scoped();
+        $bindings->type(CsrfTokenManagerInterface::class, CsrfTokenManager::class)->scoped();
 
-        $bindings->bind(CsrfMiddleware::class)
-            ->toSelf()
-            ->scoped();
+        $bindings->type(CsrfMiddleware::class)->scoped();
 
-        $bindings->bind(SecurityHeadersMiddleware::class)
-            ->toSelf()
-            ->scoped();
+        $bindings->type(SecurityHeadersMiddleware::class)->scoped();
     }
 }

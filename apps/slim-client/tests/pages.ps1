@@ -3,7 +3,7 @@ param([int] $Port = 8030)
 $ErrorActionPreference = "Stop"
 $session = New-Object Microsoft.PowerShell.Commands.WebRequestSession
 
-function Test-NotesResponse($path, $code, $pattern, $body = $null) {
+function Test-CatalogueResponse($path, $code, $pattern, $body = $null) {
     $options = @{
         Uri = "http://127.0.0.1:$Port$path"
         WebSession = $session
@@ -25,19 +25,17 @@ function Test-NotesResponse($path, $code, $pattern, $body = $null) {
     Write-Output "$code $path"
 }
 
-Test-NotesResponse "/archive" 200 "No saved notes yet"
-Test-NotesResponse "/" 200 'name="_action" value="form\.submit\(true\)"'
-Test-NotesResponse "/" 403 "Your session expired" @{_action="save"; note="Invalid token"}
-Test-NotesResponse "/" 400 "^$" @{_csrf=$token; _action="viewData"; note="Invalid action"}
-Test-NotesResponse "/" 400 "^$" @{_csrf=$token; note="Missing action"}
-Test-NotesResponse "/" 400 "" @{_csrf=$token; _action="form.submit(1)"}
-Test-NotesResponse "/" 200 "Preview only" @{_csrf=$token; _action="form.submit(false)"; note="Preview only"}
-Test-NotesResponse "/" 422 "Enter at least 3 characters" @{_csrf=$token; _action="save"; note="Hi"}
-Test-NotesResponse "/archive" 200 "No saved notes yet"
-Test-NotesResponse "/" 200 "Note saved" @{_csrf=$token; _action="form.submit(true)"; note="Check <north>"}
-Test-NotesResponse "/archive" 200 "Check &lt;north&gt;"
-Test-NotesResponse "/archive" 405 "." @{_csrf=$token; _action="save"; note="Unexpected post"}
-foreach ($asset in "atom.js", "morphdom.js", "atom-morphdom.js", "tabler.min.css", "atom-dialog.css") {
-    Test-NotesResponse "/assets/$asset" 200 "."
+Test-CatalogueResponse "/" 200 "Product catalogue"
+Test-CatalogueResponse "/products" 200 "Add product"
+Test-CatalogueResponse "/archive" 404 "."
+Test-CatalogueResponse "/products/new" 200 'name="_action" value="form\.submit\(true\)"'
+Test-CatalogueResponse "/products/new" 403 "" @{_action="form.submit(true)"}
+Test-CatalogueResponse "/products/new" 400 "" @{_csrf=$token; _action="form.submit(1)"}
+$inputFields = @{_csrf=$token; _action="form.submit(false)"; name="Preview gauge"; description="Test item"; price="invalid"}
+Test-CatalogueResponse "/products/new" 422 "Enter a price" $inputFields
+$inputFields.price = "12.03"
+Test-CatalogueResponse "/products/new" 200 "Preview gauge" $inputFields
+foreach ($asset in "atom.js","morphdom.js","atom-morphdom.js","atom-dialog.css","tabler.min.css") {
+    Test-CatalogueResponse "/assets/$asset" 200 "."
 }
-Test-NotesResponse "/assets/unknown.js" 404 "."
+Test-CatalogueResponse "/assets/unknown.js" 404 "."

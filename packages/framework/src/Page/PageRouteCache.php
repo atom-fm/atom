@@ -44,7 +44,7 @@ final class PageRouteCache
         foreach ($pages->directories() as $directory) {
             $key = $directory->directory;
             if (!array_key_exists($key, $directories)) {
-                $directories[$key] = $this->compile($discovery->discover($paths->resolve($key)), $actions);
+                $directories[$key] = $this->compile($discovery->discover($paths->resolve($key), Page::class), $actions);
             }
         }
 

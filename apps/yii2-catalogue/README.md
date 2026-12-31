@@ -10,13 +10,19 @@ $env:CATALOGUE_COOKIE_KEY = php -r 'echo bin2hex(random_bytes(32));'
 php -S 127.0.0.1:8156 -t public public/index.php
 ```
 
-Open [Products](http://127.0.0.1:8156/products). Add, edit and delete products in your own session. A new session starts with two products. No database setup is needed.
+Open [Products](http://127.0.0.1:8156/products). Add, edit and delete products in your own session. A new session starts with nine products, six per page. No database setup is needed.
 
 Yii handles routing, CSRF, validation and redirects. The adapter renders the templates. The [Yii layout](views/layouts/main.php) registers AtomClientAsset and publishes the two component stylesheets through Yii. The local CatalogueLayout component supplies the navigation and update root. Keep public/assets writable.
 
+## Try URL synchronization
+
+Search by name or description, choose a sort order and click Apply. Try searching for steel and sorting by descending price. The URL becomes `/products?q=steel&sort=price-desc`. Clear filters, then use Next to open `/products?page=2`. Back, Forward and reload restore the corresponding list. Applying filters starts at page one.
+
+Atom Client updates the address and MorphDOM updates the catalogue after one POST. With JavaScript disabled, Yii redirects to the same URL with HTTP 303.
+
 ## Pages and tests
 
-[ProductController](src/ProductController.php) maps Yii actions to [ProductsPage](src/ProductsPage.php) and [ProductFormPage](src/ProductFormPage.php). Each page uses the shared named Yii view. Atom dispatches the form and delete actions after Yii checks CSRF.
+The [bootstrap configuration](public/index.php) discovers the routes declared on [ProductsPage](src/Pages/ProductsPage.php) and [ProductFormPage](src/Pages/ProductFormPage.php). Yii matches the path, then the adapter binds the product ID before calling `init()`. The shared template directory points to the Yii3 catalogue. Each page selects an existing filename with `template()`. The `#[FromRoute]` product ID cannot come from the query string. Atom dispatches the form and delete actions after Yii checks CSRF.
 
 With the server running on port 8156, run `./tests/pages.ps1` in PowerShell 7. It uses a fresh session to check the listing, validation, action rejection, CSRF, escaping and create, edit and delete flows.
 

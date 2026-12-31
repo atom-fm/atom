@@ -2,7 +2,15 @@
 
 declare(strict_types=1);
 
+use Atom\Page\PageDiscovery;
+use Atom\Page\PageRouteCompiler;
 use Atom\Symfony\AtomView;
+use Atom\Symfony\PageController;
+use Atom\Symfony\Tests\Article;
+use Symfony\Component\Routing\Generator\UrlGenerator;
+use Symfony\Component\Routing\RequestContext;
+use Symfony\Component\Routing\Route;
+use Symfony\Component\Routing\RouteCollection;
 use Atom\Symfony\PageResponder;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
@@ -69,3 +77,40 @@ foreach (["", "viewData", "increment(1)", "item.increment", []] as $name) {
     }
 }
 echo "Symfony view, action, CSRF and state checks passed.\n";
+
+[$plan] = (new PageRouteCompiler())->compile((new PageDiscovery())->discover(__DIR__ . "/Pages"));
+$routes = new RouteCollection();
+$routes->add("article", new Route($plan->descriptor->path));
+$controller = new PageController($plan, static fn() => new Article(), $responder, new UrlGenerator($routes, new RequestContext()));
+$visit = static function (string $slug, ?string $token = null, bool $atom = true) use ($controller, $session, $stack): Response {
+    $request = Request::create("/articles/{$slug}", $token === null ? "GET" : "POST", [
+        "_action" => "advance", "_csrf" => $token,
+    ]);
+    $request->attributes->add(["_route" => "article", "slug" => $slug]);
+    if ($atom) {
+        $request->headers->set("X-Requested-With", "Atom");
+    }
+    $request->setSession($session);
+    $stack->push($request);
+    try {
+        return $controller($request);
+    } finally {
+        $stack->pop();
+    }
+};
+if (!preg_match('/name="_csrf" value="([^"]+)"/', $visit("first")->getContent(), $matches)) {
+    throw new RuntimeException("Expected a CSRF token on the first article.");
+}
+$updated = $visit("first", $matches[1]);
+if ($updated->headers->get("X-Atom-Uri") !== "/articles/second"
+    || !str_contains($updated->getContent(), 'href="/articles/second"')
+    || !str_contains($updated->getContent(), "second 1")
+    || !str_contains($visit("second")->getContent(), "second 1")
+    || !str_contains($visit("first")->getContent(), "first 0")) {
+    throw new RuntimeException("Updated URI and state snapshot did not agree.");
+}
+$redirect = $visit("first", $matches[1], false);
+if ($redirect->getStatusCode() !== 303 || $redirect->headers->get("Location") !== "/articles/second") {
+    throw new RuntimeException("Expected a redirect to the updated article.");
+}
+echo "Symfony path binding, state transfer and URL generation passed.\n";

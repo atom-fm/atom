@@ -50,3 +50,33 @@ try {
 } catch (MethodNotAllowedHttpException) {
 }
 echo "Laravel view, state and dispatch checks passed.\n";
+
+Illuminate\Support\Facades\Facade::setFacadeApplication($app);
+$app->instance("request", Request::create("/"));
+Atom\Laravel\PageRoutes::discover(__DIR__ . "/Pages");
+$routes = $app["router"]->getRoutes();
+$routes->refreshNameLookups();
+$visit = static function (string $slug, string $method = "GET", bool $atom = true) use ($routes, $session) {
+    $request = Request::create("/articles/{$slug}", $method, $method === "POST" ? ["_action" => "advance"] : []);
+    $request->setLaravelSession($session);
+    if ($atom) {
+        $request->headers->set("X-Requested-With", "Atom");
+    }
+    $route = $routes->match($request);
+    $request->setRouteResolver(static fn() => $route);
+    return (new Atom\Laravel\PageController())($request);
+};
+
+$update = $visit("first", "POST");
+if ($update->headers->get("X-Atom-Uri") !== "/articles/second"
+    || !str_contains($update->getContent(), 'href="/articles/second"')
+    || !str_contains($update->getContent(), "second 1")
+    || !str_contains($visit("second")->getContent(), "second 1")
+    || !str_contains($visit("first")->getContent(), "first 0")) {
+    throw new RuntimeException("Unexpected URI or page state after navigation.");
+}
+$redirect = $visit("first", "POST", false);
+if ($redirect->getStatusCode() !== 303 || $redirect->headers->get("Location") !== "/articles/second") {
+    throw new RuntimeException("Expected a redirect to the updated article.");
+}
+echo "Laravel page discovery, URI and destination state checks passed.\n";

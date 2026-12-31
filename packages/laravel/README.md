@@ -1,6 +1,6 @@
 # Atom for Laravel
 
-Use Atom Pages, View, Components and Client in a Laravel 12 application running PHP 8.4. The [Field Notes app](https://github.com/atom-fm/atom/blob/master/apps/laravel-client/README.md) shows how to keep a Blade layout while moving one form to Atom.
+Use Atom Pages, View, Components and Client in a Laravel 12 application running PHP 8.4. The [catalogue app](https://github.com/atom-fm/atom/blob/master/apps/laravel-client/README.md) uses discovered pages and Atom templates directly.
 
 ## Install
 
@@ -22,17 +22,60 @@ Register the five fixed asset routes once in `routes/web.php` with `Atom\Laravel
 
 ## Blade and Atom views
 
-Laravel resolves `view("archive", $data)` and Blade's `@include("archive")` to `resources/views/archive.atom.html` when present. Atom templates take precedence if a Blade template has the same name. To render Atom components inside Blade, put the block delimiters on their own lines.
+Laravel resolves `view("products", $data)` and Blade's `@include("products")` to `resources/views/products.atom.html` when present. Atom templates take precedence if a Blade template has the same name. To render Atom components inside Blade, put the block delimiters on their own lines.
 
 ```html
 @atom
-    <Button href="/archive" atom:navigate>{{ $label }}</Button>
+    <Button href="/products" atom:navigate>{{ $label }}</Button>
 @endatom
 ```
 
 Both forms use the same component registry. Add custom components in `config/atom.php` with `return ["components" => ["ProjectLayout" => ProjectLayout::class]];`. Run `php artisan view:clear` after changing Blade compilation settings.
 
-## Pages
+## Discovered pages
+
+In `routes/web.php`, register `Atom\Laravel\PageRoutes::discover(app_path("Pages"));` alongside the assets. This uses the web middleware group. The route action contains plain metadata and supports `php artisan route:cache`. Rebuild the cache after changing page attributes.
+
+Create `app/Pages/ArticlesPage.php`.
+
+```php
+<?php
+
+namespace App\Pages;
+
+use Atom\Laravel\RoutedPage;
+use Atom\Page\PageAction;
+use Atom\Page\PageRoute;
+use Atom\Page\Uri;
+
+#[PageRoute("/articles", name: "articles")]
+final class ArticlesPage extends RoutedPage
+{
+    #[Uri]
+    public int $page = 1;
+
+    #[PageAction]
+    public function next(): void
+    {
+        ++$this->page;
+    }
+}
+```
+
+Place `ArticlesPage.atom.html` beside the class or in `atom.template_directory`. Override `template()` for a specific file. Include the client scripts in the layout.
+
+```html
+<main atom:update-root>
+    <p>Page {{ $page->page }}</p>
+    <Form csrf submit="next"><Button type="submit">Next</Button></Form>
+</main>
+```
+
+Laravel resolves a fresh page through the container. Inject services through the constructor. The adapter restores session state, binds `#[FromRoute]`, `#[FromQuery]` and `#[Uri]` properties, then calls `init()`. Use `actions: false` on read-only routes. Apply Laravel middleware to the route group.
+
+Use `$this->url(["page" => 2])` for links. An action that changes a URI property returns fresh HTML and `X-Atom-Uri` to Atom Client. Ordinary POSTs redirect with HTTP 303. Default query values are omitted.
+
+## Controller-based pages
 
 A page implements Laravel's `Responsable` contract. Return a fresh page from a route or controller in the web middleware group so Laravel supplies sessions and CSRF validation.
 
@@ -42,7 +85,7 @@ Route::match(["GET", "POST"], "/counter/{item}", static function (int $item) {
 })->whereNumber("item");
 ```
 
-The [counter model](https://github.com/atom-fm/atom/blob/master/packages/laravel/tests/CounterPage.php) demonstrates `#[Uri]`, `#[State]` and `#[PageAction]`. The default template is `CounterPage.atom.html` beside the class. Set `public const string TEMPLATE = "notes";` for a named Laravel view. Override `viewData()` to add variables alongside `$page` and `$csrfToken`.
+The [counter model](https://github.com/atom-fm/atom/blob/master/packages/laravel/tests/CounterPage.php) demonstrates `#[Uri]`, `#[State]` and `#[PageAction]`. The default template is `CounterPage.atom.html` beside the class. Set `public const string TEMPLATE = "index";` for a named Laravel view. Override `viewData()` to add variables alongside `$page` and `$csrfToken`.
 
 ```html
 <Form method="post" submit="increment">

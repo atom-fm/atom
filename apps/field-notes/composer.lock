@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "96c03c6d7f4292dddcd86ef7a19c30ed",
+    "content-hash": "afde33a7e4ee1b557f11e42f5e25ae54",
     "packages": [
         {
             "name": "atom-fm/client",
@@ -255,7 +255,7 @@
                 "atom-fm/di": "^1.2",
                 "atom-fm/mail": "^1.0.1",
                 "atom-fm/orm": "^2.3",
-                "atom-fm/page": "^1.0",
+                "atom-fm/page": "^1.3",
                 "atom-fm/profiler": "^1.0",
                 "atom-fm/sql": "^2.1",
                 "atom-fm/validation": "^1.0",
@@ -415,7 +415,7 @@
         },
         {
             "name": "atom-fm/page",
-            "version": "1.0.x-dev",
+            "version": "1.3.x-dev",
             "dist": {
                 "type": "path",
                 "url": "../../packages/page"
@@ -427,6 +427,11 @@
                 "phpunit/phpunit": "^11.0"
             },
             "type": "library",
+            "extra": {
+                "branch-alias": {
+                    "dev-master": "1.1.x-dev"
+                }
+            },
             "autoload": {
                 "psr-4": {
                     "Atom\\Page\\": "src/"
@@ -440,7 +445,11 @@
             "license": [
                 "MIT"
             ],
-            "description": "Framework-independent page actions, state, and URI bindings",
+            "description": "Framework-independent page lifecycle, actions, state and URI bindings",
+            "support": {
+                "issues": "https://github.com/atom-fm/atom/issues",
+                "source": "https://github.com/atom-fm/atom/tree/master/packages/page"
+            },
             "transport-options": {
                 "relative": true
             }
@@ -607,7 +616,7 @@
             "type": "library",
             "extra": {
                 "branch-alias": {
-                    "dev-master": "1.2.x-dev"
+                    "dev-master": "1.3.x-dev"
                 }
             },
             "autoload": {

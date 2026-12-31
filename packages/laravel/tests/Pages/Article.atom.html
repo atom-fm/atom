@@ -1,0 +1,3 @@
+<h1>{{ $page->heading }}</h1>
+<a :href="$page->url()">Current article</a>
+<input type="hidden" name="_token" :value="$csrfToken">

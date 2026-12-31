@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use Atom\Yii1\AtomViewRenderer;
 use Catalogue\CatalogueLayout;
-use Catalogue\ProductController;
+use Atom\Yii1\PageRoutes;
 
 if (PHP_SAPI === "cli-server") {
     $path = parse_url($_SERVER["REQUEST_URI"], PHP_URL_PATH);
@@ -18,21 +18,16 @@ require $root . "/vendor/autoload.php";
 require $root . "/vendor/yiisoft/yii/framework/yii.php";
 require $root . "/../yii2-catalogue/src/CatalogueLayout.php";
 
-$rules = [
-    "" => "product/index",
-    "products" => "product/index",
-    "products/new" => "product/new",
-    "products/<id:\d+>/edit" => "product/edit",
-    "products/<id:\d+>/delete" => "product/delete",
-];
+$directories = [$root . "/src/Pages"];
 if (PHP_SAPI === "cli-server" && getenv("ATOM_BROWSER_TESTS") === "1") {
-    $rules["browser-state"] = "product/browser-state";
+    $directories[] = $root . "/tests/Pages";
 }
+$pages = PageRoutes::discover(...$directories);
 
 Yii::createWebApplication([
     "id" => "yii1-catalogue",
     "basePath" => $root,
-    "controllerMap" => ["product" => ProductController::class],
+    "controllerMap" => $pages->controllerMap($root . "/../yii-catalogue/src/Web/Catalogue"),
     "components" => [
         "request" => [
             "scriptUrl" => "/index.php",
@@ -46,7 +41,7 @@ Yii::createWebApplication([
         "session" => ["sessionName" => "yii1catalogue"],
         "viewRenderer" => [
             "class" => AtomViewRenderer::class,
-            "components" => ["CatalogueLayout" => CatalogueLayout::class, "Slot" => \Atom\View\Component\Slot::class],
+            "components" => ["CatalogueLayout" => CatalogueLayout::class],
             "componentDirectory" => dirname(__DIR__, 2) . "/shared/catalogue",
             "strictComponents" => true,
         ],
@@ -54,7 +49,7 @@ Yii::createWebApplication([
             "urlFormat" => "path",
             "showScriptName" => false,
             "useStrictParsing" => true,
-            "rules" => $rules,
+            "rules" => $pages->rules(),
         ],
     ],
 ])->run();

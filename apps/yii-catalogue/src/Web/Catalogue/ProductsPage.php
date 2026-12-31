@@ -5,32 +5,31 @@ declare(strict_types=1);
 namespace App\Web\Catalogue;
 
 use App\Catalogue\Product;
-use App\Catalogue\Products;
 use Atom\Page\ActionResult;
 use Atom\Page\PageAction;
-use Atom\Page\Uri;
-use Atom\Yii3\Page;
+use Atom\Page\PageRoute;
+use Workshop\Catalogue\BrowsesProducts;
 
-final class ProductsPage extends Page
+#[PageRoute("/", name: "home")]
+#[PageRoute("/products", name: "products")]
+#[PageRoute("/products/{id}/delete", name: "products.confirm-delete")]
+final class ProductsPage extends CataloguePage
 {
-    public readonly ProductList $products;
+    use BrowsesProducts;
 
-    #[Uri("id")]
-    public readonly ?int $productId;
+    public readonly ?Product $deleteProduct;
 
-    public function __construct(
-        Products $products,
-        public readonly ?Product $deleteProduct,
-    ) {
-        $this->productId = $deleteProduct?->id;
-        $this->products = new ProductList($products->all(...));
+    public function init(): void
+    {
+        $this->deleteProduct = $this->id === null ? null : $this->product();
+        $this->loadProducts($this->store->all());
     }
 
     #[PageAction]
     public function delete(): ActionResult
     {
         if ($this->deleteProduct === null || $this->deleteProduct->delete() === 0) {
-            return ActionResult::saved(location: "/products");
+            $this->notFound("Product not found.");
         }
         return ActionResult::saved("Product deleted from the catalogue.", "/products");
     }

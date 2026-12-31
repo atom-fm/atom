@@ -13,7 +13,7 @@ final readonly class ClockServices implements ServiceProviderInterface
     public function register(Bindings $bindings): void
     {
         if (!$bindings->has(ClockInterface::class)) {
-            $bindings->bind(ClockInterface::class)->to(SystemClock::class)->singleton();
+            $bindings->type(ClockInterface::class, SystemClock::class)->singleton();
         }
     }
 }

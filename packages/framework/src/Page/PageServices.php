@@ -14,32 +14,20 @@ final readonly class PageServices implements ServiceProviderInterface
     {
         (new ViewServices())->register($bindings);
 
-        $bindings->bind(PageViewLocator::class)
-            ->toSelf()
-            ->singleton();
+        $bindings->type(PageViewLocator::class)->singleton();
 
-        $bindings->bind(PageRenderer::class)
-            ->toSelf()
-            ->scoped();
+        $bindings->type(PageRenderer::class)->scoped();
 
-        $bindings->bind(PageActionHandler::class)
-            ->toSelf()
-            ->scoped();
+        $bindings->type(PageActionHandler::class)->scoped();
 
-        $bindings->bind(PageInputHydratorInterface::class)
-            ->to(PageInputHydrator::class)
-            ->scoped();
+        $bindings->type(PageInputHydratorInterface::class, PageInputHydrator::class)->scoped();
 
         if (!$bindings->has(StateSerializerInterface::class)) {
-            $bindings->bind(StateSerializerInterface::class)
-                ->to(JsonStateSerializer::class)
-                ->singleton();
+            $bindings->type(StateSerializerInterface::class, JsonStateSerializer::class)->singleton();
         }
 
         if (!$bindings->has(PageStateSerializerInterface::class)) {
-            $bindings->bind(PageStateSerializerInterface::class)
-                ->to(JsonPageStateSerializer::class)
-                ->scoped();
+            $bindings->type(PageStateSerializerInterface::class, JsonPageStateSerializer::class)->scoped();
         }
     }
 }

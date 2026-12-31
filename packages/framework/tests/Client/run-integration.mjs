@@ -1,3 +1,4 @@
+import assert from "node:assert/strict";
 import { execFileSync, spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { once } from "node:events";
@@ -27,6 +28,7 @@ async function run(app) {
             env.APP_ENV = "dev";
             env.YII_CATALOGUE_DATABASE = file = join(cwd, "runtime", database);
             runConsole("yii", "migrate:up");
+            runConsole("yii", "catalogue:seed");
         }
         if (app === "symfony-catalogue") {
             env.APP_ENV = "browser";
@@ -37,6 +39,7 @@ async function run(app) {
             // The non-debug browser container otherwise retains old component registrations.
             runConsole("bin/console", "cache:clear");
             runConsole("bin/console", "doctrine:migrations:migrate");
+            runConsole("bin/console", "catalogue:seed");
         }
         if (app === "laravel-client") {
             env.APP_KEY = "base64:" + secret.toString("base64");
@@ -60,10 +63,31 @@ async function run(app) {
                 }
             });
         });
-        for (const test of ["state.test.mjs", "catalogue.test.mjs", ...(app.endsWith("client") ? ["example-app.test.mjs"] : [])]) {
+        const tests = ["state.test.mjs", "catalogue.test.mjs", "catalogue-uri.test.mjs"];
+        const csrfStatus = { "yii1-catalogue": 400, "yii2-catalogue": 400, "yii-catalogue": 422, "symfony-catalogue": 403, "laravel-client": 419, "slim-client": 403 }[app];
+        for (const test of tests) {
             const args = [test, origin];
-            if (test === "example-app.test.mjs") args.push("--morphdom");
-            const child = spawn(process.execPath, args, { cwd: client, stdio: "inherit", windowsHide: true });
+            if (test === "state.test.mjs") args.push("--check-init");
+            if (test === "catalogue.test.mjs") {
+                for (const [method, path, status] of [
+                    ["GET", "/", 200],
+                    ["HEAD", "/products", 200],
+                    ["POST", "/products", csrfStatus],
+                    ["GET", "/products/not-a-number/edit", 404],
+                    ["GET", "/products/999999/delete", 404],
+                    ["GET", "/products/new?id=999999", 200],
+                    ["GET", "/products/1/edit?id=999999", 200],
+                ]) {
+                    const response = await fetch(origin + path, { method, redirect: "manual" });
+                    await response.arrayBuffer();
+                    assert.equal(response.status, status, method + " " + path);
+                }
+                console.log(app, "route methods, IDs and query parameter precedence passed.");
+            }
+            const child = spawn(process.execPath, args, {
+                cwd: client, stdio: "inherit", windowsHide: true,
+                env: { ...process.env, ATOM_CHECK_CATALOGUE_HOME: app.endsWith("client") ? "1" : "0" },
+            });
             const [code] = await once(child, "exit");
             if (code !== 0) throw Error(app + " failed " + test);
         }

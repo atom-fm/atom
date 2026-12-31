@@ -341,10 +341,12 @@ final class Injector
 
     private function findTypeFactory(string $className): ?TypeFactory
     {
-        $type = new TypeInfo($className);
-
         $typeFactories = [...($this->bindings?->typeFactories() ?? []), ...$this->typeFactories];
 
+        if ($typeFactories === []) {
+            return $this->parent?->findTypeFactory($className);
+        }
+        $type = new TypeInfo($className);
         foreach ($typeFactories as $typeFactory) {
             if ($typeFactory->matches($type)) {
                 return $typeFactory;
