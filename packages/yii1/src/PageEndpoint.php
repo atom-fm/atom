@@ -23,7 +23,7 @@ final class PageEndpoint extends CAction
         }
         /** @var PageController $controller */
         $controller = $this->getController();
-        $page = $controller->createPage($this->plan->descriptor->pageClass);
+        $page = $controller->createPage($this->plan->pageClass());
         $keys = $this->plan->placeholders;
         try {
             $parameters = $this->plan->parameters(

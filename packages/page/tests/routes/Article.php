@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Atom\Page\Tests\Routes;
 
+use Atom\Page\FromRoute;
+use Atom\Page\Uri;
 use Atom\Page\PageAction;
 use Atom\Page\PageRoute;
 
@@ -14,6 +16,12 @@ abstract class BasePage {}
 #[PageRoute("/articles/{id}", title: "Article")]
 final class Article extends BasePage
 {
+    #[FromRoute]
+    public ?int $id = null;
+
+    #[Uri("q")]
+    public string $query = "";
+
     public Editor $editor;
 }
 

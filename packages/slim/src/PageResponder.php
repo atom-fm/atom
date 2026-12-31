@@ -35,7 +35,7 @@ final readonly class PageResponder
         self::startSession();
         $route = RouteContext::fromRequest($request)->getRoute();
         $name = $route->getName();
-        $class = $plan->descriptor->pageClass;
+        $class = $plan->pageClass();
         $page = $factory($class);
         try {
             $input = $plan->parameters($page, $route->getArguments(), $request->getQueryParams());

@@ -16,7 +16,18 @@ final readonly class CompiledPageRoute
         public array $placeholders,
         public array $actionMethods,
         public array $bindings,
+        private ?string $pageFile = null,
     ) {}
+
+    /** Load only the matched page when discovery was skipped. @return class-string */
+    public function pageClass(): string
+    {
+        $class = $this->descriptor->pageClass;
+        if ($this->pageFile !== null && !class_exists($class, false)) {
+            require_once $this->pageFile;
+        }
+        return $class;
+    }
 
     /**
      * @param array<string, mixed> $path

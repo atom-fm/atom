@@ -4,9 +4,8 @@ declare(strict_types=1);
 
 namespace Atom\Yii2;
 
-use Atom\Page\PageDiscovery;
+use Atom\Page\PageDiscoveryCache;
 use Atom\Page\PageDiscoveryException;
-use Atom\Page\PageRouteCompiler;
 use Yii;
 use yii\base\BaseObject;
 use yii\base\BootstrapInterface;
@@ -36,8 +35,7 @@ final class PageBootstrap extends BaseObject implements BootstrapInterface
         }
 
         try {
-            $routes = (new PageDiscovery())->discover(Yii::getAlias($this->directory), Page::class);
-            $compiled = (new PageRouteCompiler())->compile($routes);
+            $compiled = PageDiscoveryCache::configured()->routes([Yii::getAlias($this->directory)], Page::class);
         } catch (PageDiscoveryException $error) {
             throw new InvalidConfigException($error->getMessage(), 0, $error);
         }

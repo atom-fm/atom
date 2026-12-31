@@ -4,9 +4,8 @@ declare(strict_types=1);
 
 namespace Atom\Yii3;
 
-use Atom\Page\PageDiscovery;
+use Atom\Page\PageDiscoveryCache;
 use Atom\Page\PageDiscoveryException;
-use Atom\Page\PageRouteCompiler;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Yiisoft\Router\Route;
@@ -16,14 +15,8 @@ final class PageRoutes
     /** @return list<Route> */
     public static function discover(string ...$directories): array
     {
-        $discovery = new PageDiscovery();
-        $descriptors = [];
-        foreach ($directories as $directory) {
-            array_push($descriptors, ...$discovery->discover($directory, Page::class));
-        }
-
         $routes = [];
-        foreach ((new PageRouteCompiler())->compile($descriptors) as $plan) {
+        foreach (PageDiscoveryCache::configured()->routes($directories, Page::class) as $plan) {
             $route = $plan->descriptor;
             if ($route->middlewares !== []) {
                 throw new PageDiscoveryException("Use Yii middleware on the route group for {$route->path}.");

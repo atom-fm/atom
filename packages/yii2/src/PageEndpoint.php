@@ -28,7 +28,7 @@ final class PageEndpoint extends Action
 
         $route = $this->plan->descriptor;
         /** @var Page $page */
-        $page = Yii::createObject($route->pageClass);
+        $page = Yii::createObject($this->plan->pageClass());
         // Yii merges matched path parameters into the query with path values taking precedence.
         $input = $request->getQueryParams();
         $path = array_intersect_key($input, $this->plan->placeholders);

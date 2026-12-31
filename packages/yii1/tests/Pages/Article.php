@@ -10,11 +10,6 @@ use Atom\Page\State;
 use Atom\Page\Uri;
 use Atom\Yii1\Page;
 
-final readonly class Site
-{
-    public function __construct(public string $name) {}
-}
-
 #[PageRoute("/articles/{slug}", name: "article")]
 final class Article extends Page
 {

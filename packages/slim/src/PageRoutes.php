@@ -4,9 +4,8 @@ declare(strict_types=1);
 
 namespace Atom\Slim;
 
-use Atom\Page\PageDiscovery;
+use Atom\Page\PageDiscoveryCache;
 use Atom\Page\PageDiscoveryException;
-use Atom\Page\PageRouteCompiler;
 use Closure;
 use Slim\Interfaces\RouteCollectorProxyInterface;
 
@@ -17,14 +16,8 @@ final class PageRoutes
 
     public function discover(RouteCollectorProxyInterface $routes, string ...$directories): void
     {
-        $discovery = new PageDiscovery();
-        $descriptors = [];
-        foreach ($directories as $directory) {
-            array_push($descriptors, ...$discovery->discover($directory, Page::class));
-        }
-
         $names = [];
-        foreach ((new PageRouteCompiler())->compile($descriptors) as $plan) {
+        foreach (PageDiscoveryCache::configured()->routes($directories, Page::class) as $plan) {
             $page = $plan->descriptor;
             if ($page->middlewares !== []) {
                 throw new PageDiscoveryException("Use Slim route group middleware for {$page->path}.");

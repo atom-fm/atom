@@ -4,20 +4,14 @@ declare(strict_types=1);
 
 namespace Atom\Yii1;
 
-use Atom\Page\PageDiscovery;
+use Atom\Page\PageDiscoveryCache;
 use Atom\Page\PageDiscoveryException;
-use Atom\Page\PageRouteCompiler;
 
 final class PageRoutes
 {
     public static function discover(string ...$directories): self
     {
-        $discovery = new PageDiscovery();
-        $descriptors = [];
-        foreach ($directories as $directory) {
-            array_push($descriptors, ...$discovery->discover($directory, Page::class));
-        }
-        return new self((new PageRouteCompiler())->compile($descriptors));
+        return new self(PageDiscoveryCache::configured()->routes($directories, Page::class));
     }
 
     private array $actions = [];

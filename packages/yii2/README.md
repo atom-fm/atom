@@ -222,6 +222,12 @@ Register shared services in the application configuration with
 `"container" => ["singletons" => [Products::class => Products::class]]`.
 Keep pages transient so each render receives a fresh page instance.
 
+## Cache discovered pages
+
+Set the process environment variable `ATOM_PAGE_CACHE_DIR` to a private, writable directory outside the web root. Use a new directory per deployment. The first request writes the compiled route metadata. Subsequent requests skip discovery and compilation. Leave the variable unset in development.
+
+After changing routes, page classes, action signatures, bindings or dependencies, switch to a fresh cache directory or remove the generated `atom-pages-*.json` files before serving traffic. Register dependencies with the application autoloader because only the matched page file is loaded on a cache hit.
+
 ## Page titles and missing records
 
 Set a default on a discovered page with `#[PageRoute("/products", title: "Products")]`.

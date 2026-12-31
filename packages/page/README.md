@@ -51,6 +51,21 @@ Return rendered HTML or a redirect and save the snapshot under the destination i
 - `#[State]` declares values to carry between requests. `StateSerializerInterface` defines serialization for plain objects. `JsonStateSerializer` reads and writes the existing Atom base64url JSON format. The encoding provides no integrity or authorization guarantees. Keep authoritative data on the server and choose how to protect or store state in the host application.
 - `#[PageAction]` declares callable methods and their HTTP methods. `PageActionParser` parses an expression into a `PageActionCall`. `PageActionDispatcher` resolves and invokes the annotated method described by that call. Hosts can implement `PageActionInvokerInterface` to bind arguments and resolve services through their own container.
 
+## Cache compiled route plans
+
+`PageDiscoveryCache` combines discovery and compilation across an ordered set of directories. Pass a private, writable cache directory to the constructor or use `PageDiscoveryCache::configured()` to read `ATOM_PAGE_CACHE_DIR` from the process environment. With no directory configured, discovery runs on every call.
+
+```php
+$plans = Atom\Page\PageDiscoveryCache::configured()->routes(
+    [__DIR__ . "/Pages"],
+    AppPage::class,
+);
+```
+
+Yii 1, Yii 2, Yii 3 and Slim use this automatically. The first lookup writes JSON metadata by atomic rename. The key includes the cache format, page base class and ordered directories. Cache hits reconstruct route descriptors, typed bindings and action methods. Call `$plan->pageClass()` to load the matched class before constructing it. Keep unrelated classes autoloadable. Routes with middleware instances use live discovery.
+
+Treat cache contents as trusted application code. Use a directory outside the web root, writable only by the application. There is no source scan on a hit. Rotate directories on deployment or remove the generated `atom-pages-*.json` files after changing page files, actions, bindings or dependencies.
+
 ## Shared page lifecycle
 
 Yii 1, Yii 2, Yii 3, Symfony, Laravel and Slim use `PageLifecycle`. The host binds route values, checks the HTTP method and CSRF token, and passes the method, action expression and submitted fields in `PageRequest`. It supplies the previous session value, a native response class or interface, a render callback and a callback to save or remove state. No HTTP package is required.

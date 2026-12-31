@@ -12,6 +12,7 @@ use Atom\Yii1\Redirect;
 use Atom\Yii1\Tests\Site;
 
 require dirname(__DIR__) . "/vendor/autoload.php";
+require_once __DIR__ . "/Site.php";
 define("YII_ENABLE_EXCEPTION_HANDLER", false);
 require dirname(__DIR__) . "/vendor/yiisoft/yii/framework/yii.php";
 

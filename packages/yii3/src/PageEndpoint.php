@@ -33,7 +33,7 @@ final readonly class PageEndpoint
     {
         $name = $this->route->getName() ?? throw new \LogicException("Expected a named Yii route.");
         /** @var Page $page */
-        $page = $this->injector->make($plan->descriptor->pageClass);
+        $page = $this->injector->make($plan->pageClass());
         try {
             $parameters = $plan->parameters($page, $this->route->getArguments(), $request->getQueryParams());
         } catch (InvalidPageParameterException $error) {
@@ -48,7 +48,7 @@ final readonly class PageEndpoint
                 }
                 $url = $this->urls->generate($name, $values);
                 /** @var Page $next */
-                $next = $this->injector->make($plan->descriptor->pageClass);
+                $next = $this->injector->make($plan->pageClass());
                 $input = $plan->parameters(
                     $next,
                     array_intersect_key($values, $plan->placeholders),
