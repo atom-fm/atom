@@ -133,9 +133,11 @@ final readonly class PageRenderer
             fn(): string => $this->renderLayout($renderer, $page, $content, $variables),
             ["page" => $page::class]
         );
-        $state = $this->measure("page.state", fn(): string => $this->state->serialize($page), ["page" => $page::class]);
-
-        $token = (new PageStateTransport($this->injector, $this->context))->save($page, $this->request(), $state);
+        $token = $this->measure(
+            "page.state",
+            fn(): string => (new PageStateTransport($this->injector, $this->context))->capture($page, $this->request(), $this->state),
+            ["page" => $page::class]
+        );
         return $this->injectState($html, $token);
     }
 

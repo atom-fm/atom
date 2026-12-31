@@ -24,6 +24,8 @@ try {
         const server = spawn(process.env.PHP_BINARY || "php", ["-S", address, "index.php"], {
             cwd: new URL("fixtures/view-state/", import.meta.url),
             env: { ...process.env, ATOM_STATE_STORE: store, ATOM_STATE_ENCRYPT: encrypt,
+                ATOM_STATE_HISTORY_COUNT: encrypt === "0" ? "3" : "32",
+                ATOM_STATE_HISTORY_BYTES: encrypt === "1" ? "768" : "1048576",
                 ATOM_STATE_KEY: fallback ? "" : randomBytes(32).toString("hex") },
         });
         let log = "";
@@ -61,6 +63,16 @@ try {
                 assert.equal(response.status(), 200, (await response.text()).slice(0, 200));
                 await page.locator("output").getByText(String(count), { exact: true }).waitFor();
                 assert.notEqual(await meta.getAttribute("content"), before);
+            }
+            if (store === "session") {
+                // Exercise count-based eviction in plain mode and byte-based eviction in encrypted mode.
+                const other = await context.newPage();
+                for (let i = 0; i < 6; i++) {
+                    assert.equal((await other.goto(url)).status(), 200);
+                }
+                const expired = pages[0].waitForResponse(url);
+                await pages[0].getByRole("button").click();
+                assert.equal((await expired).status(), 400);
             }
             console.log("Passed", { store, encrypt, fallback });
         } catch (error) {

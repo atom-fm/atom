@@ -67,6 +67,22 @@ final class PageRuntimeTest extends TestCase
         self::assertSame("", $serializer->serialize(new stdClass()));
     }
 
+    public function testRawJsonUsesTheSameMarkedPropertiesAndRestoresTypedValues(): void
+    {
+        $serializer = new JsonStateSerializer();
+        $source = new NestedPage();
+        $source->catalogue->quantity->increment(3);
+        $source->catalogue->sort = SortOrder::Price;
+        $json = $serializer->serializeJson($source);
+        self::assertSame($serializer->serialize($source), rtrim(strtr(base64_encode($json), "+/", "-_"), "="));
+        self::assertSame("", $serializer->serializeJson(new stdClass()));
+
+        $target = new NestedPage();
+        $serializer->deserializeJson($target, $json);
+        self::assertSame(4, $target->catalogue->quantity->value);
+        self::assertSame(SortOrder::Price, $target->catalogue->sort);
+    }
+
     public function testRestoresTypedGrandchildAndKeepsInitializedObjects(): void
     {
         $serializer = new JsonStateSerializer();

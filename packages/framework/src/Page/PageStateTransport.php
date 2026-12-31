@@ -21,6 +21,14 @@ final readonly class PageStateTransport
         return $this->store()->load($page . "\0" . $request->getPath(), $token);
     }
 
+    public function capture(Page $page, ?Request $request, PageStateSerializerInterface $serializer): string
+    {
+        $raw = $serializer instanceof JsonPageStateSerializer && Env::get("ATOM_STATE_ENCRYPT") === "1"
+            && !$this->injector->has(PageStateStoreInterface::class);
+        $state = $raw ? $serializer->serializeForEncryption($page) : $serializer->serialize($page);
+        return $this->save($page, $request, $state);
+    }
+
     public function save(Page $page, ?Request $request, string $state): string
     {
         if ($state === "") return "";
@@ -39,7 +47,7 @@ final readonly class PageStateTransport
             throw new RuntimeException("Expected ATOM_STATE_STORE=page|session and ATOM_STATE_ENCRYPT=0|1.");
         }
         if ($mode === "session" && $encrypt === "0") {
-            return new SessionPageStateStore($this->session());
+            return $this->history();
         }
 
         $key = Env::get("ATOM_STATE_KEY");
@@ -58,7 +66,26 @@ final readonly class PageStateTransport
             throw new RuntimeException("ATOM_STATE_KEY must contain 64 hexadecimal characters.");
         }
         $browser = new BrowserPageStateStore(pack("H*", $key), $encrypt === "1");
-        return $mode === "session" ? new SessionPageStateStore($this->session(), $browser) : $browser;
+        return $mode === "session" ? $this->history($browser) : $browser;
+    }
+
+    private function history(?BrowserPageStateStore $protection = null): SessionPageStateStore
+    {
+        return new SessionPageStateStore(
+            $this->session(),
+            $protection,
+            $this->limit("ATOM_STATE_HISTORY_COUNT", SessionPageStateStore::DEFAULT_COUNT),
+            $this->limit("ATOM_STATE_HISTORY_BYTES", SessionPageStateStore::DEFAULT_BYTES)
+        );
+    }
+
+    private function limit(string $name, int $default): int
+    {
+        $value = Env::get($name);
+        if ($value === null) return $default;
+        $limit = filter_var($value, FILTER_VALIDATE_INT, ["options" => ["min_range" => 1]]);
+        if ($limit === false) throw new RuntimeException("$name must be a positive integer.");
+        return $limit;
     }
 
     private function session(): SessionInterface

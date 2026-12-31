@@ -21,9 +21,26 @@ require `SessionServices` and use a random key held in the current session.
 | `session` | `0` | Serialized snapshot in the host session |
 | `session` | `1` | AES-256-GCM snapshot in the host session, requires an independent `ATOM_STATE_KEY` |
 
-Encryption requires PHP OpenSSL. Session mode requires `SessionServices` and sends
-only an opaque reference to the browser. The latest 32 renders with state share
-one session history across tabs. Older references expire.
+Encryption requires PHP OpenSSL. With a serializer implementing
+`RawJsonStateSerializerInterface`, Atom encrypts JSON directly and Base64URL-encodes
+the encrypted envelope once. The new reader also accepts older encrypted snapshots.
+Deploy the updated reader to all workers together, since older workers cannot
+restore the new JSON payload.
+
+Session mode requires `SessionServices` and sends only an opaque reference to
+the browser. All pages and tabs share a history. The defaults are
+
+```dotenv
+ATOM_STATE_HISTORY_COUNT=32
+ATOM_STATE_HISTORY_BYTES=1048576
+```
+
+Both values must be positive integers. On each save, Atom keeps the newest
+snapshots that fit both limits, evicting the oldest first. The byte limit counts
+the PHP-serialized history array including references, scopes and encrypted values.
+Other session data and session handler overhead are outside this budget. If a
+single snapshot cannot fit, saving throws `LengthException` and preserves the
+previous history. Reloading a page starts a new snapshot after eviction.
 
 Snapshots belong to a page class and request path. Query changes on the same
 path preserve scope. Invalid or expired snapshots return HTTP 400. Reload open

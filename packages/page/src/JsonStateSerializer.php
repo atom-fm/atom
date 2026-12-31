@@ -10,9 +10,16 @@ use ReflectionClass;
 use ReflectionNamedType;
 use ReflectionProperty;
 
-final readonly class JsonStateSerializer implements StateSerializerInterface
+final readonly class JsonStateSerializer implements RawJsonStateSerializerInterface
 {
     public function serialize(object $model): string
+    {
+        $json = $this->serializeJson($model);
+        return $json === "" ? "" : $this->encode($json);
+    }
+
+    /** Raw JSON for transports that already provide their own encoding. */
+    public function serializeJson(object $model): string
     {
         $state = [];
 
@@ -30,7 +37,7 @@ final readonly class JsonStateSerializer implements StateSerializerInterface
 
         $json = json_encode($state, JSON_UNESCAPED_SLASHES);
 
-        return $json === false ? "" : $this->encode($json);
+        return $json === false ? "" : $json;
     }
 
     public function deserialize(object $model, ?string $state): void
@@ -39,7 +46,11 @@ final readonly class JsonStateSerializer implements StateSerializerInterface
             return;
         }
 
-        $json = $this->decode($state);
+        $this->deserializeJson($model, $this->decode($state));
+    }
+
+    public function deserializeJson(object $model, string $json): void
+    {
         $values = json_decode($json, true);
 
         if (!is_array($values)) {

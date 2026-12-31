@@ -89,6 +89,11 @@ final class Cart
 
 Initialize a public `Cart $cart` property on the page and submit `cart.add(2)`. Mark the property with `#[State]` to persist its public data. The serializer restores nested public fields with concrete class types recursively, including backed enums. It reuses initialized objects, including those held by readonly properties. Arrays remain arrays. Keep services and request objects out of serialized state. Each target segment must be an initialized public instance property containing an object. Only public methods annotated for the request method can run. Validate business rules and permissions in the application.
 
+For encrypted transports, `JsonStateSerializer` implements `RawJsonStateSerializerInterface`.
+Use `serializeJson()` and `deserializeJson()` to omit the Base64URL wrapper when the transport
+already encodes its output. The normal `serialize()` and `deserialize()` methods keep their
+existing format.
+
 The default dispatcher checks positional arguments, including optional and variadic parameters. Quoted strings, integers, floats, booleans and null retain their types. Invalid input raises `InvalidPageActionInputException`, which the adapters map to HTTP 400. Exceptions inside an action propagate.
 
 Returning null or void renders the page. Returning a native response skips rendering. Both paths serialize state after successful completion, including redirects. A null value passed to the storage callback clears previous state.
