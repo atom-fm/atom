@@ -30,7 +30,7 @@ final readonly class PageResponder
 
     public function respond(
         ServerRequestInterface $request,
-        Page $page,
+        ControllerPage $page,
         ?string $template = null,
         ?string $scope = null,
         ?PageParameters $parameters = null,
@@ -61,7 +61,7 @@ final readonly class PageResponder
                         "csrfToken" => $token,
                         "formCsrf" => new FormCsrf($this->csrfParam, $token),
                     ] + $page->viewData();
-                    if ($page instanceof RoutedPage && $template === null) {
+                    if ($page instanceof Page && $template === null) {
                         return $this->view->renderPage($page, $data);
                     }
                     $template ??= (new ReflectionClass($page))->getShortName();
@@ -78,7 +78,7 @@ final readonly class PageResponder
                     $this->session->set("atom.page.flash", $result->message);
                     return $this->responses->createResponse(303)->withHeader("Location", $location);
                 },
-                initialize: $page instanceof RoutedPage ? $page->init(...) : null,
+                initialize: $page instanceof Page ? $page->init(...) : null,
                 onUri: $onUri,
             );
         } catch (PageNotFoundException) {
@@ -91,7 +91,7 @@ final readonly class PageResponder
     /** @internal */
     public function navigate(
         ServerRequestInterface $request,
-        RoutedPage $next,
+        Page $next,
         string $name,
         PageParameters $input,
         string $state,

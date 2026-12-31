@@ -7,9 +7,9 @@ namespace App\Web\Catalogue;
 use App\Catalogue\Product;
 use App\Catalogue\Products;
 use Atom\Page\FromRoute;
-use Atom\Yii3\RoutedPage;
+use Atom\Yii3\Page;
 
-abstract class CataloguePage extends RoutedPage
+abstract class CataloguePage extends Page
 {
     #[FromRoute]
     public ?int $id = null;

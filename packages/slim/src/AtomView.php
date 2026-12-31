@@ -41,7 +41,7 @@ final readonly class AtomView
         return $this->renderFile($response, "{$this->directory}/{$name}.atom.html", $data);
     }
 
-    public function renderPage(ResponseInterface $response, Page $page, string $csrfToken): ResponseInterface
+    public function renderPage(ResponseInterface $response, ControllerPage $page, string $csrfToken): ResponseInterface
     {
         $data = [
             "this" => $page,
@@ -49,7 +49,7 @@ final readonly class AtomView
             "csrfToken" => $csrfToken,
             "formCsrf" => new FormCsrf("_csrf", $csrfToken),
         ] + $page->viewData();
-        if ($page instanceof RoutedPage) {
+        if ($page instanceof Page) {
             $file = (new PageViewLocator())->locate($page, $this->directory);
             return $this->renderFile($response, $file, $data);
         }

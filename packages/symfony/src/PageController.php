@@ -18,7 +18,7 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 /** @internal One service per route, with a fresh page for every render. */
 final readonly class PageController
 {
-    /** @param Closure(): RoutedPage $create */
+    /** @param Closure(): Page $create */
     public function __construct(
         private CompiledPageRoute $plan,
         private Closure $create,

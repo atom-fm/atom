@@ -69,7 +69,7 @@ final readonly class AtomView
         return $this->renderFile($path, $data, $status);
     }
 
-    public function renderPage(RoutedPage $page, array $data): ResponseInterface
+    public function renderPage(Page $page, array $data): ResponseInterface
     {
         $directory = $this->directory === null ? null : $this->aliases->get($this->directory);
         return $this->renderFile((new PageViewLocator())->locate($page, $directory), $data, $page->status);

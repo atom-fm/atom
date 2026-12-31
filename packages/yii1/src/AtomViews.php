@@ -13,7 +13,7 @@ trait AtomViews
 {
     public function getViewFile($viewName)
     {
-        if ($viewName === "@page" && $this->getAction() instanceof Page) {
+        if ($viewName === "@page" && $this->getAction() instanceof ControllerPage) {
             $type = new ReflectionClass($this->getAction());
             $template = dirname($type->getFileName()) . "/" . $type->getShortName() . ".atom.html";
             return is_file($template) ? Yii::app()->findLocalizedFile($template) : false;

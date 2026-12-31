@@ -2,6 +2,12 @@
 
 Use Atom templates, components, page actions and MorphDOM in a Yii 1.1 application running PHP 8.4 or later in the PHP 8 series. This adapter targets Composer package `yiisoft/yii` 1.1.33 or newer in the 1.x series.
 
+## Base classes
+
+Use `Atom\Yii1\Page` for pages discovered through `#[PageRoute]` and
+`Atom\Yii1\Form` for form models. For a page you register and invoke
+through a controller or manual route, extend `Atom\Yii1\ControllerPage`.
+
 ## Installation
 
     composer require atom-fm/yii1:^0.3
@@ -51,10 +57,10 @@ The adapter uses the controller ID `atom`. Page classes can declare multiple rou
 use Atom\Page\PageAction;
 use Atom\Page\PageRoute;
 use Atom\Page\Uri;
-use Atom\Yii1\RoutedPage;
+use Atom\Yii1\Page;
 
 #[PageRoute("/products", name: "products")]
-final class ProductsPage extends RoutedPage
+final class ProductsPage extends Page
 {
     #[Uri]
     public int $page = 1;
@@ -92,7 +98,7 @@ Use the fully qualified class name in the action map when using Composer PSR-4. 
 ## Manual action pages
 
 ~~~php
-final class CounterPage extends Atom\Yii1\Page
+final class CounterPage extends Atom\Yii1\ControllerPage
 {
     #[Atom\Page\State]
     public int $count = 0;
@@ -133,7 +139,19 @@ Set `componentDirectory` to a trusted template directory and `strictComponents` 
 
 ## Bound forms and action results
 
-Expose a public `$form` extending `Atom\Yii1\Form` on the page. List its writable text properties in `protected function fields(): array`. The adapter binds trimmed strings before the annotated action runs. Missing or non-string values become empty strings. Keep identifiers and dependencies outside the list.
+Mark a public property with `#[FormModel]` and initialize it in the constructor or `init()`.
+
+```php
+use Atom\Page\FormModel;
+
+// Inside the page class
+#[FormModel]
+public readonly ProductForm $form;
+```
+
+Extend `Atom\Yii1\Form` and list writable string properties in `protected function fields(): array`. Keep identifiers and services outside the list. Values are trimmed. Missing or non-string values become empty strings.
+
+A nested action like `form.submit(true)` binds only its target. A page action binds all marked models using the same POST fields. Choose distinct field names when sharing a submission. Without an attribute, page actions still bind the public `$form` property.
 
 ```html
 <Form :model="$this->form" submit="form.submit(true)" csrf>
@@ -145,3 +163,30 @@ Expose a public `$form` extending `Atom\Yii1\Form` on the page. List its writabl
 The adapter supplies the CSRF field. Keep host CSRF checks enabled. Pass a Yii form model to `$this->validate($model)`. Return null after failed validation to render errors with HTTP 422.
 
 Return `Atom\Page\ActionResult::saved("Product changes saved.", "/products")` after saving. The adapter redirects with HTTP 303. On the next render, use `$this->hasFlash()` and `$this->flashMessage()` to display the message once.
+
+## Constructor injection
+
+Pass a callable to `controllerMap()` to build discovered pages with your container.
+The factory receives a page class name and must return a fresh instance, including
+when a URI change renders a second page in the same request. Without a factory,
+the adapter uses `Yii::createComponent()`.
+
+With the optional `atom-fm/di` package, register services once per application.
+
+```php
+$bindings = Atom\Di\Bindings::create();
+$bindings->type(Products::class)->singleton();
+$injector = Atom\Di\Injector::create($bindings);
+$config["controllerMap"] = $pages->controllerMap(pageFactory: $injector->get(...));
+```
+
+## Page titles and missing records
+
+Set a default on a discovered page with `#[PageRoute("/products", title: "Products")]`.
+A string `$title` property set during initialization takes precedence. Use
+`{{ $this->pageTitle() }}` in the page template to read the result. The method
+returns `null` when neither title is set.
+The adapter also sets the native Yii layout title before rendering.
+
+Call `$this->notFound("Product not found.")` from `init()` or a page action to
+stop processing and return HTTP 404. The message is optional.

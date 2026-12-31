@@ -53,7 +53,11 @@ trait RespondsToPageRequests
                         "csrfToken" => $token,
                         "formCsrf" => new FormCsrf($request->csrfTokenName, $token),
                     ] + $this->viewData();
-                    if ($this instanceof RoutedPage) {
+                    if ($this instanceof Page) {
+                        $title = $this->pageTitle();
+                        if ($title !== null) {
+                            $controller->pageTitle = $title;
+                        }
                         $view = (new PageViewLocator())->locate($this, $controller->templateDirectory);
                     }
                     return $controller->render($view, $data, true);
@@ -75,8 +79,8 @@ trait RespondsToPageRequests
                     Yii::app()->getUser()->setFlash("atom.page.flash", $result->message);
                     return new Redirect($location);
                 },
-                initialize: $this instanceof RoutedPage ? $this->init(...) : null,
-                onUri: $this instanceof RoutedPage ? $this->navigate(...) : null,
+                initialize: $this instanceof Page ? $this->init(...) : null,
+                onUri: $this instanceof Page ? $this->navigate(...) : null,
             );
         } catch (InvalidPageActionInputException) {
             throw new CHttpException(400, "Invalid page action.");

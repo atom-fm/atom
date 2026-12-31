@@ -4,108 +4,84 @@ declare(strict_types=1);
 
 namespace Atom\Laravel;
 
-use Atom\Components\FormCsrf;
-use Atom\Page\ActionResult;
-use Atom\Page\InvalidPageActionInputException;
-use Atom\Page\PageFlash;
+use Atom\Page\PageActionException;
 use Atom\Page\PageLifecycle;
 use Atom\Page\PageParameters;
-use Atom\Page\PageRequest;
-use Atom\Page\PageViewLocator;
-use Closure;
-use Illuminate\Contracts\Support\Responsable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Http\Response;
-use ReflectionClass;
-use Symfony\Component\HttpFoundation\Response as HttpResponse;
-use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
-use Symfony\Component\HttpKernel\Exception\MethodNotAllowedHttpException;
+use Symfony\Component\HttpFoundation\Response;
 
-abstract class Page implements Responsable
+abstract class Page extends ControllerPage
 {
-    use PageFlash;
+    private PageParameters $parameters;
+    private string $routeName;
 
-    public const ?string TEMPLATE = null;
-    public int $status = 200;
+    public function init(): void {}
 
-    /** @return array<string, mixed> */
-    protected function viewData(): array
+    public function pageTitle(): ?string
     {
-        return [];
+        return $this->title ?? $this->parameters->route->descriptor->title ?? null;
     }
 
-    final public function toResponse($request): HttpResponse
+    public function template(): ?string
     {
-        return $this->respond($request);
+        return null;
     }
 
-    final protected function respond(
+    final public function url(array $overrides = []): string
+    {
+        if (!isset($this->parameters)) {
+            throw new PageActionException("Page URL requires a matched route.");
+        }
+        return route($this->routeName, $this->parameters->urlValues($this, $overrides), false);
+    }
+
+    /** @internal */
+    final public function handlePage(
         Request $request,
-        ?string $scope = null,
-        ?PageParameters $parameters = null,
+        string $name,
+        PageParameters $parameters,
         ?string $snapshot = null,
-        ?Closure $onUri = null,
-    ): HttpResponse {
-        $allowed = PageRequest::METHODS;
-        if (!in_array($request->getMethod(), $allowed, true)) {
-            throw new MethodNotAllowedHttpException($allowed);
+    ): Response {
+        $this->routeName = $name;
+        $this->parameters = $parameters;
+        return $this->respond($request, $name, $parameters, $snapshot,
+            fn(array $values, string $state) => $this->navigate($request, $values, $state));
+    }
+
+    private function navigate(Request $request, array $values, string $state): ?Response
+    {
+        if ($this->status !== 200) {
+            return null;
+        }
+        $url = route($this->routeName, $values, false);
+        $plan = $this->parameters->route;
+        $next = app()->make(static::class);
+        $input = $plan->parameters(
+            $next,
+            array_intersect_key($values, $plan->placeholders),
+            array_diff_key($values, $plan->placeholders),
+        );
+        if ($request->headers->get("X-Requested-With") !== "Atom") {
+            $key = "atom.page." . (new PageLifecycle($next, $this->routeName, parameters: $input))->key;
+            if ($state === "") {
+                $request->session()->forget($key);
+            } else {
+                $request->session()->put($key, $state);
+            }
+            return new RedirectResponse($url, 303);
         }
 
-        $lifecycle = new PageLifecycle($this, $scope, parameters: $parameters);
-        $key = "atom.page." . $lifecycle->key;
-        $session = $request->session();
-
-        $body = $request->request->all();
-        try {
-            return $lifecycle->run(
-                $snapshot === null ? new PageRequest($request->getMethod(), $body["_action"] ?? null, $body)
-                    : new PageRequest("GET"),
-                $snapshot ?? $session->get($key),
-                HttpResponse::class,
-                function () use ($session): HttpResponse {
-                    $this->restoreFlash($session->pull("atom.page.flash", ""));
-                    $token = $session->token();
-                    $data = [
-                        "this" => $this,
-                        "page" => $this,
-                        "csrfToken" => $token,
-                        "formCsrf" => new FormCsrf("_token", $token),
-                    ] + $this->viewData();
-                    if ($this instanceof RoutedPage) {
-                        $file = (new PageViewLocator())->locate($this, config("atom.template_directory"));
-                        $view = view()->file($file, $data);
-                    } elseif (static::TEMPLATE === null) {
-                        $type = new ReflectionClass($this);
-                        $file = dirname($type->getFileName()) . "/" . $type->getShortName() . ".atom.html";
-                        $view = view()->file($file, $data);
-                    } else {
-                        $view = view(static::TEMPLATE, $data);
-                    }
-                    return new Response($view, $this->status);
-                },
-                function (?string $state) use ($session, $key): void {
-                    if ($state === null) {
-                        $session->forget($key);
-                    } else {
-                        $session->put($key, $state);
-                    }
-                },
-                function (): void {
-                    if ($this->status === 200) {
-                        $this->status = 422;
-                    }
-                },
-                static function (ActionResult $result) use ($request, $session): HttpResponse {
-                    $location = $result->destination($request->getRequestUri());
-                    $session->flash("atom.page.flash", $result->message);
-                    return new RedirectResponse($location, 303);
-                },
-                initialize: $this instanceof RoutedPage ? $this->init(...) : null,
-                onUri: $onUri,
-            );
-        } catch (InvalidPageActionInputException $error) {
-            throw new BadRequestHttpException("Invalid page action.", $error);
+        $response = $next->handlePage($request, $this->routeName, $input, $state);
+        if ($response->isSuccessful()) {
+            $response->headers->set("X-Atom-Uri", $url);
+            $response->headers->set("Cache-Control", "no-store");
         }
+        return $response;
+    }
+
+    protected function notFound(string $message = ""): never
+    {
+        throw new \Symfony\Component\HttpKernel\Exception\NotFoundHttpException($message);
     }
 }

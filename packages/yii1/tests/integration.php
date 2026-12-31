@@ -7,14 +7,15 @@ use Atom\Page\State;
 use Atom\Page\Uri;
 use Atom\Yii1\AtomViewRenderer;
 use Atom\Yii1\AtomViews;
-use Atom\Yii1\Page;
+use Atom\Yii1\ControllerPage;
 use Atom\Yii1\Redirect;
+use Atom\Yii1\Tests\Site;
 
 require dirname(__DIR__) . "/vendor/autoload.php";
 define("YII_ENABLE_EXCEPTION_HANDLER", false);
 require dirname(__DIR__) . "/vendor/yiisoft/yii/framework/yii.php";
 
-final class CounterPage extends Page
+final class CounterPage extends ControllerPage
 {
     #[Uri]
     public int $item;
@@ -56,8 +57,9 @@ final class CounterController extends CController
 $_SERVER["SCRIPT_NAME"] = "/index.php";
 $_SERVER["HTTP_HOST"] = "localhost";
 $pages = Atom\Yii1\PageRoutes::discover(__DIR__ . "/Pages");
+$site = new Site("Example");
 $app = Yii::createWebApplication([
-    "controllerMap" => $pages->controllerMap(),
+    "controllerMap" => $pages->controllerMap(pageFactory: static fn(string $class) => new $class($site)),
     "basePath" => __DIR__,
     "components" => [
         "request" => ["scriptUrl" => "/index.php", "enableCsrfValidation" => true],
@@ -103,9 +105,9 @@ try {
     };
     $update = $visit("first", "POST");
     if (!str_contains($update, 'href="/articles/second"')
-        || !str_contains($update, "second 1")
-        || !str_contains($visit("second"), "second 1")
-        || !str_contains($visit("first"), "first 0")) {
+        || !str_contains($update, "Example second 1")
+        || !str_contains($visit("second"), "Example second 1")
+        || !str_contains($visit("first"), "Example first 0")) {
         throw new RuntimeException("Unexpected URI or session state after navigation: {$update}");
     }
     if ($visit("first", "POST", false) !== "" || http_response_code() !== 303) {

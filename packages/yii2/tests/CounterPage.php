@@ -5,10 +5,10 @@ declare(strict_types=1);
 use Atom\Page\PageAction;
 use Atom\Page\State;
 use Atom\Page\Uri;
-use Atom\Yii2\Page;
+use Atom\Yii2\ControllerPage;
 use yii\web\Response;
 
-final class CounterPage extends Page
+final class CounterPage extends ControllerPage
 {
     #[Uri]
     public int $item;

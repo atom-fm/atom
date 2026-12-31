@@ -5,12 +5,12 @@ declare(strict_types=1);
 namespace Catalogue\Pages;
 
 use Atom\Page\FromRoute;
-use Atom\Yii2\RoutedPage;
+use Atom\Yii2\Page;
 use Workshop\Catalogue\SampleProducts;
 use Yii;
 use yii\web\NotFoundHttpException;
 
-abstract class CataloguePage extends RoutedPage
+abstract class CataloguePage extends Page
 {
     #[FromRoute]
     public ?int $id = null;

@@ -2,6 +2,12 @@
 
 The adapter combines Atom View, Components, Client and Pages with Slim 4 and PSR-7. It requires PHP 8.4 with sessions. Bring your own PSR-7 implementation. The [catalogue app](https://github.com/atom-fm/atom/blob/master/apps/slim-client/README.md) uses Slim PSR-7 and PHP-DI.
 
+## Base classes
+
+Use `Atom\Slim\Page` for pages discovered through `#[PageRoute]` and
+`Atom\Slim\Form` for form models. For a page you register and invoke
+through a controller or manual route, extend `Atom\Slim\ControllerPage`.
+
 ## Install
 
 ```sh
@@ -39,10 +45,10 @@ With PHP-DI, pass `$container->make(...)` as the factory to create a fresh page 
 use Atom\Page\PageAction;
 use Atom\Page\PageRoute;
 use Atom\Page\Uri;
-use Atom\Slim\RoutedPage;
+use Atom\Slim\Page;
 
 #[PageRoute("/products", name: "products")]
-final class ProductsPage extends RoutedPage
+final class ProductsPage extends Page
 {
     #[Uri]
     public int $page = 1;
@@ -91,7 +97,19 @@ Run `composer install` and `composer test` here for standalone Slim request and 
 
 ## Bound forms and action results
 
-Expose a public `$form` extending `Atom\Page\BoundForm` on the page. List its writable text properties in `protected function fields(): array`. The adapter binds trimmed strings before the annotated action runs. Missing or non-string values become empty strings. Keep identifiers and dependencies outside the list.
+Mark a public property with `#[FormModel]` and initialize it in the constructor or `init()`.
+
+```php
+use Atom\Page\FormModel;
+
+// Inside the page class
+#[FormModel]
+public readonly ProductForm $form;
+```
+
+Extend `Atom\Slim\Form` and list writable string properties in `protected function fields(): array`. Keep identifiers and services outside the list. Values are trimmed. Missing or non-string values become empty strings.
+
+A nested action like `form.submit(true)` binds only its target. A page action binds all marked models using the same POST fields. Choose distinct field names when sharing a submission. Without an attribute, page actions still bind the public `$form` property.
 
 ```html
 <Form :model="$this->form" submit="form.submit(true)" csrf>
@@ -103,3 +121,13 @@ Expose a public `$form` extending `Atom\Page\BoundForm` on the page. List its wr
 The adapter supplies the CSRF field. Keep host CSRF checks enabled. Pass field names mapped to lists of messages to `$this->validationResult($errors)`. Return null after failed validation to render errors with HTTP 422.
 
 Return `Atom\Page\ActionResult::saved("Product changes saved.", "/products")` after saving. The adapter redirects with HTTP 303. On the next render, use `$this->hasFlash()` and `$this->flashMessage()` to display the message once.
+
+## Page titles and missing records
+
+Set a default on a discovered page with `#[PageRoute("/products", title: "Products")]`.
+A string `$title` property set during initialization takes precedence. Use
+`{{ $this->pageTitle() }}` in the page template to read the result. The method
+returns `null` when neither title is set.
+
+Call `$this->notFound("Product not found.")` from `init()` or a page action to
+stop processing and return HTTP 404. The message is optional.

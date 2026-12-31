@@ -20,7 +20,7 @@ final readonly class PageResponder
 {
     public function __construct(private AtomView $view) {}
 
-    public function respond(ServerRequestInterface $request, ResponseInterface $response, Page $page): ResponseInterface
+    public function respond(ServerRequestInterface $request, ResponseInterface $response, ControllerPage $page): ResponseInterface
     {
         return $this->dispatch($request, $response, $page, new PageLifecycle($page));
     }
@@ -91,7 +91,7 @@ final readonly class PageResponder
     private function dispatch(
         ServerRequestInterface $request,
         ResponseInterface $response,
-        Page $page,
+        ControllerPage $page,
         PageLifecycle $lifecycle,
         ?string $snapshot = null,
         ?Closure $navigate = null,
@@ -110,7 +110,7 @@ final readonly class PageResponder
             $body = (array) $request->getParsedBody();
             $submitted = $body["_csrf"] ?? null;
             if (!is_string($submitted) || !hash_equals($token, $submitted)) {
-                if ($page instanceof RoutedPage) {
+                if ($page instanceof Page) {
                     return $response->withStatus(403);
                 }
                 $lifecycle->restore($state);
@@ -140,7 +140,7 @@ final readonly class PageResponder
                     $_SESSION["atom"]["flash"] = $result->message;
                     return $response->withStatus(303)->withHeader("Location", $location);
                 },
-                initialize: $page instanceof RoutedPage ? $page->init(...) : null,
+                initialize: $page instanceof Page ? $page->init(...) : null,
                 onUri: $navigate,
             );
         } catch (InvalidPageActionInputException) {

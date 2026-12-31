@@ -7,13 +7,13 @@ namespace BrowserTests\Yii2;
 use Atom\Page\FromQuery;
 use Atom\Page\PageRoute;
 use Atom\Page\State;
-use Atom\Yii2\RoutedPage;
+use Atom\Yii2\Page;
 use BrowserTests\Draft;
 
 require_once dirname(__DIR__) . "/Draft.php";
 
 #[PageRoute("/browser-state")]
-final class StatePage extends RoutedPage
+final class StatePage extends Page
 {
     public bool $usesAssetBundle = true;
     public string $tokenField = "_csrf";

@@ -15,7 +15,7 @@ final class PageRoutes
         $discovery = new PageDiscovery();
         $descriptors = [];
         foreach ($directories as $directory) {
-            array_push($descriptors, ...$discovery->discover($directory, RoutedPage::class));
+            array_push($descriptors, ...$discovery->discover($directory, Page::class));
         }
         return new self((new PageRouteCompiler())->compile($descriptors));
     }
@@ -48,11 +48,13 @@ final class PageRoutes
         return $this->rules;
     }
 
-    public function controllerMap(?string $templateDirectory = null): array
+    /** @param (callable(class-string<Page>): Page)|null $pageFactory */
+    public function controllerMap(?string $templateDirectory = null, ?callable $pageFactory = null): array
     {
         return ["atom" => [
             "class" => PageController::class,
             "pages" => $this->actions,
+            "pageFactory" => $pageFactory === null ? null : $pageFactory(...),
             "templateDirectory" => $templateDirectory,
         ]];
     }

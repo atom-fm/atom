@@ -6,6 +6,8 @@ namespace Atom\Page;
 
 use Closure;
 use LogicException;
+use ReflectionClass;
+use ReflectionProperty;
 
 final readonly class PageLifecycle
 {
@@ -65,20 +67,19 @@ final readonly class PageLifecycle
             }
             $dispatcher = new PageActionDispatcher();
             $call = $dispatcher->parse($request->action);
-            $form = null;
+            $forms = [];
             $result = $dispatcher->dispatch(
                 $this->page,
                 $call,
                 $request->method,
-                beforeInvoke: function (object $target) use ($request, &$form): void {
-                    $candidate = $target === $this->page ? (get_object_vars($target)["form"] ?? null) : $target;
-                    if ($candidate instanceof BoundForm) {
-                        $form = $candidate;
+                beforeInvoke: function (object $target) use ($request, &$forms): void {
+                    $forms = $this->formsForAction($target);
+                    foreach ($forms as $form) {
                         $form->bind($request->body);
                     }
                 },
             )?->result;
-            $invalid = $form instanceof BoundForm && $form->errors()->failed();
+            $invalid = array_any($forms, static fn(BoundForm $form) => $form->errors()->failed());
             if ($result === null && $invalid) {
                 $onInvalidForm?->__invoke();
             }
@@ -107,5 +108,41 @@ final readonly class PageLifecycle
             $persist($next === "" ? null : $next);
         }
         return $result;
+    }
+
+    /** @return list<BoundForm> */
+    private function formsForAction(object $target): array
+    {
+        if ($target !== $this->page) {
+            return $target instanceof BoundForm ? [$target] : [];
+        }
+
+        static $properties = [];
+        $models = $properties[$target::class] ??= array_filter(
+            (new ReflectionClass($target))->getProperties(ReflectionProperty::IS_PUBLIC),
+            static fn(ReflectionProperty $property): bool => !$property->isStatic()
+                && $property->getAttributes(FormModel::class) !== [],
+        );
+        if ($models === []) {
+            // Preserve the original convention for pages without explicit form models.
+            $form = get_object_vars($target)["form"] ?? null;
+            return $form instanceof BoundForm ? [$form] : [];
+        }
+
+        $forms = [];
+        foreach ($models as $property) {
+            if (!$property->isInitialized($target)) {
+                throw new LogicException("Initialize form model " . $target::class . "::{$property->name} before dispatch.");
+            }
+            $model = $property->getValue($target);
+            if ($model === null) {
+                continue;
+            }
+            if (!$model instanceof BoundForm) {
+                throw new LogicException("Form model " . $target::class . "::{$property->name} must extend BoundForm.");
+            }
+            $forms[] = $model;
+        }
+        return $forms;
     }
 }

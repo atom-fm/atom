@@ -21,7 +21,9 @@ final class PageEndpoint extends CAction
         if ($method === "POST" && !in_array("POST", $this->plan->actionMethods, true)) {
             throw new CHttpException(405, "Page does not accept actions.");
         }
-        $page = Yii::createComponent($this->plan->descriptor->pageClass);
+        /** @var PageController $controller */
+        $controller = $this->getController();
+        $page = $controller->createPage($this->plan->descriptor->pageClass);
         $keys = $this->plan->placeholders;
         try {
             $parameters = $this->plan->parameters(
@@ -30,6 +32,6 @@ final class PageEndpoint extends CAction
         } catch (InvalidPageParameterException $error) {
             throw new CHttpException($error->source === "route" ? 404 : 400, $error->getMessage());
         }
-        $page->handlePage($this->getController(), $this->getId(), $parameters);
+        $page->handlePage($controller, $this->getId(), $parameters);
     }
 }

@@ -26,7 +26,7 @@ final class PageController
             $metadata["actionMethods"],
             array_map(static fn(array $field) => new PageParameter(...$field), $metadata["bindings"]),
         );
-        /** @var RoutedPage $page */
+        /** @var Page $page */
         $page = app()->make($plan->descriptor->pageClass);
         try {
             $parameters = $plan->parameters($page, $route->parameters(), $request->query->all());

@@ -12,7 +12,7 @@ use Slim\Interfaces\RouteCollectorProxyInterface;
 
 final class PageRoutes
 {
-    /** @param Closure(class-string<RoutedPage>): RoutedPage $factory */
+    /** @param Closure(class-string<Page>): Page $factory */
     public function __construct(private readonly PageResponder $responder, private readonly Closure $factory) {}
 
     public function discover(RouteCollectorProxyInterface $routes, string ...$directories): void
@@ -20,7 +20,7 @@ final class PageRoutes
         $discovery = new PageDiscovery();
         $descriptors = [];
         foreach ($directories as $directory) {
-            array_push($descriptors, ...$discovery->discover($directory, RoutedPage::class));
+            array_push($descriptors, ...$discovery->discover($directory, Page::class));
         }
 
         $names = [];

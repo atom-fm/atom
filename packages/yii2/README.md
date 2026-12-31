@@ -2,6 +2,12 @@
 
 Use Yii controllers and layouts with Atom View and the bundled Atom Components. Requires PHP 8.4 or later within PHP 8.x and Yii 2.0.50 or later within Yii 2.
 
+## Base classes
+
+Use `Atom\Yii2\Page` for pages discovered through `#[PageRoute]` and
+`Atom\Yii2\Form` for form models. For a page you register and invoke
+through a controller or manual route, extend `Atom\Yii2\ControllerPage`.
+
 ## Install
 
 ```sh
@@ -71,10 +77,10 @@ namespace app\Pages;
 
 use Atom\Page\PageRoute;
 use Atom\Page\FromRoute;
-use Atom\Yii2\RoutedPage;
+use Atom\Yii2\Page;
 
 #[PageRoute("/articles/{id}", name: "article", title: "Article")]
-final class Article extends RoutedPage
+final class Article extends Page
 {
     #[FromRoute]
     public int $id;
@@ -126,10 +132,10 @@ declare(strict_types=1);
 use Atom\Page\PageAction;
 use Atom\Page\State;
 use Atom\Page\Uri;
-use Atom\Yii2\Page;
+use Atom\Yii2\ControllerPage;
 use yii\web\Response;
 
-final class CounterPage extends Page
+final class CounterPage extends ControllerPage
 {
     #[Uri]
     public int $item;
@@ -174,7 +180,19 @@ Set `componentDirectory` to a trusted template directory and `strictComponents` 
 
 ## Bound forms
 
-Expose a public `$form` on the page extending `Atom\Yii2\Form`. Return the writable string property names from `protected function fields(): array`. On POST, Pages trims these fields before calling the targeted form action. Missing or non-string values become empty strings. Page-level actions bind the default `$form`. Keep identifiers and services outside the field list.
+Mark a public property with `#[FormModel]` and initialize it in the constructor or `init()`.
+
+```php
+use Atom\Page\FormModel;
+
+// Inside the page class
+#[FormModel]
+public readonly ProductForm $form;
+```
+
+Extend `Atom\Yii2\Form` and list writable string properties in `protected function fields(): array`. Keep identifiers and services outside the list. Values are trimmed. Missing or non-string values become empty strings.
+
+A nested action like `form.submit(true)` binds only its target. A page action binds all marked models using the same POST fields. Choose distinct field names when sharing a submission. Without an attribute, page actions still bind the public `$form` property.
 
 ```html
 <Form :model="$this->form" submit="form.submit(true)" csrf>
@@ -194,3 +212,23 @@ Return `Atom\Page\ActionResult::saved("Product changes saved.", "/products")` fr
     <Alert variant="success" role="status">{{ $this->flashMessage() }}</Alert>
 @endif
 ```
+
+## Constructor injection
+
+Yii uses `Yii::createObject()` for initial requests and URI updates. Declare
+dependencies on the page constructor, for example
+`public function __construct(protected readonly Products $store) {}`.
+Register shared services in the application configuration with
+`"container" => ["singletons" => [Products::class => Products::class]]`.
+Keep pages transient so each render receives a fresh page instance.
+
+## Page titles and missing records
+
+Set a default on a discovered page with `#[PageRoute("/products", title: "Products")]`.
+A string `$title` property set during initialization takes precedence. Use
+`{{ $this->pageTitle() }}` in the page template to read the result. The method
+returns `null` when neither title is set.
+The adapter also sets the native Yii layout title before rendering.
+
+Call `$this->notFound("Product not found.")` from `init()` or a page action to
+stop processing and return HTTP 404. The message is optional.

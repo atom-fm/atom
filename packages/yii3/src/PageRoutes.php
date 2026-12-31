@@ -19,7 +19,7 @@ final class PageRoutes
         $discovery = new PageDiscovery();
         $descriptors = [];
         foreach ($directories as $directory) {
-            array_push($descriptors, ...$discovery->discover($directory, RoutedPage::class));
+            array_push($descriptors, ...$discovery->discover($directory, Page::class));
         }
 
         $routes = [];

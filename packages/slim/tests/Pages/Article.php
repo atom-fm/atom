@@ -8,10 +8,10 @@ use Atom\Page\PageAction;
 use Atom\Page\PageRoute;
 use Atom\Page\State;
 use Atom\Page\Uri;
-use Atom\Slim\RoutedPage;
+use Atom\Slim\Page;
 
 #[PageRoute("/articles/{slug}", name: "article")]
-final class Article extends RoutedPage
+final class Article extends Page
 {
     #[Uri("slug")]
     public string $key;

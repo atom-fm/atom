@@ -53,7 +53,7 @@ Return rendered HTML or a redirect and save the snapshot under the destination i
 
 ## Shared page lifecycle
 
-Yii 2, Yii 3, Symfony, Laravel and Slim use `PageLifecycle`. The host binds route values, checks the HTTP method and CSRF token, and passes only the method and raw form action in `PageRequest`. It supplies the previous session value, a native response class or interface, a render callback and a callback to save or remove state. No HTTP package is required.
+Yii 1, Yii 2, Yii 3, Symfony, Laravel and Slim use `PageLifecycle`. The host binds route values, checks the HTTP method and CSRF token, and passes the method, action expression and submitted fields in `PageRequest`. It supplies the previous session value, a native response class or interface, a render callback and a callback to save or remove state. No HTTP package is required.
 
 `$lifecycle->key` is an instance property derived from the model class, optional route scope and URI bindings. Use the same key for reading and writing. The lifecycle restores state before dispatch. GET and HEAD render without invoking actions. POST accepts an `_action` expression such as `save`, `add(2)` or `cart.add(2)`.
 
@@ -77,6 +77,49 @@ Initialize a public `Cart $cart` property on the page and submit `cart.add(2)`. 
 The default dispatcher checks positional arguments, including optional and variadic parameters. Quoted strings, integers, floats, booleans and null retain their types. Invalid input raises `InvalidPageActionInputException`, which the adapters map to HTTP 400. Exceptions inside an action propagate.
 
 Returning null or void renders the page. Returning a native response skips rendering. Both paths serialize state after successful completion, including redirects. A null value passed to the storage callback clears previous state.
+
+## Binding forms
+
+In the six framework adapters, declare public instance properties with `#[Atom\Page\FormModel]` and initialize them before the action runs. A form extends `BoundForm` and lists writable string fields in `fields()`. The page can use any property name.
+
+```php
+use Atom\Page\BoundForm;
+use Atom\Page\FormModel;
+use Atom\Page\PageAction;
+
+final class Filters extends BoundForm
+{
+    public string $search = "";
+
+    protected function fields(): array
+    {
+        return ["search"];
+    }
+}
+
+final class Catalogue
+{
+    #[FormModel]
+    public readonly Filters $filters;
+
+    public string $query = "";
+
+    public function __construct()
+    {
+        $this->filters = new Filters();
+    }
+
+    #[PageAction]
+    public function apply(): void
+    {
+        $this->query = $this->filters->search;
+    }
+}
+```
+
+After the dispatcher checks the action and arguments, a page action binds every marked model from the same flat POST body. A nullable property set to `null` is skipped. When no properties are marked, the conventional public `$form` still works. A nested action binds only its target when it extends `BoundForm`. Use nested actions for independent forms with overlapping field names.
+
+Binding trims strings and clears missing or non-string fields. Keep identifiers, dependencies and computed properties outside `fields()`. Validation errors on any bound model trigger the invalid-form callback for a null result and prevent URI navigation.
 
 ## Test in isolation
 

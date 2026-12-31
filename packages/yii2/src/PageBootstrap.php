@@ -36,7 +36,7 @@ final class PageBootstrap extends BaseObject implements BootstrapInterface
         }
 
         try {
-            $routes = (new PageDiscovery())->discover(Yii::getAlias($this->directory), RoutedPage::class);
+            $routes = (new PageDiscovery())->discover(Yii::getAlias($this->directory), Page::class);
             $compiled = (new PageRouteCompiler())->compile($routes);
         } catch (PageDiscoveryException $error) {
             throw new InvalidConfigException($error->getMessage(), 0, $error);

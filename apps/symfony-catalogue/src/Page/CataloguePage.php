@@ -6,11 +6,11 @@ namespace App\Page;
 
 use App\Entity\Product;
 use Atom\Page\FromRoute;
-use Atom\Symfony\RoutedPage;
+use Atom\Symfony\Page;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
-abstract class CataloguePage extends RoutedPage
+abstract class CataloguePage extends Page
 {
     #[FromRoute]
     public ?int $id = null;

@@ -772,7 +772,7 @@ Use the [Yii 1.1 adapter](../packages/yii1/README.md) with a CController using t
 
 ## Atom Pages in Yii 2
 
-Register an `Atom\Yii2\Page` subclass in the controller's `actions()` map. Yii binds route arguments to `run()`. Calling `$this->respond()` restores session state scoped by action and URI, dispatches a named POST action when present, and renders the adjacent template or returns a Yii response. See the [adapter guide](../packages/yii2/README.md#pages) for the full example and named view support.
+Register an `Atom\Yii2\ControllerPage` subclass in the controller's `actions()` map. Yii binds route arguments to `run()`. Calling `$this->respond()` restores session state scoped by action and URI, dispatches a named POST action when present, and renders the adjacent template or returns a Yii response. See the [adapter guide](../packages/yii2/README.md#pages) for the full example and named view support.
 
 ## Atom Pages in Yii 3
 
@@ -780,7 +780,7 @@ The [Yii 3 adapter](../packages/yii3/README.md) returns PSR-7 responses through 
 
 ## Atom Pages in Symfony
 
-A Symfony controller can return a fresh `Atom\Symfony\Page`. The [Atom bundle](../packages/symfony/README.md) handles the result on `kernel.view`, checks CSRF before POST actions, and renders adjacent or named templates. The [Symfony catalogue](../apps/symfony-catalogue/README.md) uses Symfony validation, redirects and Doctrine persistence.
+A Symfony controller can return a fresh `Atom\Symfony\ControllerPage`. The [Atom bundle](../packages/symfony/README.md) handles the result on `kernel.view`, checks CSRF before POST actions, and renders adjacent or named templates. The [Symfony catalogue](../apps/symfony-catalogue/README.md) uses Symfony validation, redirects and Doctrine persistence.
 
 ## Atom Pages in Laravel
 

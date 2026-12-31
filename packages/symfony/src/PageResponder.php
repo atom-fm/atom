@@ -27,7 +27,7 @@ final readonly class PageResponder
     public function __invoke(ViewEvent $event): void
     {
         $page = $event->getControllerResult();
-        if (!$page instanceof Page) {
+        if (!$page instanceof ControllerPage) {
             return;
         }
 
@@ -36,7 +36,7 @@ final readonly class PageResponder
 
     public function respond(
         Request $request,
-        Page $page,
+        ControllerPage $page,
         ?string $scope = null,
         ?PageParameters $parameters = null,
         ?Closure $onUri = null,
@@ -85,7 +85,7 @@ final readonly class PageResponder
                     $session->getFlashBag()->set("atom.page.flash", [$result->message]);
                     return new RedirectResponse($location, 303);
                 },
-                initialize: $page instanceof RoutedPage ? $page->init(...) : null,
+                initialize: $page instanceof Page ? $page->init(...) : null,
                 onUri: $onUri,
             );
         } catch (InvalidPageActionInputException $error) {

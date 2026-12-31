@@ -32,7 +32,7 @@ final readonly class PageEndpoint
     public function handle(ServerRequestInterface $request, CompiledPageRoute $plan): ResponseInterface
     {
         $name = $this->route->getName() ?? throw new \LogicException("Expected a named Yii route.");
-        /** @var RoutedPage $page */
+        /** @var Page $page */
         $page = $this->injector->make($plan->descriptor->pageClass);
         try {
             $parameters = $plan->parameters($page, $this->route->getArguments(), $request->getQueryParams());
@@ -47,7 +47,7 @@ final readonly class PageEndpoint
                     return null;
                 }
                 $url = $this->urls->generate($name, $values);
-                /** @var RoutedPage $next */
+                /** @var Page $next */
                 $next = $this->injector->make($plan->descriptor->pageClass);
                 $input = $plan->parameters(
                     $next,

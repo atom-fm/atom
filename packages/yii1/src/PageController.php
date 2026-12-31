@@ -22,6 +22,20 @@ final class PageController extends CController
     public array $pages;
     public ?string $templateDirectory = null;
 
+    public ?\Closure $pageFactory = null;
+
+    /** @param class-string<Page> $class */
+    public function createPage(string $class): Page
+    {
+        $page = $this->pageFactory === null
+            ? \Yii::createComponent($class)
+            : ($this->pageFactory)($class);
+        if (!$page instanceof $class) {
+            throw new \UnexpectedValueException("Page factory must return an instance of {$class}.");
+        }
+        return $page;
+    }
+
     public function actions(): array
     {
         return $this->pages;

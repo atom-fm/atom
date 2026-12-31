@@ -5,9 +5,9 @@ declare(strict_types=1);
 use Atom\Page\PageAction;
 use Atom\Page\State;
 use Atom\Page\Uri;
-use Atom\Yii3\Page;
+use Atom\Yii3\ControllerPage;
 
-final class CounterPage extends Page
+final class CounterPage extends ControllerPage
 {
     #[State]
     public int $count = 0;

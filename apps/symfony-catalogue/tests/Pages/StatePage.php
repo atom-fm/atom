@@ -7,13 +7,13 @@ namespace App\Tests\Pages;
 use Atom\Page\State;
 use Atom\Page\PageRoute;
 use Atom\Page\FromQuery;
-use Atom\Symfony\RoutedPage;
+use Atom\Symfony\Page;
 use BrowserTests\Draft;
 
 require_once dirname(__DIR__, 3) . "/tests/state/Draft.php";
 
 #[PageRoute("/browser-state", name: "browser_state")]
-final class StatePage extends RoutedPage
+final class StatePage extends Page
 {
     public bool $usesAssetBundle = false;
     public string $tokenField = "_csrf";

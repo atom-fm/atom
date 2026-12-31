@@ -30,7 +30,7 @@ final readonly class PageRoutes
         $descriptors = [];
         foreach ($directories as $directory) {
             $container->addResource(new DirectoryResource($directory, '/\.php$/'));
-            array_push($descriptors, ...$discovery->discover($directory, RoutedPage::class));
+            array_push($descriptors, ...$discovery->discover($directory, Page::class));
         }
 
         $routes = [];

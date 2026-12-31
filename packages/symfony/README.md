@@ -2,6 +2,12 @@
 
 This Symfony 7.4 bundle provides Atom View, Components, Client and Pages for PHP 8.4. The [catalogue](https://github.com/atom-fm/atom/blob/master/apps/symfony-catalogue/README.md) demonstrates form validation and Doctrine persistence.
 
+## Base classes
+
+Use `Atom\Symfony\Page` for pages discovered through `#[PageRoute]` and
+`Atom\Symfony\Form` for form models. For a page you register and invoke
+through a controller or manual route, extend `Atom\Symfony\ControllerPage`.
+
 ## Install
 
 ```sh
@@ -10,7 +16,7 @@ composer require "atom-fm/symfony:^0.3"
 
 ## Setup
 
-Enable `Atom\Symfony\AtomBundle::class => ["all" => true]` in `config/bundles.php`. Enable Symfony sessions and CSRF protection for Pages. The bundle registers `Atom\Symfony\AtomView` and a `kernel.view` listener for controllers that return `Atom\Symfony\Page` objects.
+Enable `Atom\Symfony\AtomBundle::class => ["all" => true]` in `config/bundles.php`. Enable Symfony sessions and CSRF protection for Pages. The bundle registers `Atom\Symfony\AtomView` and a `kernel.view` listener for controllers that return `Atom\Symfony\ControllerPage` objects.
 
 Named templates default to the project's templates directory. To register a custom layout and change the directory, add `config/packages/atom.yaml`:
 
@@ -61,10 +67,10 @@ namespace App\Page;
 use Atom\Page\PageAction;
 use Atom\Page\PageRoute;
 use Atom\Page\Uri;
-use Atom\Symfony\RoutedPage;
+use Atom\Symfony\Page;
 
 #[PageRoute("/articles", name: "articles")]
-final class ArticlesPage extends RoutedPage
+final class ArticlesPage extends Page
 {
     #[Uri]
     public int $page = 1;
@@ -126,7 +132,19 @@ Set `atom.component_directory` to a trusted template directory and `atom.strict_
 
 ## Bound forms
 
-Expose a public `$form` on the page extending `Atom\Symfony\Form`. Return the writable string property names from `protected function fields(): array`. On POST, Pages trims these fields before calling the targeted form action. Missing or non-string values become empty strings. Page-level actions bind the default `$form`. Keep identifiers and services outside the field list.
+Mark a public property with `#[FormModel]` and initialize it in the constructor or `init()`.
+
+```php
+use Atom\Page\FormModel;
+
+// Inside the page class
+#[FormModel]
+public readonly ProductForm $form;
+```
+
+Extend `Atom\Symfony\Form` and list writable string properties in `protected function fields(): array`. Keep identifiers and services outside the list. Values are trimmed. Missing or non-string values become empty strings.
+
+A nested action like `form.submit(true)` binds only its target. A page action binds all marked models using the same POST fields. Choose distinct field names when sharing a submission. Without an attribute, page actions still bind the public `$form` property.
 
 ```html
 <Form :model="$this->form" submit="form.submit(true)" csrf>
@@ -146,3 +164,13 @@ Return `Atom\Page\ActionResult::saved("Product changes saved.", "/products")` fr
     <Alert variant="success" role="status">{{ $this->flashMessage() }}</Alert>
 @endif
 ```
+
+## Page titles and missing records
+
+Set a default on a discovered page with `#[PageRoute("/products", title: "Products")]`.
+A string `$title` property set during initialization takes precedence. Use
+`{{ $this->pageTitle() }}` in the page template to read the result. The method
+returns `null` when neither title is set.
+
+Call `$this->notFound("Product not found.")` from `init()` or a page action to
+stop processing and return HTTP 404. The message is optional.

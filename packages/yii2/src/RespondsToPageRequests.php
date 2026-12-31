@@ -55,7 +55,11 @@ trait RespondsToPageRequests
                         "csrfToken" => $request->csrfToken,
                         "formCsrf" => new FormCsrf($request->csrfParam, $request->csrfToken),
                     ] + $this->viewData();
-                    if ($this instanceof RoutedPage) {
+                    if ($this instanceof Page) {
+                        $title = $this->pageTitle();
+                        if ($title !== null) {
+                            $controller->view->title = $title;
+                        }
                         $view = $this->view();
                     }
                     if ($view !== null) {
@@ -82,8 +86,8 @@ trait RespondsToPageRequests
                     $session->setFlash("atom.page.flash", $result->message);
                     return $controller->redirect($location, 303);
                 },
-                initialize: $this instanceof RoutedPage ? $this->init(...) : null,
-                onUri: $this instanceof RoutedPage
+                initialize: $this instanceof Page ? $this->init(...) : null,
+                onUri: $this instanceof Page
                     ? fn(array $values, string $state) => $this->navigate($controller, $values, $state)
                     : null,
             );

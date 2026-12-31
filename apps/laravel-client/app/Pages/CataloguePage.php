@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace App\Pages;
 
-use Atom\Laravel\RoutedPage;
+use Atom\Laravel\Page;
 use Atom\Page\FromRoute;
 use Workshop\Products;
 
-abstract class CataloguePage extends RoutedPage
+abstract class CataloguePage extends Page
 {
     #[FromRoute]
     public ?int $id = null;

@@ -8,7 +8,7 @@ use Atom\Page\PageAction;
 use Atom\Page\PageRoute;
 use Atom\Page\State;
 use Atom\Page\Uri;
-use Atom\Yii2\RoutedPage;
+use Atom\Yii2\Page;
 
 final class Site
 {
@@ -17,7 +17,7 @@ final class Site
 
 #[PageRoute("/articles/{slug}", name: "article")]
 #[PageRoute("/articles/new", name: "create")]
-final class Article extends RoutedPage
+final class Article extends Page
 {
     #[Uri("slug")]
     public ?string $key = null;
