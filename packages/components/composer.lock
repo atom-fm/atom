@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "8deb30d476cdacc4d2bc917cdccbc1f1",
+    "content-hash": "7029e4741dbe8f00d303c877b7fef49e",
     "packages": [
         {
             "name": "atom-fm/view",
@@ -23,7 +23,7 @@
             "type": "library",
             "extra": {
                 "branch-alias": {
-                    "dev-master": "1.2.x-dev"
+                    "dev-master": "1.3.x-dev"
                 }
             },
             "autoload": {
@@ -256,8 +256,7 @@
                 "atom-fm/di": "^1.2",
                 "atom-fm/mail": "^1.0.1",
                 "atom-fm/orm": "^2.3",
-                "atom-fm/page": "^1.0",
-                "atom-fm/profiler": "^1.0",
+                "atom-fm/page": "^1.3",
                 "atom-fm/sql": "^2.1",
                 "atom-fm/validation": "^1.0",
                 "atom-fm/view": "^1.2",
@@ -271,9 +270,13 @@
                 "symfony/mime": "<7.4.27 || >=8.0.0 <8.1.15 || >=8.2.0 <8.2.2"
             },
             "require-dev": {
+                "atom-fm/profiler": "^1.0",
                 "phpbench/phpbench": "~1.4.0",
                 "phpstan/phpstan": "^2.2",
                 "phpunit/phpunit": "^11.0"
+            },
+            "suggest": {
+                "atom-fm/profiler": "Collect request spans and emit X-Atom-Time headers (^1.0)."
             },
             "type": "library",
             "extra": {
@@ -419,87 +422,41 @@
         },
         {
             "name": "atom-fm/page",
-            "version": "v1.0.0",
-            "source": {
-                "type": "git",
-                "url": "https://github.com/atom-fm/page.git",
-                "reference": "1a348f3172fe96d6e2a518e061ed283643045482"
-            },
-            "dist": {
-                "type": "zip",
-                "url": "https://api.github.com/repos/atom-fm/page/zipball/1a348f3172fe96d6e2a518e061ed283643045482",
-                "reference": "1a348f3172fe96d6e2a518e061ed283643045482",
-                "shasum": ""
-            },
-            "require": {
-                "php": "^8.4"
-            },
-            "require-dev": {
-                "phpunit/phpunit": "^11.0"
-            },
-            "type": "library",
-            "autoload": {
-                "psr-4": {
-                    "Atom\\Page\\": "src/"
-                }
-            },
-            "notification-url": "https://packagist.org/downloads/",
-            "license": [
-                "MIT"
-            ],
-            "description": "Framework-independent page actions, state, and URI bindings",
-            "support": {
-                "issues": "https://github.com/atom-fm/page/issues",
-                "source": "https://github.com/atom-fm/page/tree/v1.0.0"
-            },
-            "time": "2026-12-10T18:25:56+00:00"
-        },
-        {
-            "name": "atom-fm/profiler",
-            "version": "1.0.x-dev",
+            "version": "1.3.0",
             "dist": {
                 "type": "path",
-                "url": "../profiler"
+                "url": "../page"
             },
             "require": {
                 "php": "^8.4"
             },
             "require-dev": {
-                "phpstan/phpstan": "^2.2",
                 "phpunit/phpunit": "^11.0"
             },
             "type": "library",
             "extra": {
                 "branch-alias": {
-                    "dev-master": "0.1.x-dev"
+                    "dev-master": "1.1.x-dev"
                 }
             },
             "autoload": {
                 "psr-4": {
-                    "Atom\\Profiler\\": "src/"
-                }
-            },
-            "autoload-dev": {
-                "psr-4": {
-                    "Atom\\Tests\\Profiler\\": "tests/"
+                    "Atom\\Page\\": "src/"
                 }
             },
             "scripts": {
                 "test": [
                     "phpunit"
-                ],
-                "analyse": [
-                    "phpstan analyse --memory-limit=512M"
-                ],
-                "check": [
-                    "@analyse",
-                    "@test"
                 ]
             },
             "license": [
                 "MIT"
             ],
-            "description": "In-process timing spans and summaries for PHP",
+            "description": "Framework-independent page lifecycle, actions, state and URI bindings",
+            "support": {
+                "issues": "https://github.com/atom-fm/atom/issues",
+                "source": "https://github.com/atom-fm/atom/tree/master/packages/page"
+            },
             "transport-options": {
                 "symlink": true,
                 "relative": true
