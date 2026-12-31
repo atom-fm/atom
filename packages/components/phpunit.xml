@@ -1,4 +1,5 @@
 <phpunit backupGlobals="false">
+  <php><env name="ATOM_STATE_KEY" value="cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd"/></php>
   <testsuites>
     <testsuite name="Tests">
       <directory suffix="Test.php">tests</directory>

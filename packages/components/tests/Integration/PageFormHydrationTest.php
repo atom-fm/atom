@@ -145,7 +145,10 @@ final class PageFormHydrationTest extends TestCase
             "note" => "Leave at reception",
         ];
         $response = $this->submit([
-            "_state" => (new JsonPageStateSerializer())->serialize($page),
+            "_state" => (new \Atom\Page\BrowserPageStateStore(pack("H*", getenv("ATOM_STATE_KEY"))))->save(
+                $page::class . "\0/order",
+                (new JsonPageStateSerializer())->serialize($page)
+            ),
             "address" => ["number" => "42"],
         ]);
         $html = $response->getContent();

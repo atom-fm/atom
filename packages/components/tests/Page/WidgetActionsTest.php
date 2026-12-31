@@ -32,9 +32,8 @@ final class WidgetActionsTest extends TestCase
 
         $this->assertStringContainsString("<h1>open|12</h1>\n", $opened);
 
-        $page = new DialogModelRenderedTestPage();
-        $page->dialog->open(12);
-        $state = (new \Atom\Page\JsonPageStateSerializer())->serialize($page);
+        self::assertSame(1, preg_match('/name="atom-state" content="([^"]+)"/', $opened, $matches));
+        $state = $matches[1];
 
         $closed = $this->handlePageAction(
             DialogModelRenderedTestPage::class,
@@ -56,9 +55,8 @@ final class WidgetActionsTest extends TestCase
 
         $this->assertStringContainsString("<h1>open|12</h1>\n", $opened);
 
-        $page = new SidePanelModelRenderedTestPage();
-        $page->editor->open(12);
-        $state = (new \Atom\Page\JsonPageStateSerializer())->serialize($page);
+        self::assertSame(1, preg_match('/name="atom-state" content="([^"]+)"/', $opened, $matches));
+        $state = $matches[1];
 
         $closed = $this->handlePageAction(
             SidePanelModelRenderedTestPage::class,
@@ -80,9 +78,8 @@ final class WidgetActionsTest extends TestCase
 
         $this->assertStringContainsString("<h1>open|12</h1>\n", $opened);
 
-        $page = new DrawerModelRenderedTestPage();
-        $page->drawer->open(12);
-        $state = (new \Atom\Page\JsonPageStateSerializer())->serialize($page);
+        self::assertSame(1, preg_match('/name="atom-state" content="([^"]+)"/', $opened, $matches));
+        $state = $matches[1];
 
         $closed = $this->handlePageAction(
             DrawerModelRenderedTestPage::class,
