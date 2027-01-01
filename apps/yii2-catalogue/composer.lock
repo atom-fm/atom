@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "12d9cec56676888715208ad688db7464",
+    "content-hash": "56a692f368c7e60fc61f27601d564e7d",
     "packages": [
         {
             "name": "atom-fm/client",
@@ -108,6 +108,9 @@
             "require": {
                 "php": "^8.4"
             },
+            "conflict": {
+                "atom-fm/framework": ">=0.7 <0.9"
+            },
             "require-dev": {
                 "phpunit/phpunit": "^11.0"
             },
@@ -191,7 +194,7 @@
         },
         {
             "name": "atom-fm/yii2",
-            "version": "0.4.x-dev",
+            "version": "0.5.x-dev",
             "dist": {
                 "type": "path",
                 "url": "../../packages/yii2"
@@ -207,7 +210,7 @@
             "type": "library",
             "extra": {
                 "branch-alias": {
-                    "dev-master": "0.4.x-dev"
+                    "dev-master": "0.5.x-dev"
                 }
             },
             "autoload": {

@@ -30,7 +30,7 @@
     "require-dev": {"httpsoft/http-message": "^1.1", "yiisoft/router-fastroute": "^4.0"},
     "autoload": {"psr-4": {"Atom\\Yii3\\": "src/"}},
     "extra": {
-        "branch-alias": {"dev-master": "0.4.x-dev"}
+        "branch-alias": {"dev-master": "0.5.x-dev"}
     },
     "scripts": {"test": "@php tests/integration.php"}
 }

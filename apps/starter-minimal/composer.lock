@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "7cee8b4a8703b36e7b8bc1c13fbb5c76",
+    "content-hash": "57ba6da12a954b167d280c86880beb77",
     "packages": [
         {
             "name": "atom-fm/client",
@@ -183,7 +183,7 @@
         },
         {
             "name": "atom-fm/framework",
-            "version": "0.5.x-dev",
+            "version": "0.9.x-dev",
             "dist": {
                 "type": "path",
                 "url": "../../packages/framework"
@@ -220,7 +220,7 @@
             "type": "library",
             "extra": {
                 "branch-alias": {
-                    "dev-master": "0.8.x-dev"
+                    "dev-master": "0.9.x-dev"
                 }
             },
             "autoload": {
@@ -358,6 +358,9 @@
             },
             "require": {
                 "php": "^8.4"
+            },
+            "conflict": {
+                "atom-fm/framework": ">=0.7 <0.9"
             },
             "require-dev": {
                 "phpunit/phpunit": "^11.0"

@@ -1,5 +1,10 @@
 # Release notes
 
+## 0.5.0
+
+- Use shared view state from atom-fm/page 1.7. Signed browser snapshots are the default. Encrypted browser and bounded session storage are also available.
+- Each tab submits its own snapshot. Fresh GETs reset state. Refresh open pages after upgrading. Atom Client sends the current _state token automatically.
+
 ## 0.4.1
 
 - Enable optional page discovery caching through atom-fm/page ^1.5. Set ATOM_PAGE_CACHE_DIR to a private directory unique to each deployment. Live discovery remains the default.

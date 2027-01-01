@@ -1,5 +1,11 @@
 # Release notes
 
+## 1.7.0
+
+- Share view state across native Atom and the six framework integrations. Choose signed or encrypted browser snapshots, or session snapshots with optional encryption and bounded history.
+- Add request-independent state management and session interfaces. Fresh GETs start new snapshots and tabs can update independently.
+- Upgrade native Atom Framework 0.7 or 0.8 to 0.9 alongside Page. The state store classes moved from Framework into Page.
+
 ## 1.6.0
 
 - Add RawJsonStateSerializerInterface and implement it in JsonStateSerializer for transports that encode their own payloads.

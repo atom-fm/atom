@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "e5bc74f1fa699f052acbcd5044c74eb4",
+    "content-hash": "3f03bfec788fa396d25a918fbf9240fe",
     "packages": [
         {
             "name": "atom-fm/client",
@@ -108,6 +108,9 @@
             "require": {
                 "php": "^8.4"
             },
+            "conflict": {
+                "atom-fm/framework": ">=0.7 <0.9"
+            },
             "require-dev": {
                 "phpunit/phpunit": "^11.0"
             },
@@ -141,7 +144,7 @@
         },
         {
             "name": "atom-fm/symfony",
-            "version": "0.4.x-dev",
+            "version": "0.5.x-dev",
             "dist": {
                 "type": "path",
                 "url": "../../packages/symfony"
@@ -160,7 +163,7 @@
             "type": "symfony-bundle",
             "extra": {
                 "branch-alias": {
-                    "dev-master": "0.4.x-dev"
+                    "dev-master": "0.5.x-dev"
                 }
             },
             "autoload": {

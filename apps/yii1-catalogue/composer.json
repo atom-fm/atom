@@ -7,11 +7,11 @@
         {"type": "path", "url": "../../packages/components", "options": {"versions": {"atom-fm/components": "0.4.x-dev"}, "reference": "none"}},
         {"type": "path", "url": "../../packages/page", "options": {"versions": {"atom-fm/page": "1.7.x-dev"}, "reference": "none"}},
         {"type": "path", "url": "../../packages/view", "options": {"versions": {"atom-fm/view": "1.3.x-dev"}, "reference": "none"}},
-        {"type": "path", "url": "../../packages/yii1", "options": {"versions": {"atom-fm/yii1": "0.4.x-dev"}, "reference": "none"}}
+        {"type": "path", "url": "../../packages/yii1", "options": {"versions": {"atom-fm/yii1": "0.5.x-dev"}, "reference": "none"}}
     ],
     "require": {
         "php": "^8.4",
-        "atom-fm/yii1": "0.4.x-dev",
+        "atom-fm/yii1": "0.5.x-dev",
         "atom-fm/components": "^0.4@dev",
         "atom-fm/page": "^1.7@dev",
         "atom-fm/view": "^1.3@dev",

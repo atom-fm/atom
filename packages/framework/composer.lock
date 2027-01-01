@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "4f68e52991a70a71bdf85787597b13f4",
+    "content-hash": "88415fd51b62f2a3206faee5c0403456",
     "packages": [
         {
             "name": "atom-fm/client",
@@ -299,6 +299,9 @@
             },
             "require": {
                 "php": "^8.4"
+            },
+            "conflict": {
+                "atom-fm/framework": ">=0.7 <0.9"
             },
             "require-dev": {
                 "phpunit/phpunit": "^11.0"

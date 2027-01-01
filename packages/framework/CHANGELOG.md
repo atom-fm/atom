@@ -1,5 +1,11 @@
 # Release notes
 
+## 0.9.0
+
+- Add ApplicationState, ApplicationLifecycle, RequestScope and deterministic shutdown. Request cleanup runs independently for nested requests. DI disposes owned services when their scope ends.
+- Support persistent FrankenPHP workers with configurable recycling. Roll back unfinished database work and close sessions reopened during streaming.
+- Use shared view state from Page 1.7. Requires DI 1.3 and ORM 2.3.1 or compatible newer releases.
+
 ## 0.8.0
 
 - Require atom-fm/page ^1.6 and encrypt JSON directly to avoid double Base64URL encoding.

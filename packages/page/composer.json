@@ -10,6 +10,9 @@
     "require": {
         "php": "^8.4"
     },
+    "conflict": {
+        "atom-fm/framework": ">=0.7 <0.9"
+    },
     "autoload": {
         "psr-4": {
             "Atom\\Page\\": "src/"

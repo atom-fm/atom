@@ -6,7 +6,7 @@
     "require": {
         "php": "^8.4",
         "ext-pdo_sqlite": "*",
-        "atom-fm/framework": "^0.5@dev"
+        "atom-fm/framework": "^0.9@dev"
     },
     "autoload": {
         "psr-4": { "App\\": "app/" }
@@ -19,7 +19,7 @@
             "type": "path",
             "url": "../../packages/framework",
             "options": {
-                "versions": { "atom-fm/framework": "0.5.x-dev" },
+                "versions": { "atom-fm/framework": "0.9.x-dev" },
                 "reference": "none"
             }
         }

@@ -9,7 +9,7 @@
     "license": "MIT",
     "require": {
         "php": "^8.4",
-        "atom-fm/framework": "0.5.x-dev",
+        "atom-fm/framework": "0.9.x-dev",
         "atom-fm/database": "^2.1",
         "atom-fm/components": "^0.2.1"
     },
@@ -21,7 +21,7 @@
             "options": {
                 "symlink": true,
                 "versions": {
-                    "atom-fm/framework": "0.5.x-dev"
+                    "atom-fm/framework": "0.9.x-dev"
                 }
             }
         },

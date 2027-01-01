@@ -21,7 +21,7 @@
     },
     "autoload": {"psr-4": {"Atom\\Laravel\\": "src/"}},
     "extra": {
-        "branch-alias": {"dev-master": "0.4.x-dev"},
+        "branch-alias": {"dev-master": "0.5.x-dev"},
         "laravel": {"providers": ["Atom\\Laravel\\AtomServiceProvider"]}
     },
     "scripts": {"test": "@php tests/integration.php"}

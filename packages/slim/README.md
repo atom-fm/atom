@@ -11,7 +11,7 @@ through a controller or manual route, extend `Atom\Slim\ControllerPage`.
 ## Install
 
 ```sh
-composer require "atom-fm/slim:^0.4.1"
+composer require "atom-fm/slim:^0.5"
 ```
 
 ## Setup

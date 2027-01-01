@@ -11,13 +11,13 @@ through a controller or manual route, extend `Atom\Yii3\ControllerPage`.
 ## Install
 
 ```sh
-composer require "atom-fm/yii3:^0.4.1"
+composer require "atom-fm/yii3:^0.5"
 ```
 
 Yii needs a PSR-17 HTTP factory and a router implementation. Keep the providers already configured by your application. For a new project without either provider, install them in the same command.
 
 ```sh
-composer require "atom-fm/yii3:^0.4.1" "httpsoft/http-message:^1.1" "yiisoft/router-fastroute:^4.0"
+composer require "atom-fm/yii3:^0.5" "httpsoft/http-message:^1.1" "yiisoft/router-fastroute:^4.0"
 ```
 
 ## Views and assets

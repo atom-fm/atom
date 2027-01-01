@@ -1,11 +1,11 @@
 {
     "name": "atom/pokedex",
     "type": "project",
-    "description": "PokÃ©dex and team builder example for Atom",
+    "description": "Pokédex and team builder example for Atom",
     "license": "MIT",
     "require": {
         "php": "^8.4",
-        "atom-fm/framework": "^0.5",
+        "atom-fm/framework": "^0.9",
         "atom-fm/database": "^2.1"
     },
     "autoload": {
@@ -65,7 +65,7 @@
             "options": {
                 "symlink": true,
                 "versions": {
-                    "atom-fm/framework": "0.5.x-dev"
+                    "atom-fm/framework": "0.9.x-dev"
                 },
                 "reference": "none"
             }
