@@ -172,6 +172,25 @@ class PdoConnection
         return [$affected, $affected > 0 ? $this->lastInsertId() : false];
     }
 
+    /** Release our active handle. A subsequent query uses the configured connection factory. */
+    public function disconnect(): void
+    {
+        try {
+            $this->rollBackIfActive();
+        } finally {
+            $this->pdo = null;
+            $this->queryListener = null;
+        }
+    }
+
+    /** Roll back unfinished work without opening a lazy connection. */
+    public function rollBackIfActive(): void
+    {
+        if ($this->pdo?->inTransaction() && !$this->pdo->rollBack()) {
+            throw new \RuntimeException("Failed to roll back the database transaction.");
+        }
+    }
+
     public function transaction(callable $callback): mixed
     {
         $pdo = $this->pdo();

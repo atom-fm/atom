@@ -16,6 +16,13 @@ final class DefaultDatabase
         self::$db = $db;
     }
 
+    public static function clearIfCurrent(Db $db): void
+    {
+        if (self::$db === $db) {
+            self::$db = null;
+        }
+    }
+
     public static function get(): Db
     {
         return self::$db ?? throw new RuntimeException("No database has been configured for models.");

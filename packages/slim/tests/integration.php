@@ -65,13 +65,16 @@ try {
     if ($update->getHeaderLine("X-Atom-Uri") !== "/articles/second"
         || !str_contains($html, 'href="/articles/second"')
         || !str_contains($html, "second 1")
-        || !str_contains((string) $visit("second")->getBody(), "second 1")
+        || !str_contains((string) $visit("second")->getBody(), "second 0")
         || !str_contains((string) $visit("first")->getBody(), "first 0")) {
         throw new RuntimeException("Unexpected URI or state after page navigation.");
     }
     $redirect = $visit("first", "POST", false);
     if ($redirect->getStatusCode() !== 303 || $redirect->getHeaderLine("Location") !== "/articles/second") {
         throw new RuntimeException("Expected redirect to the updated article.");
+    }
+    if (!str_contains((string) $visit("second")->getBody(), "second 1") || !str_contains((string) $visit("second")->getBody(), "second 0")) {
+        throw new RuntimeException("Expected a one-time snapshot after redirect.");
     }
 
     $send("POST", 1, ["_action" => "increment"], 403);
@@ -80,15 +83,20 @@ try {
     foreach (["", "viewData", "increment(1)", "item.increment", []] as $invalid) {
         $send("POST", 1, ["_action" => $invalid, "_csrf" => $token], 400);
     }
-    foreach ([["POST", 1, 1], ["GET", 2, 0], ["GET", 1, 1]] as [$method, $id, $count]) {
+    $state = "";
+    foreach ([["POST", 1, 1], ["POST", 1, 2], ["GET", 2, 0], ["GET", 1, 0]] as [$method, $id, $count]) {
         $html = $send($method, $id, [
             "_csrf" => $token,
             "_action" => "increment",
-            "_state" => "eyJjb3VudCI6OTl9",
+            "_state" => $state,
         ], 200);
         if (!str_contains($html, "Count {$count}")) {
             throw new RuntimeException("Unexpected count for item {$id}: {$html}");
         }
+        if (!preg_match('/name="atom-state" content="([^"]+)"/', $html, $matches)) {
+            throw new RuntimeException("Expected a snapshot.");
+        }
+        $state = $matches[1];
     }
     try {
         $views->render($app->getResponseFactory()->createResponse(), "../CounterPage");

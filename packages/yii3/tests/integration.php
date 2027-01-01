@@ -40,13 +40,18 @@ $csrf = new class implements CsrfTokenInterface {
 };
 $pages = new PageResponder($view, $session, $csrf, $responses);
 try {
-    foreach ([["GET", 1, 0], ["POST", 1, 1], ["GET", 2, 0], ["GET", 1, 1]] as [$method, $id, $count]) {
-        $request = new ServerRequest(method: $method, parsedBody: ["_action" => "increment", "_state" => "ignored"]);
+    $state = "";
+    foreach ([["GET", 1, 0], ["POST", 1, 1], ["POST", 1, 2], ["GET", 2, 0], ["GET", 1, 0]] as [$method, $id, $count]) {
+        $request = new ServerRequest(method: $method, parsedBody: ["_action" => "increment", "_state" => $state]);
         $response = $pages->respond($request, new CounterPage($id));
         $html = (string) $response->getBody();
         if (!str_contains($html, "<button") || !str_contains($html, "Count {$count}")) {
             throw new RuntimeException("Unexpected counter: {$html}");
         }
+        if (!preg_match('/name="atom-state" content="([^"]+)"/', $html, $matches)) {
+            throw new RuntimeException("Expected a snapshot.");
+        }
+        $state = $matches[1];
     }
     foreach (["", "viewData", "increment(1)", "item.increment", []] as $invalid) {
         $request = new ServerRequest(method: "POST", parsedBody: ["_action" => $invalid]);
@@ -78,13 +83,16 @@ try {
     if ($update->getHeaderLine("X-Atom-Uri") !== "/articles/second"
         || !str_contains((string) $update->getBody(), 'href="/articles/second"')
         || !str_contains((string) $update->getBody(), "second 1")
-        || !str_contains((string) $visit("second")->getBody(), "second 1")
+        || !str_contains((string) $visit("second")->getBody(), "second 0")
         || !str_contains((string) $visit("first")->getBody(), "first 0")) {
         throw new RuntimeException("Unexpected updated page URI or restored state.");
     }
     $redirect = $visit("first", "POST", false);
     if ($redirect->getStatusCode() !== 303 || $redirect->getHeaderLine("Location") !== "/articles/second") {
         throw new RuntimeException("Expected a redirect to the updated article.");
+    }
+    if (!str_contains((string) $visit("second")->getBody(), "second 1") || !str_contains((string) $visit("second")->getBody(), "second 0")) {
+        throw new RuntimeException("Expected a one-time snapshot after redirect.");
     }
 } finally {
     $session->destroy();

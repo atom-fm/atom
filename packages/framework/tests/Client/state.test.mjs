@@ -19,7 +19,9 @@ try {
     page.on("pageerror", error => errors.push(error.message));
     await check(page, await page.goto(url), "empty-0-off");
 
-    async function add(button, expression, expected) {
+    async function add(page, button, expression, expected) {
+        const before = await page.locator('meta[name="atom-state"]').getAttribute("content");
+        assert.ok(before.startsWith(process.argv[3] ?? "s1."));
         await page.evaluate(() => {
             const root = document.querySelector("[atom\\:update-root]");
             const morph = window.morphdom;
@@ -41,30 +43,32 @@ try {
             headers: { "content-type": request.headers()["content-type"] },
         }).formData();
         assert.deepEqual(form.getAll("_action"), [expression]);
+        assert.deepEqual(form.getAll("_state"), [before]);
         assert.equal(response.status(), 200);
         await page.waitForFunction(() => window.morphed);
         await check(page, response, expected);
-        await check(page, await page.reload(), expected);
-        if (process.argv.includes("--check-init")) {
-            assert.equal((await page.title()).match(/^Initial count (\d+)/)?.[1], expected.split("-")[1],
-                "init() saw the wrong restored count: " + await page.title());
-        }
+        const after = await page.locator('meta[name="atom-state"]').getAttribute("content");
+        assert.ok(after.startsWith(process.argv[3] ?? "s1.") && before !== after);
     }
 
-    await add("Add three", "draft.item.add(3, 'north', true)", "north-3-on");
-    await add("Add four", "draft.item.add(4, 'south', false)", "south-7-off");
+    await add(page, "Add three", "draft.item.add(3, 'north', true)", "north-3-on");
     const tab = await context.newPage();
-    await check(tab, await tab.goto(url), "south-7-off");
+    tab.setDefaultTimeout(10000);
+    await check(tab, await tab.goto(url), "empty-0-off");
+    await add(tab, "Add four", "draft.item.add(4, 'south', false)", "south-4-off");
+    await add(page, "Add four", "draft.item.add(4, 'south', false)", "south-7-off");
     if (process.argv.includes("--check-init")) {
+        assert.match(await page.title(), /^Initial count 3 in workspace 1/);
         await check(tab, await tab.goto(url + "?workspace=2"), "empty-0-off");
-        assert.match(await tab.title(), /^Initial count 0 in workspace 2(?: |$)/);
-        await check(tab, await tab.goto(url + "?workspace=1"), "south-7-off");
+        assert.match(await tab.title(), /^Initial count 0 in workspace 2/);
+        await check(tab, await tab.goto(url + "?workspace=1"), "empty-0-off");
         assert.equal((await tab.request.get(url + "?workspace=invalid")).status(), 400);
     }
+    await check(page, await page.reload(), "empty-0-off");
     const isolated = await browser.newPage();
     await check(isolated, await isolated.goto(url), "empty-0-off");
     assert.deepEqual(errors, []);
-    console.log("Nested actions, MorphDOM, reloads, shared tabs and session isolation passed.");
+    console.log("Nested actions, MorphDOM, reloads, independent tabs and session isolation passed.");
 } finally {
     await browser.close();
 }

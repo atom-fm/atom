@@ -10,6 +10,8 @@ use Atom\Page\InvalidPageActionInputException;
 use Atom\Page\PageFlash;
 use Atom\Page\PageLifecycle;
 use Atom\Page\PageRequest;
+use Atom\Page\PageStateManager;
+use Atom\Page\StateSession;
 use Atom\Page\PageParameters;
 use Atom\Page\PageViewLocator;
 use CController;
@@ -37,14 +39,13 @@ trait RespondsToPageRequests
         }
 
         $lifecycle = new PageLifecycle($this, $scope, parameters: $parameters);
-        $key = "atom.page." . $lifecycle->key;
         $session = Yii::app()->getSession();
         try {
-            return $lifecycle->run(
+            return $lifecycle->respond(
                 new PageRequest($method, $request->getPost("_action"), $_POST),
-                $snapshot ?? $session->get($key),
+                $snapshot,
                 Redirect::class,
-                function () use ($controller, $view, $request): string {
+                function (\Closure $finish) use ($controller, $view, $request): string {
                     $this->restoreFlash(Yii::app()->getUser()->getFlash("atom.page.flash", ""));
                     $token = $request->getCsrfToken();
                     $data = [
@@ -60,15 +61,9 @@ trait RespondsToPageRequests
                         }
                         $view = (new PageViewLocator())->locate($this, $controller->templateDirectory);
                     }
-                    return $controller->render($view, $data, true);
+                    return $finish($controller->render($view, $data, true));
                 },
-                static function (?string $state) use ($session, $key): void {
-                    if ($state === null) {
-                        $session->remove($key);
-                    } else {
-                        $session->add($key, $state);
-                    }
-                },
+                new PageStateManager(new StateSession($session->get(...), $session->add(...))),
                 static function (): void {
                     if (http_response_code() === 200) {
                         http_response_code(422);

@@ -10,12 +10,20 @@ const apps = ["yii1-catalogue", "yii2-catalogue", "yii-catalogue", "symfony-cata
 const client = fileURLToPath(new URL(".", import.meta.url));
 const php = process.env.PHP_BINARY || "php";
 
-async function run(app) {
+async function run(app, store, encrypt, prefix, full) {
     if (!apps.includes(app)) throw Error("Unknown browser app " + app);
-    console.log("Testing " + app);
+    console.log("Testing", app, store, "encryption", encrypt);
     const cwd = join(client, "../../../../apps", app);
     const env = { ...process.env, ATOM_BROWSER_TESTS: "1" };
     const secret = randomBytes(32);
+    if (full) {
+        delete env.ATOM_STATE_STORE;
+        delete env.ATOM_STATE_ENCRYPT;
+    } else {
+        env.ATOM_STATE_STORE = store;
+        env.ATOM_STATE_ENCRYPT = encrypt;
+    }
+    env.ATOM_STATE_KEY = encrypt === "1" ? randomBytes(32).toString("hex") : "";
     const database = "browser-" + randomBytes(12).toString("hex") + ".sqlite";
     const options = ["-d", "variables_order=EGPCS"];
     const runConsole = (...args) => execFileSync(php, [...options, ...args, "--no-interaction"], { cwd, env, stdio: "inherit" });
@@ -63,11 +71,11 @@ async function run(app) {
                 }
             });
         });
-        const tests = ["state.test.mjs", "catalogue.test.mjs", "catalogue-uri.test.mjs"];
+        const tests = full ? ["state.test.mjs", "catalogue.test.mjs", "catalogue-uri.test.mjs"] : ["state.test.mjs"];
         const csrfStatus = { "yii1-catalogue": 400, "yii2-catalogue": 400, "yii-catalogue": 422, "symfony-catalogue": 403, "laravel-client": 419, "slim-client": 403 }[app];
         for (const test of tests) {
             const args = [test, origin];
-            if (test === "state.test.mjs") args.push("--check-init");
+            if (test === "state.test.mjs") args.push(prefix, "--check-init");
             if (test === "catalogue.test.mjs") {
                 for (const [method, path, status] of [
                     ["GET", "/", 200],
@@ -105,4 +113,9 @@ async function run(app) {
 }
 
 const requested = process.argv.slice(2);
-for (const app of requested.length ? requested : apps) await run(app);
+for (const app of requested.length ? requested : apps) {
+    await run(app, "page", "0", "s1.", true);
+    await run(app, "page", "1", "e1.", false);
+    await run(app, "session", "0", "r1.", false);
+    await run(app, "session", "1", "r1.", false);
+}

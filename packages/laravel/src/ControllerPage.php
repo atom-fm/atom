@@ -11,6 +11,8 @@ use Atom\Page\PageFlash;
 use Atom\Page\PageLifecycle;
 use Atom\Page\PageParameters;
 use Atom\Page\PageRequest;
+use Atom\Page\PageStateManager;
+use Atom\Page\StateSession;
 use Atom\Page\PageViewLocator;
 use Closure;
 use Illuminate\Contracts\Support\Responsable;
@@ -53,17 +55,16 @@ abstract class ControllerPage implements Responsable
         }
 
         $lifecycle = new PageLifecycle($this, $scope, parameters: $parameters);
-        $key = "atom.page." . $lifecycle->key;
         $session = $request->session();
 
         $body = $request->request->all();
         try {
-            return $lifecycle->run(
+            return $lifecycle->respond(
                 $snapshot === null ? new PageRequest($request->getMethod(), $body["_action"] ?? null, $body)
                     : new PageRequest("GET"),
-                $snapshot ?? $session->get($key),
+                $snapshot,
                 HttpResponse::class,
-                function () use ($session): HttpResponse {
+                function (\Closure $finish) use ($session): HttpResponse {
                     $this->restoreFlash($session->pull("atom.page.flash", ""));
                     $token = $session->token();
                     $data = [
@@ -82,15 +83,9 @@ abstract class ControllerPage implements Responsable
                     } else {
                         $view = view(static::TEMPLATE, $data);
                     }
-                    return new Response($view, $this->status);
+                    return new Response($finish($view->render()), $this->status);
                 },
-                function (?string $state) use ($session, $key): void {
-                    if ($state === null) {
-                        $session->forget($key);
-                    } else {
-                        $session->put($key, $state);
-                    }
-                },
+                new PageStateManager(new StateSession($session->get(...), $session->put(...))),
                 function (): void {
                     if ($this->status === 200) {
                         $this->status = 422;

@@ -6,6 +6,8 @@ namespace Atom\Laravel;
 
 use Atom\Page\PageActionException;
 use Atom\Page\PageLifecycle;
+use Atom\Page\PageStateManager;
+use Atom\Page\StateSession;
 use Atom\Page\PageParameters;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -63,12 +65,10 @@ abstract class Page extends ControllerPage
             array_diff_key($values, $plan->placeholders),
         );
         if ($request->headers->get("X-Requested-With") !== "Atom") {
-            $key = "atom.page." . (new PageLifecycle($next, $this->routeName, parameters: $input))->key;
-            if ($state === "") {
-                $request->session()->forget($key);
-            } else {
-                $request->session()->put($key, $state);
-            }
+            $key = (new PageLifecycle($next, $this->routeName, parameters: $input))->key;
+            $session = $request->session();
+            $manager = new PageStateManager(new StateSession($session->get(...), $session->put(...)));
+            $manager->redirect($key, $state);
             return new RedirectResponse($url, 303);
         }
 

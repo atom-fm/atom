@@ -80,7 +80,7 @@ Place `ArticlesPage.atom.html` beside it. Include the Atom Client and MorphDOM a
 
 The compiler registers one named Yii route per path. Direct and nested POST actions enable POST on that route. Use `actions: false` for a read-only route. Inject services through the page constructor. The adapter restores state, binds typed request values and calls `init()` before dispatch. Use `$this->notFound()` for a missing record. Override `template()` to select another file. Relative names resolve under the configured AtomView directory or beside the page.
 
-Use `Atom\Page\FromRoute` and `Atom\Page\FromQuery` for one-way inputs. A public writable `int` or `string` with `#[Uri]` is bound to a matching placeholder or otherwise to the query string. Generate a link with `$this->url(["page" => 2])`. Successful actions return fresh HTML and `X-Atom-Uri` for Atom Client, or redirect with HTTP 303 for a regular form POST. Default values disappear from the query. URL changes carry state to the new session entry and preserve the old one.
+Use `Atom\Page\FromRoute` and `Atom\Page\FromQuery` for one-way inputs. A public writable `int` or `string` with `#[Uri]` is bound to a matching placeholder or otherwise to the query string. Generate a link with `$this->url(["page" => 2])`. Successful actions return fresh HTML and `X-Atom-Uri` for Atom Client, or redirect with HTTP 303 for a regular form POST. Default values disappear from the query. URI actions transfer state to the destination snapshot.
 
 ## Controller-based pages
 
@@ -94,7 +94,7 @@ The [counter fixture](https://github.com/atom-fm/atom/blob/master/packages/yii3/
 
 GET and HEAD render the page. Include the Yii CSRF field. POST accepts `_action` expressions such as `save`, `add(2)` and `form.submit(true)`. Only public `#[PageAction]` methods on the page or initialized public child objects can run. Invalid targets, argument counts and types return HTTP 400. See the [shared lifecycle](https://github.com/atom-fm/page#shared-page-lifecycle). Return a PSR-7 response for a redirect, or return null to render again.
 
-The session stores `#[State]` properties by page class and public `#[Uri]` values. Initialize URI properties before calling the responder. Tabs with the same key share state. The responder ignores client-supplied state.
+The adapter scopes `#[State]` snapshots by page class and public `#[Uri]` values. Initialize URI properties before calling the responder.
 
 Run `composer install` and `composer test` here for standalone checks.
 
@@ -152,3 +152,10 @@ returns `null` when neither title is set.
 
 Call `$this->notFound("Product not found.")` from `init()` or a page action to
 stop processing and return HTTP 404. The message is optional.
+
+## View state
+
+Signed browser snapshots are the default. Atom Client returns the current token on
+each action. Tabs have independent snapshots and a fresh GET resets page state.
+See [shared view state settings](https://github.com/atom-fm/page#view-state)
+for encryption, session storage, signing keys and history limits.

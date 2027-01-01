@@ -64,13 +64,14 @@ use Atom\View\TemplateCache;
 use Atom\View\Templates;
 use Closure;
 use Psr\Log\LoggerInterface;
+use LogicException;
 use RuntimeException;
 use Throwable;
 
 class Application
 {
     public static ?Application $app = null;
-    private readonly Router $router;
+    private ?Router $router;
     private ?string $entryFile = null;
     private ?ServiceProviderRegistry $providers = null;
     private ?Config $config = null;
@@ -80,12 +81,12 @@ class Application
     private ?Bootstrappers $bootstrappers = null;
     private ?MiddlewareRegistry $middlewares = null;
     private ?Profiler $bootstrapProfiler = null;
-    private ?Profiler $requestProfiler = null;
     private ?Bindings $bindings = null;
     private ?Injector $injector = null;
-    private ?InjectionContext $currentContext = null;
+    private ?RequestScope $scope = null;
     private ?MatchedRoute $lastMatchedRoute = null;
-    private bool $initialized = false;
+    private readonly ApplicationLifecycle $lifecycle;
+    private ApplicationState $state = ApplicationState::Created;
     protected string $baseUrl = "";
 
     public function __construct()
@@ -94,6 +95,7 @@ class Application
             throw new RuntimeException("Application was already initialized");
         }
         static::$app = $this;
+        $this->lifecycle = new ApplicationLifecycle();
         $this->router = new Router();
         Route::setRouter($this->router);
         if (static::class === self::class) {
@@ -103,7 +105,7 @@ class Application
             $injector = self::$app?->getInjector();
 
             return $injector?->has(LoggerInterface::class)
-                ? $injector->get(LoggerInterface::class, self::$app?->currentContext)
+                ? $injector->get(LoggerInterface::class, self::$app?->scope?->context)
                 : null;
         });
         Templates::resolveUsing(static function (): ?TemplateCache {
@@ -160,79 +162,89 @@ class Application
 
     private function activeProfiler(): ?Profiler
     {
-        return $this->requestProfiler ?? $this->bootstrapProfiler;
+        return $this->scope->profiler ?? $this->bootstrapProfiler;
     }
 
     final public function getRouter(): Router
     {
-        return $this->router;
+        return $this->router ?? throw new LogicException("Application has terminated.");
     }
 
     final public function getCurrentRoute(): ?MatchedRoute
     {
-        if ($this->currentContext === null) {
-            return $this->lastMatchedRoute;
-        }
+        return $this->scope === null ? $this->lastMatchedRoute : $this->scope->getRoute();
+    }
 
-        $route = $this->currentContext->get(MatchedRoute::class);
-        return $route instanceof MatchedRoute ? $route : null;
+    final public function getState(): ApplicationState
+    {
+        return $this->state;
+    }
+
+    final public function getLifecycle(): ApplicationLifecycle
+    {
+        return $this->lifecycle;
+    }
+
+    final public function getRequestScope(): RequestScope
+    {
+        return $this->scope ?? throw new LogicException("No active request scope.");
     }
 
     final public function getRequest(): Request
     {
-        return $this->getInjector()->get(Request::class, $this->currentContext);
+        return $this->getInjector()->get(Request::class, $this->scope?->context);
     }
 
     final public function getResponse(): Response
     {
-        return $this->getInjector()->get(Response::class, $this->currentContext);
+        return $this->getInjector()->get(Response::class, $this->scope?->context);
     }
 
     final public function getSession(): SessionInterface
     {
-        return $this->getInjector()->get(SessionInterface::class, $this->currentContext);
+        return $this->getInjector()->get(SessionInterface::class, $this->scope?->context);
     }
 
     final public function getAuthenticator(): AuthenticatorInterface
     {
-        return $this->getInjector()->get(AuthenticatorInterface::class, $this->currentContext);
+        return $this->getInjector()->get(AuthenticatorInterface::class, $this->scope?->context);
     }
 
     final public function getGate(): Gate
     {
-        return $this->getInjector()->get(Gate::class, $this->currentContext);
+        return $this->getInjector()->get(Gate::class, $this->scope?->context);
     }
 
     final public function getCache(): CacheInterface
     {
-        return $this->getInjector()->get(CacheInterface::class, $this->currentContext);
+        return $this->getInjector()->get(CacheInterface::class, $this->scope?->context);
     }
 
     final public function getFlash(): FlashBag
     {
-        return $this->getInjector()->get(FlashBag::class, $this->currentContext);
+        return $this->getInjector()->get(FlashBag::class, $this->scope?->context);
     }
 
     final public function getViewRenderer(): ViewRenderer
     {
         return $this->bindings?->has(ViewRenderer::class)
-            ? $this->getInjector()->get(ViewRenderer::class, $this->currentContext)
+            ? $this->getInjector()->get(ViewRenderer::class, $this->scope?->context)
             : new ViewRenderer();
     }
 
     final public function getEventDispatcher(): EventDispatcher
     {
-        return $this->getInjector()->get(EventDispatcher::class, $this->currentContext);
+        return $this->getInjector()->get(EventDispatcher::class, $this->scope?->context);
     }
 
     final public function getDispatcher(): RequestHandlerInterface
     {
-        return $this->getInjector()->get(Dispatcher::class, $this->currentContext);
+        return $this->getInjector()->get(Dispatcher::class, $this->scope?->context);
     }
 
     final public function getResponseEmitter(): ResponseEmitterInterface
     {
-        return $this->getInjector()->get(ResponseEmitterInterface::class, $this->currentContext);
+        return $this->getInjector()->get(ResponseEmitterInterface::class, $this->scope?->context);
     }
 
     final public function getConsole(): ConsoleApplication
@@ -354,19 +366,22 @@ class Application
 
     final public function initialize(): void
     {
-        if ($this->initialized) {
+        if ($this->state === ApplicationState::Ready) {
             return;
         }
-
-        if ($this->paths !== null) {
-            $this->resetFailedInitialization();
+        if ($this->state === ApplicationState::Failed) {
+            $this->releaseServices();
+            Route::setRouter($this->getRouter());
+        } elseif ($this->state !== ApplicationState::Created) {
+            throw new LogicException("Cannot initialize application in state " . $this->state->name . ".");
         }
 
         $span = null;
-        $restoreRoutes = $this->router->registrationCheckpoint();
+        $restoreRoutes = $this->getRouter()->registrationCheckpoint();
+        $restoreHooks = $this->lifecycle->checkpoint();
+        $this->state = ApplicationState::Initializing;
         try {
             $this->initializeEnvironment();
-            $this->bootstrapProfiler = null;
             if ($this->profilingEnabled() && class_exists(Profiler::class)) {
                 $this->bootstrapProfiler = new Profiler();
                 $span = $this->bootstrapProfiler->begin("app.initialize");
@@ -386,18 +401,64 @@ class Application
             $this->middlewares($this->getMiddlewares());
             $this->registerPages();
             $this->runBootstrappers();
-            $this->initialized = true;
+            $this->lifecycle->boot($this);
+            $this->state = ApplicationState::Ready;
         } catch (Throwable $exception) {
-            $restoreRoutes();
+            try {
+                $this->terminateServices($restoreHooks);
+            } finally {
+                $this->injector = null;
+                $restoreRoutes();
+                $this->state = ApplicationState::Failed;
+            }
             throw $exception;
         } finally {
             $span?->end();
         }
     }
 
-    private function resetFailedInitialization(): void
+    final public function shutdown(): void
     {
-        Route::setRouter($this->router);
+        if ($this->state === ApplicationState::Terminated || $this->state === ApplicationState::Terminating) {
+            return;
+        }
+        if ($this->scope !== null || $this->state === ApplicationState::Initializing) {
+            throw new LogicException("Cannot shut down while initializing or handling a request.");
+        }
+
+        $this->state = ApplicationState::Terminating;
+        try {
+            $this->terminateServices($this->lifecycle->shutdown(...));
+        } finally {
+            if (self::$app === $this) {
+                Route::clearRouter($this->router);
+                Templates::resolveUsing(null);
+                Log::resolveUsing(null);
+                self::$app = null;
+            }
+            $this->lastMatchedRoute = null;
+            $this->router = null;
+            $this->releaseServices();
+            $this->state = ApplicationState::Terminated;
+        }
+    }
+
+    /** @param Closure(Application): void $hooks */
+    private function terminateServices(Closure $hooks): void
+    {
+        try {
+            $hooks($this);
+        } finally {
+            $this->injector?->dispose();
+        }
+    }
+
+    private function releaseServices(): void
+    {
+        if ($this->bootstrapProfiler !== null) {
+            Profile::resolveUsing(null);
+            $this->bootstrapProfiler = null;
+        }
         $this->paths = null;
         $this->config = null;
         $this->providers = null;
@@ -451,6 +512,9 @@ class Application
         $this->services($providers);
 
         $bindings = $providers->bindings();
+        $bindings->value(ApplicationLifecycle::class, $this->lifecycle);
+        $bindings->factory(RequestScope::class, fn(): RequestScope => $this->getRequestScope())->scoped();
+        $bindings->factory(RequestCleanup::class, fn(): RequestCleanup => $this->getRequestScope()->cleanup)->scoped();
         $bindings->value(Application::class, $this);
         $bindings->value(Router::class, $this->router);
         if ($profiler !== null) {
@@ -568,51 +632,48 @@ class Application
 
     private function processRequest(?Request $request, bool $emit): Response
     {
-        $initializing = !$this->initialized;
+        $initializing = $this->state !== ApplicationState::Ready;
         try {
             $this->initialize();
         } catch (Throwable $exception) {
+            if ($this->state !== ApplicationState::Failed) {
+                throw $exception;
+            }
             return $this->finishResponse($this->renderException($exception, $request ?? Request::fromGlobals()), $emit);
         }
 
         $profiler = $this->bootstrapProfiler === null ? null : new Profiler();
-        $context = $this->createRequestContext($request, $profiler);
-
-        $previousContext = $this->currentContext;
-        $previousProfiler = $this->requestProfiler;
-        $this->currentContext = $context;
-        $this->requestProfiler = $profiler;
-        try {
-            $response = $this->handleRequest($context, $profiler);
-            if ($profiler !== null) {
-                $this->addProfilerHeaders($response, $profiler, $initializing);
+        $scope = new RequestScope($this->getInjector(), $request, $profiler, $this->scope);
+        return $this->getInjector()->withContext($scope->context, function () use ($scope, $emit, $initializing): Response {
+            $this->scope = $scope;
+            try {
+                $response = $this->handleRequest($scope);
+                if ($scope->profiler !== null) {
+                    $this->addProfilerHeaders($response, $scope->profiler, $initializing);
+                }
+                return $this->finishResponse($response, $emit);
+            } finally {
+                try {
+                    if (!$scope->isNested()) {
+                        $this->lastMatchedRoute = $scope->getRoute();
+                    }
+                    $scope->finish();
+                } finally {
+                    $this->scope = $scope->parent;
+                }
             }
-            return $this->finishResponse($response, $emit);
-        } finally {
-            if ($previousContext === null) {
-                $this->lastMatchedRoute = $this->getCurrentRoute();
-            }
-            $this->currentContext = $previousContext;
-            $this->requestProfiler = $previousProfiler;
-        }
+        });
     }
 
-    private function createRequestContext(?Request $request, ?Profiler $profiler): InjectionContext
+    private function handleRequest(RequestScope $scope): Response
     {
-        $context = new InjectionContext();
-        if ($profiler !== null) {
-            $context->set(Profiler::class, $profiler);
-        }
-        if ($request !== null) {
-            $context->set(Request::class, $request);
-        }
-        return $context;
-    }
-
-    private function handleRequest(InjectionContext $context, ?Profiler $profiler): Response
-    {
+        $context = $scope->context;
+        $profiler = $scope->profiler;
         try {
             $request = $this->getRequest();
+            if (!$scope->isNested()) {
+                $this->lifecycle->start($scope);
+            }
             $response = $profiler === null
                 ? $this->dispatchRequest($request, $context)
                 : $profiler->measure("request.dispatch", fn(): Response => $this->dispatchRequest($request, $context));
@@ -706,7 +767,7 @@ class Application
                 return $this->fallbackErrorResponse();
             }
 
-            $handler = $this->injector->get(ErrorPageHandlerInterface::class, $this->currentContext);
+            $handler = $this->injector->get(ErrorPageHandlerInterface::class, $this->scope?->context);
             if (!$handler instanceof ErrorPageHandlerInterface) {
                 return $this->fallbackErrorResponse();
             }

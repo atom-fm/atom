@@ -78,7 +78,6 @@ final readonly class JsonStateSerializer implements RawJsonStateSerializerInterf
                 continue;
             }
 
-            $property->setAccessible(true);
             $properties[] = $property;
         }
 

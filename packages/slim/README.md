@@ -63,7 +63,7 @@ final class ProductsPage extends Page
 
 Place `ProductsPage.atom.html` beside the class or in the configured view directory. Override `template()` to select a different file. Bind a form to `next` and use `$page->url(["page" => 2])` for a direct link.
 
-The responder restores session state and binds typed parameters before calling `init()`. Use `#[FromRoute]` or `#[FromQuery]` for input from a single source. Use `#[Uri]` for two-way synchronization. When an action changes the URL, Atom Client receives the destination HTML and `X-Atom-Uri`. Ordinary form submissions receive a 303 redirect. A failed CSRF check returns 403 before initialization.
+The responder restores the submitted snapshot and binds typed parameters before calling `init()`. Use `#[FromRoute]` or `#[FromQuery]` for input from a single source. Use `#[Uri]` for two-way synchronization. When an action changes the URL, Atom Client receives the destination HTML and `X-Atom-Uri`. Ordinary form submissions receive a 303 redirect. A failed CSRF check returns 403 before initialization.
 
 ## Manual routes
 
@@ -77,7 +77,7 @@ $app->map(["GET", "POST"], "/counter/{id:[0-9]+}", function ($request, $response
 
 By default, the responder looks for [CounterPage.atom.html](https://github.com/atom-fm/atom/blob/master/packages/slim/tests/CounterPage.atom.html) beside the page class. Set `public const string TEMPLATE = "index";` to use a named view. Override `viewData()` to supply variables alongside `$page` and `$csrfToken`.
 
-The responder reuses an active PHP session or starts one. It stores the CSRF token and page state under `$_SESSION["atom"]`. Public `#[Uri]` values and the page class identify the session entry for `#[State]` properties. Initialize these values from route parameters before dispatch. Tabs with the same key share state.
+The responder reuses an active PHP session or starts one. It stores the CSRF token and optional state history under `$_SESSION["atom"]`. Public `#[Uri]` values and the page class scope the snapshot for `#[State]` properties. Initialize these values from route parameters before dispatch.
 
 GET and HEAD render the page. POST reads the parsed form body. Include a hidden `_csrf` field bound to `$csrfToken`. The Form component's `submit` value supplies `_action`. Invalid tokens return status 403. Missing or invalid actions return 400. POST accepts `_action` expressions such as `save`, `add(2)` and `form.submit(true)`. Only public `#[PageAction]` methods on the page or initialized public child objects can run. Invalid targets, argument counts and types return HTTP 400. See the [shared lifecycle](https://github.com/atom-fm/page#shared-page-lifecycle). Apply authorization in the host application.
 
@@ -137,3 +137,10 @@ returns `null` when neither title is set.
 
 Call `$this->notFound("Product not found.")` from `init()` or a page action to
 stop processing and return HTTP 404. The message is optional.
+
+## View state
+
+Signed browser snapshots are the default. Atom Client returns the current token on
+each action. Tabs have independent snapshots and a fresh GET resets page state.
+See [shared view state settings](https://github.com/atom-fm/page#view-state)
+for encryption, session storage, signing keys and history limits.

@@ -120,7 +120,7 @@ See [CounterPage.php](https://github.com/atom-fm/atom/blob/master/packages/symfo
 </div>
 ```
 
-The listener restores session-backed `#[State]` properties. Page class and public `#[Uri]` values scope both state and CSRF tokens. Initialize URI values from Symfony route arguments. Tabs with the same key share state.
+The listener restores submitted `#[State]` properties. Page class and public `#[Uri]` values scope both state and CSRF tokens. Initialize URI values from Symfony route arguments.
 
 Include a valid Symfony CSRF token. POST accepts `_action` expressions such as `save`, `add(2)` and `form.submit(true)`. Only public `#[PageAction]` methods on the page or initialized public child objects can run. Invalid targets, argument counts and types return HTTP 400. See the [shared lifecycle](https://github.com/atom-fm/page#shared-page-lifecycle). Return a Symfony response for a redirect or return null to render again. Keep authorization in Symfony and perform writes inside the annotated action after token validation.
 
@@ -174,3 +174,10 @@ returns `null` when neither title is set.
 
 Call `$this->notFound("Product not found.")` from `init()` or a page action to
 stop processing and return HTTP 404. The message is optional.
+
+## View state
+
+Signed browser snapshots are the default. Atom Client returns the current token on
+each action. Tabs have independent snapshots and a fresh GET resets page state.
+See [shared view state settings](https://github.com/atom-fm/page#view-state)
+for encryption, session storage, signing keys and history limits.

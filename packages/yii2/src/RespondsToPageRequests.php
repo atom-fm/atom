@@ -11,6 +11,8 @@ use Atom\Page\PageFlash;
 use Atom\Page\PageLifecycle;
 use Atom\Page\PageParameters;
 use Atom\Page\PageRequest;
+use Atom\Page\PageStateManager;
+use Atom\Page\StateSession;
 use Atom\Page\PageViewLocator;
 use Yii;
 use yii\base\Controller;
@@ -37,17 +39,16 @@ trait RespondsToPageRequests
         }
 
         $lifecycle = new PageLifecycle($this, $scope, parameters: $parameters);
-        $key = "atom.page." . $lifecycle->key;
         $session = Yii::$app->session;
 
         try {
-            return $lifecycle->run(
+            return $lifecycle->respond(
                 $snapshot !== null
                     ? new PageRequest("GET")
                     : new PageRequest($request->getMethod(), $request->post("_action"), $request->post()),
-                $snapshot ?? $session->get($key),
+                $snapshot,
                 Response::class,
-                function () use ($view, $request, $controller): string {
+                function (\Closure $finish) use ($view, $request, $controller): string {
                     $this->restoreFlash(Yii::$app->session->getFlash("atom.page.flash", "", true));
                     $data = [
                         "this" => $this,
@@ -63,19 +64,13 @@ trait RespondsToPageRequests
                         $view = $this->view();
                     }
                     if ($view !== null) {
-                        return $controller->render($view, $data);
+                        return $finish($controller->render($view, $data));
                     }
                     $directory = $controller instanceof PageController ? $controller->templateDirectory : null;
                     $template = (new PageViewLocator())->locate($this, $directory);
-                    return $controller->renderContent($controller->renderFile($template, $data));
+                    return $finish($controller->renderContent($controller->renderFile($template, $data)));
                 },
-                function (?string $state) use ($session, $key): void {
-                    if ($state === null) {
-                        $session->remove($key);
-                    } else {
-                        $session->set($key, $state);
-                    }
-                },
+                new PageStateManager(new StateSession($session->get(...), $session->set(...))),
                 static function (): void {
                     if (Yii::$app->response->statusCode === 200) {
                         Yii::$app->response->statusCode = 422;

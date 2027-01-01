@@ -65,8 +65,7 @@ final class ApplicationTest extends TestCase
         putenv("ATOM_APP_TEST_NAME");
         unset($_ENV["ATOM_APP_TEST_NAME"], $_SERVER["ATOM_APP_TEST_NAME"]);
 
-        Application::$app = null;
-        Route::clearRouter();
+        Application::$app?->shutdown();
     }
 
     #[RunInSeparateProcess]

@@ -28,13 +28,18 @@ $app = new Application([
 ]);
 $controller = new Controller("counter", $app);
 try {
-    foreach ([["GET", 1, 0], ["POST", 1, 1], ["GET", 2, 0], ["GET", 1, 1]] as [$method, $item, $expected]) {
+    $state = "";
+    foreach ([["GET", 1, 0], ["POST", 1, 1], ["POST", 1, 2], ["GET", 2, 0], ["GET", 1, 0]] as [$method, $item, $expected]) {
         $_SERVER["REQUEST_METHOD"] = $method;
-        $app->request->setBodyParams(["_action" => "increment", "_state" => "ignored"]);
+        $app->request->setBodyParams(["_action" => "increment", "_state" => $state]);
         $html = (new CounterPage("show", $controller))->run($item);
         if (!str_contains($html, "Count {$expected}")) {
             throw new RuntimeException("Unexpected {$method} state for item {$item}: {$html}");
         }
+        if (!preg_match('/name="atom-state" content="([^"]+)"/', $html, $matches)) {
+            throw new RuntimeException("Expected a snapshot.");
+        }
+        $state = $matches[1];
     }
 
     $_SERVER["REQUEST_METHOD"] = "GET";
@@ -61,7 +66,7 @@ try {
     }
 
     $_SERVER["REQUEST_METHOD"] = "GET";
-    foreach (["first" => 0, "second" => 1] as $slug => $visits) {
+    foreach (["first" => 0, "second" => 0] as $slug => $visits) {
         $app->request->setPathInfo("articles/{$slug}");
         $app->request->setQueryParams([]);
         [$route, $params] = $app->request->resolve();

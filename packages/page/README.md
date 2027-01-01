@@ -5,7 +5,7 @@
 ## Install
 
 ```bash
-composer require "atom-fm/page:^1.6"
+composer require "atom-fm/page:^1.7"
 ```
 
 ## Routing and discovery
@@ -66,9 +66,50 @@ Yii 1, Yii 2, Yii 3 and Slim use this automatically. The first lookup writes JSO
 
 Treat cache contents as trusted application code. Use a directory outside the web root, writable only by the application. There is no source scan on a hit. Rotate directories on deployment or remove the generated `atom-pages-*.json` files after changing page files, actions, bindings or dependencies.
 
+## View state
+
+Native Atom, Yii 1, Yii 2, Yii 3, Symfony, Laravel and Slim sign browser snapshots
+by default. Pages declare `#[State]` properties. The renderer emits an `atom-state`
+meta element. Atom Client posts its value as `_state` and replaces it after each
+render. Tabs evolve independently. A fresh GET, including a reload, starts from
+page defaults. Use `#[Uri]` for bookmarkable inputs and application storage for
+data that must survive reloads. Plain HTML forms need to submit the current
+`_state` value to continue a snapshot.
+
+| ATOM_STATE_STORE | ATOM_STATE_ENCRYPT | Browser receives |
+| --- | --- | --- |
+| `page` (default) | `0` (default) | HMAC-SHA256 signed snapshot |
+| `page` | `1` | AES-256-GCM encrypted snapshot |
+| `session` | `0` | Reference to a session snapshot |
+| `session` | `1` | Reference to an encrypted session snapshot |
+
+Use environment variables visible to PHP. Set `ATOM_STATE_KEY` to a private
+64-character hexadecimal key shared across application workers. Generate once
+with `php -r "echo bin2hex(random_bytes(32));"`. Without a key, browser mode
+generates one in the host session. A configured key permits snapshot reuse across
+sessions. Encryption requires OpenSSL. Encrypted session storage also requires
+an independent configured key. Signed content remains readable. Always enforce
+CSRF, authorization and freshness separately.
+
+Session mode keeps the newest snapshots that fit `ATOM_STATE_HISTORY_COUNT`
+(default 32) and `ATOM_STATE_HISTORY_BYTES` (default 1048576). Both limits are
+positive integers. The byte budget covers the serialized history array. A snapshot
+larger than the whole budget raises `LengthException` without replacing the history.
+Expired or invalid references return HTTP 400. Reload after upgrading from the
+previous adapters, changing modes or rotating keys.
+
 ## Shared page lifecycle
 
-Yii 1, Yii 2, Yii 3, Symfony, Laravel and Slim use `PageLifecycle`. The host binds route values, checks the HTTP method and CSRF token, and passes the method, action expression and submitted fields in `PageRequest`. It supplies the previous session value, a native response class or interface, a render callback and a callback to save or remove state. No HTTP package is required.
+The six adapters check HTTP methods and CSRF, then pass a `PageRequest` and
+`PageStateManager` to `PageLifecycle::respond()`. The host applies the supplied
+HTML filter after rendering, before writing the response body. Direct native
+responses skip snapshot rendering. For a non-XHR URI redirect the adapter stages
+a protected snapshot for the destination GET. The internal snapshot argument
+is for server-created navigation only. Never pass client input there.
+
+Use `StateSessionInterface` or wrap the host session's read and write methods in
+`StateSession`. With no explicit `PageStateOptions`, the manager reads environment
+settings. Instantiate it per request. No HTTP package is required.
 
 `$lifecycle->key` is an instance property derived from the model class, optional route scope and URI bindings. Use the same key for reading and writing. The lifecycle restores state before dispatch. GET and HEAD render without invoking actions. POST accepts an `_action` expression such as `save`, `add(2)` or `cart.add(2)`.
 
@@ -96,7 +137,7 @@ existing format.
 
 The default dispatcher checks positional arguments, including optional and variadic parameters. Quoted strings, integers, floats, booleans and null retain their types. Invalid input raises `InvalidPageActionInputException`, which the adapters map to HTTP 400. Exceptions inside an action propagate.
 
-Returning null or void renders the page. Returning a native response skips rendering. Both paths serialize state after successful completion, including redirects. A null value passed to the storage callback clears previous state.
+The lower-level `PageLifecycle::run()` accepts a host-provided serialized snapshot and optional persistence callback. With a callback, both rendered and direct responses persist state after successful completion. A null value clears previous state.
 
 ## Binding forms
 

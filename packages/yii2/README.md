@@ -95,7 +95,7 @@ Use public writable `int` or `string` properties with these attributes from `Ato
 - `#[FromQuery("q")]` reads only the query. Invalid input returns HTTP 400.
 - `#[Uri]` reads the path when a matching placeholder exists and otherwise reads the query.
 
-The route and bound values identify the session entry. Integer path IDs use canonical unsigned decimal notation. Invalid paths return HTTP 404. Generate a named URL with `Url::to(["/atom-page/article", "id" => 42])`.
+The route and bound values scope the snapshot. Integer path IDs use canonical unsigned decimal notation. Invalid paths return HTTP 404. Generate a named URL with `Url::to(["/atom-page/article", "id" => 42])`.
 
 The adapter registers GET and HEAD, plus POST for pages with direct or nested POST actions. Use `actions: false` on a read-only route. Existing Yii rules take precedence. Strict parsing prevents access through alternate controller URLs. The internal Yii controller performs CSRF checks. Configure Yii filters through the bootstrap's `behaviors` array. Atom middleware is unsupported here and causes a configuration error.
 
@@ -168,7 +168,7 @@ Place `CounterPage.atom.html` beside the PHP class. Use
 ```
 
 - Call `respond("form")` to use a named Yii view instead. Override `viewData(): array` to add template variables. The adapter supplies `$page` and `$csrfToken`.
-- Assign public `#[Uri]` properties from Yii route arguments before calling `respond()`. The page class, Yii action ID and URI bindings identify the session entry. Tabs on the same entry share state. Only `#[State]` properties persist. Posted state is ignored.
+- Assign public `#[Uri]` properties from Yii route arguments before calling `respond()`. The page class, Yii action ID and URI bindings scope the snapshot. Only `#[State]` properties persist.
 - GET and HEAD render the page. POST accepts `_action` expressions such as `save`, `add(2)` and `form.submit(true)`. Only public `#[PageAction]` methods on the page or initialized public child objects can run. Invalid targets, argument counts and types return HTTP 400. See the [shared lifecycle](https://github.com/atom-fm/page#shared-page-lifecycle). Read and validate inputs through Yii. Return a Yii response for a redirect, or return nothing to render again.
 - Keep access checks in Yii. The adapter uses Yii routes and does not scan for framework page routes.
 
@@ -238,3 +238,10 @@ The adapter also sets the native Yii layout title before rendering.
 
 Call `$this->notFound("Product not found.")` from `init()` or a page action to
 stop processing and return HTTP 404. The message is optional.
+
+## View state
+
+Signed browser snapshots are the default. Atom Client returns the current token on
+each action. Tabs have independent snapshots and a fresh GET resets page state.
+See [shared view state settings](https://github.com/atom-fm/page#view-state)
+for encryption, session storage, signing keys and history limits.

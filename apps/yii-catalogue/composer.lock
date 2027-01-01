@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "f6020cdd0c4f12d8999b72ec76854d8f",
+    "content-hash": "0735ea696e6769a9f7b65c9e65a377a9",
     "packages": [
         {
             "name": "alexkart/curl-builder",
@@ -147,7 +147,7 @@
         },
         {
             "name": "atom-fm/page",
-            "version": "1.5.x-dev",
+            "version": "1.7.x-dev",
             "dist": {
                 "type": "path",
                 "url": "../../packages/page"
@@ -161,7 +161,7 @@
             "type": "library",
             "extra": {
                 "branch-alias": {
-                    "dev-master": "1.5.x-dev"
+                    "dev-master": "1.7.x-dev"
                 }
             },
             "autoload": {
@@ -246,7 +246,7 @@
             "require": {
                 "atom-fm/client": "^0.1",
                 "atom-fm/components": "^0.4.1",
-                "atom-fm/page": "^1.5",
+                "atom-fm/page": "^1.7",
                 "atom-fm/view": "^1.3",
                 "php": "^8.4",
                 "psr/container": "^2.0",

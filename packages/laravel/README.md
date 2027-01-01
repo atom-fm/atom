@@ -77,7 +77,7 @@ Place `ArticlesPage.atom.html` beside the class or in `atom.template_directory`.
 </main>
 ```
 
-Laravel resolves a fresh page through the container. Inject services through the constructor. The adapter restores session state, binds `#[FromRoute]`, `#[FromQuery]` and `#[Uri]` properties, then calls `init()`. Use `actions: false` on read-only routes. Apply Laravel middleware to the route group.
+Laravel resolves a fresh page through the container. Inject services through the constructor. The adapter restores the submitted snapshot, binds `#[FromRoute]`, `#[FromQuery]` and `#[Uri]` properties, then calls `init()`. Use `actions: false` on read-only routes. Apply Laravel middleware to the route group.
 
 Use `$this->url(["page" => 2])` for links. An action that changes a URI property returns fresh HTML and `X-Atom-Uri` to Atom Client. Ordinary POSTs redirect with HTTP 303. Default query values are omitted.
 
@@ -100,7 +100,7 @@ The [counter model](https://github.com/atom-fm/atom/blob/master/packages/laravel
 </Form>
 ```
 
-The session stores declared state by page class and public URI bindings. Initialize these bindings from Laravel route values. Tabs using the same key share state. Posted state is ignored.
+Snapshots are scoped by page class and public URI bindings. Initialize these bindings from Laravel route values.
 
 POST accepts `_action` expressions such as `save`, `add(2)` and `form.submit(true)`. Only public `#[PageAction]` methods on the page or initialized public child objects can run. Invalid targets, argument counts and types return HTTP 400. See the [shared lifecycle](https://github.com/atom-fm/page#shared-page-lifecycle). Return a redirect or other HTTP response to finish an action. Return null to render again, optionally setting `$this->status = 422` for validation errors. Keep authorization in Laravel.
 
@@ -142,3 +142,10 @@ returns `null` when neither title is set.
 
 Call `$this->notFound("Product not found.")` from `init()` or a page action to
 stop processing and return HTTP 404. The message is optional.
+
+## View state
+
+Signed browser snapshots are the default. Atom Client returns the current token on
+each action. Tabs have independent snapshots and a fresh GET resets page state.
+See [shared view state settings](https://github.com/atom-fm/page#view-state)
+for encryption, session storage, signing keys and history limits.

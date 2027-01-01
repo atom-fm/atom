@@ -12,6 +12,8 @@ use Slim\Routing\RouteContext;
 use Atom\Page\InvalidPageActionInputException;
 use Atom\Page\PageLifecycle;
 use Atom\Page\PageRequest;
+use Atom\Page\PageStateManager;
+use Atom\Page\StateSession;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use RuntimeException;
@@ -59,7 +61,7 @@ final readonly class PageResponder
             );
             $destination = new PageLifecycle($next, $name, parameters: $parameters);
             if ($request->getHeaderLine("X-Requested-With") !== "Atom") {
-                self::persist($destination->key, $state);
+                self::stateManager()->redirect($destination->key, $state);
                 return $response->withStatus(303)->withHeader("Location", $url);
             }
             $get = $request->withMethod("GET")->withParsedBody(null);
@@ -72,13 +74,12 @@ final readonly class PageResponder
         return $this->dispatch($request, $response, $page, $lifecycle, navigate: $navigate);
     }
 
-    private static function persist(string $key, ?string $state): void
+    private static function stateManager(): PageStateManager
     {
-        if ($state === null || $state === "") {
-            unset($_SESSION["atom"]["state"][$key]);
-        } else {
-            $_SESSION["atom"]["state"][$key] = $state;
-        }
+        return new PageStateManager(new StateSession(
+            static fn(string $key) => $_SESSION["atom"][$key] ?? null,
+            static fn(string $key, mixed $value) => $_SESSION["atom"][$key] = $value,
+        ));
     }
 
     private static function startSession(): void
@@ -102,8 +103,6 @@ final readonly class PageResponder
         }
 
         self::startSession();
-        $key = $lifecycle->key;
-        $state = $snapshot ?? $_SESSION["atom"]["state"][$key] ?? null;
         $token = $_SESSION["atom"]["csrf"] ??= bin2hex(random_bytes(32));
         $body = [];
         if ($method === "POST") {
@@ -113,23 +112,22 @@ final readonly class PageResponder
                 if ($page instanceof Page) {
                     return $response->withStatus(403);
                 }
-                $lifecycle->restore($state);
                 $page->status = 403;
                 return $this->view->renderPage($response, $page, $token)->withStatus($page->status);
             }
         }
 
         try {
-            return $lifecycle->run(
+            return $lifecycle->respond(
                 new PageRequest($method, $body["_action"] ?? null, $body),
-                $state,
+                $snapshot,
                 ResponseInterface::class,
-                function () use ($page, $response, $token): ResponseInterface {
+                function (\Closure $finish) use ($page, $response, $token): ResponseInterface {
                     $page->restoreFlash($_SESSION["atom"]["flash"] ?? "");
                     unset($_SESSION["atom"]["flash"]);
-                    return $this->view->renderPage($response, $page, $token)->withStatus($page->status);
+                    return $this->view->renderPage($response, $page, $token, $finish)->withStatus($page->status);
                 },
-                static fn(?string $state) => self::persist($key, $state),
+                self::stateManager(),
                 static function () use ($page): void {
                     if ($page->status === 200) {
                         $page->status = 422;

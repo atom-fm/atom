@@ -10,6 +10,8 @@ use Atom\Page\InvalidPageActionInputException;
 use Atom\Page\PageLifecycle;
 use Atom\Page\PageParameters;
 use Atom\Page\PageRequest;
+use Atom\Page\PageStateManager;
+use Atom\Page\StateSession;
 use Closure;
 use Psr\Http\Message\ResponseFactoryInterface;
 use Psr\Http\Message\ResponseInterface;
@@ -43,15 +45,14 @@ final readonly class PageResponder
         }
 
         $lifecycle = new PageLifecycle($page, $scope, parameters: $parameters);
-        $key = "atom.page." . $lifecycle->key;
         $body = $method === "POST" ? (array) $request->getParsedBody() : [];
 
         try {
-            return $lifecycle->run(
+            return $lifecycle->respond(
                 new PageRequest($method, $body["_action"] ?? null, $body),
-                $snapshot ?? $this->session->get($key),
+                $snapshot,
                 ResponseInterface::class,
-                function () use ($template, $page): ResponseInterface {
+                function (\Closure $finish) use ($template, $page): ResponseInterface {
                     $page->restoreFlash($this->session->get("atom.page.flash", ""));
                     $this->session->remove("atom.page.flash");
                     $token = $this->csrf->getValue();
@@ -62,12 +63,12 @@ final readonly class PageResponder
                         "formCsrf" => new FormCsrf($this->csrfParam, $token),
                     ] + $page->viewData();
                     if ($page instanceof Page && $template === null) {
-                        return $this->view->renderPage($page, $data);
+                        return $this->view->renderPage($page, $data, $finish);
                     }
                     $template ??= (new ReflectionClass($page))->getShortName();
-                    return $this->view->relativeTo($page)->render($template, $data, $page->status);
+                    return $this->view->relativeTo($page)->render($template, $data, $page->status, $finish);
                 },
-                fn(?string $state) => $this->persist($key, $state),
+                new PageStateManager(new StateSession($this->session->get(...), $this->session->set(...))),
                 static function () use ($page): void {
                     if ($page->status === 200) {
                         $page->status = 422;
@@ -98,8 +99,10 @@ final readonly class PageResponder
         string $url,
     ): ResponseInterface {
         if ($request->getHeaderLine("X-Requested-With") !== "Atom") {
-            $key = "atom.page." . (new PageLifecycle($next, $name, parameters: $input))->key;
-            $this->persist($key, $state === "" ? null : $state);
+            $key = (new PageLifecycle($next, $name, parameters: $input))->key;
+            $session = $this->session;
+            $manager = new PageStateManager(new StateSession($session->get(...), $session->set(...)));
+            $manager->redirect($key, $state);
             return $this->responses->createResponse(303)->withHeader("Location", $url);
         }
 
@@ -108,14 +111,5 @@ final readonly class PageResponder
             return $response;
         }
         return $response->withHeader("X-Atom-Uri", $url)->withHeader("Cache-Control", "no-store");
-    }
-
-    private function persist(string $key, ?string $state): void
-    {
-        if ($state === null) {
-            $this->session->remove($key);
-        } else {
-            $this->session->set($key, $state);
-        }
     }
 }

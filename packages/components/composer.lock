@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "459167abf737025d2a4d2f68e01ec6f5",
+    "content-hash": "0c17d716111bd06b588107532d603005",
     "packages": [
         {
             "name": "atom-fm/view",
@@ -193,7 +193,7 @@
         },
         {
             "name": "atom-fm/di",
-            "version": "1.2.x-dev",
+            "version": "1.3.x-dev",
             "dist": {
                 "type": "path",
                 "url": "../di"
@@ -208,7 +208,7 @@
             "type": "library",
             "extra": {
                 "branch-alias": {
-                    "dev-master": "1.2.x-dev"
+                    "dev-master": "1.3.x-dev"
                 }
             },
             "autoload": {
@@ -253,10 +253,10 @@
                 "atom-fm/client": "^0.1.1",
                 "atom-fm/console": "^1.1",
                 "atom-fm/database": "^2.1",
-                "atom-fm/di": "^1.2",
+                "atom-fm/di": "^1.3",
                 "atom-fm/mail": "^1.0.1",
-                "atom-fm/orm": "^2.3",
-                "atom-fm/page": "^1.6",
+                "atom-fm/orm": "^2.3.1",
+                "atom-fm/page": "^1.7",
                 "atom-fm/sql": "^2.1",
                 "atom-fm/validation": "^1.0",
                 "atom-fm/view": "^1.2",
@@ -422,7 +422,7 @@
         },
         {
             "name": "atom-fm/page",
-            "version": "1.6.0",
+            "version": "1.7.0",
             "dist": {
                 "type": "path",
                 "url": "../page"
@@ -436,7 +436,7 @@
             "type": "library",
             "extra": {
                 "branch-alias": {
-                    "dev-master": "1.6.x-dev"
+                    "dev-master": "1.7.x-dev"
                 }
             },
             "autoload": {

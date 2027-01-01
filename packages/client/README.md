@@ -78,14 +78,13 @@ Atom Client uses the [MIT license](LICENSE). Include the [MorphDOM license](reso
 
 ## Request and state boundaries
 
-Atom Client forwards the current page snapshot unchanged. Native Atom puts the snapshot in
+Atom Client forwards the current page snapshot unchanged. Atom puts the snapshot in
 `meta[name="atom-state"]` and reads it back from `_state`. The default signed content is
 readable by the browser. Keep secrets and authorization decisions on the server. Validate
 submitted fields, check CSRF and authorize each action against current server data.
 
-The Yii, Laravel, Symfony and Slim adapters restore page state from the host session.
-Use the host's session protections. Native Atom also supports encrypted snapshots
-and session references. Signing alone does not hide data or prevent replay.
+Native Atom and all six adapters support signed or encrypted snapshots and
+references to snapshots in the host session. Signing alone does not hide data or prevent replay.
 
 Run `npm run test:security` in `packages/framework/tests/Client` after installing
 the test dependencies and Chromium. These tests cover browser transport only.

@@ -24,8 +24,11 @@ final class Route
         self::$scopes = [];
     }
 
-    public static function clearRouter(): void
+    public static function clearRouter(?Router $owner = null): void
     {
+        if ($owner !== null && self::$router !== $owner) {
+            return;
+        }
         self::$router = null;
         self::$scopes = [];
     }
@@ -50,12 +53,14 @@ final class Route
 
     private static function currentRouter(): Router
     {
-        return self::$scopes[array_key_last(self::$scopes)]["router"] ?? self::getRouter();
+        $index = array_key_last(self::$scopes);
+        return $index === null ? self::getRouter() : self::$scopes[$index]["router"];
     }
 
     private static function currentController(): ?string
     {
-        return self::$scopes[array_key_last(self::$scopes)]["controller"] ?? null;
+        $index = array_key_last(self::$scopes);
+        return $index === null ? null : self::$scopes[$index]["controller"];
     }
 
     public static function addRoute(string|array $method, string $path, mixed $handler = null): RouteEntry

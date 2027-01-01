@@ -17,7 +17,6 @@ use Atom\View\Ast\ElementNode;
 use Atom\View\Ast\ExpressionNode;
 use Atom\View\Ast\RawTextNode;
 use Atom\View\Ast\TemplateNode;
-use Atom\View\Html;
 use Atom\View\TemplateCache;
 use Atom\View\Parser\ViewParser;
 use Atom\View\Render\ViewRenderer;
@@ -138,7 +137,7 @@ final readonly class PageRenderer
             fn(): string => (new PageStateTransport($this->injector, $this->context))->capture($page, $this->request(), $this->state),
             ["page" => $page::class]
         );
-        return $this->injectState($html, $token);
+        return PageStateManager::inject($html, $token);
     }
 
     /** Render a fresh GET snapshot internally after a successful URI-state action. */
@@ -212,26 +211,6 @@ final readonly class PageRenderer
     {
         $route = $this->context->get(MatchedRoute::class);
         return $route instanceof MatchedRoute ? $route : null;
-    }
-
-    private function injectState(string $html, string $state): string
-    {
-        if ($state === "") {
-            return $html;
-        }
-
-        $meta = '<meta name="atom-state" content="' . Html::escape($state) . '">';
-
-        if (str_contains($html, 'name="atom-state"')) {
-            return preg_replace_callback('/<meta\s+name="atom-state"\s+content="[^"]*"\s*\/?>/i', static fn(): string => $meta, $html, 1) ?? $html;
-        }
-
-        $headEnd = stripos($html, "</head>");
-        if ($headEnd !== false) {
-            return substr_replace($html, "    {$meta}\n", $headEnd, 0);
-        }
-
-        return $meta . $html;
     }
 
     private function activeRenderer(): ViewRenderer

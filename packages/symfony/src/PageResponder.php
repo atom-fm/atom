@@ -9,6 +9,8 @@ use Atom\Page\InvalidPageActionInputException;
 use Atom\Page\PageLifecycle;
 use Atom\Page\PageParameters;
 use Atom\Page\PageRequest;
+use Atom\Page\PageStateManager;
+use Atom\Page\StateSession;
 use Closure;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RedirectResponse;
@@ -60,21 +62,16 @@ final readonly class PageResponder
         }
 
         try {
-            $response = $lifecycle->run(
+            $response = $lifecycle->respond(
                 new PageRequest($snapshot !== null ? "GET" : $request->getMethod(), $body["_action"] ?? null, $body),
-                $snapshot ?? $session->get($key),
+                $snapshot,
                 Response::class,
-                function () use ($page, $session, $key): Response {
+                function (\Closure $finish) use ($page, $session, $key): Response {
                     $page->restoreFlash($session->getFlashBag()->get("atom.page.flash")[0] ?? "");
-                    return $this->view->renderPage($page, $this->csrf->getToken($key)->getValue());
+                    $response = $this->view->renderPage($page, $this->csrf->getToken($key)->getValue());
+                    return $response->setContent($finish($response->getContent()));
                 },
-                function (?string $state) use ($session, $key): void {
-                    if ($state === null) {
-                        $session->remove($key);
-                    } else {
-                        $session->set($key, $state);
-                    }
-                },
+                new PageStateManager(new StateSession($session->get(...), $session->set(...))),
                 static function () use ($page): void {
                     if ($page->status === 200) {
                         $page->status = 422;

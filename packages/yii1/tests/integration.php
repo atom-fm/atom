@@ -74,11 +74,11 @@ $app = Yii::createWebApplication([
     ],
 ]);
 
-function sendPage(string $method, int $item, mixed $action = null): string
+function sendPage(string $method, int $item, mixed $action = null, string $state = ""): string
 {
     $_SERVER["REQUEST_METHOD"] = $method;
     $_GET = ["item" => $item];
-    $_POST = ["_action" => $action, "_state" => "ignored"];
+    $_POST = ["_action" => $action, "_state" => $state];
     $controller = new CounterController("counter");
     ob_start();
     try {
@@ -107,12 +107,15 @@ try {
     $update = $visit("first", "POST");
     if (!str_contains($update, 'href="/articles/second"')
         || !str_contains($update, "Example second 1")
-        || !str_contains($visit("second"), "Example second 1")
+        || !str_contains($visit("second"), "Example second 0")
         || !str_contains($visit("first"), "Example first 0")) {
         throw new RuntimeException("Unexpected URI or session state after navigation: {$update}");
     }
     if ($visit("first", "POST", false) !== "" || http_response_code() !== 303) {
         throw new RuntimeException("Expected a redirect for an ordinary form submission.");
+    }
+    if (!str_contains($visit("second"), "Example second 1") || !str_contains($visit("second"), "Example second 0")) {
+        throw new RuntimeException("Expected a one-time snapshot after redirect.");
     }
     http_response_code(200);
     $includePath = Yii::$enableIncludePath;
@@ -130,11 +133,14 @@ try {
         throw new RuntimeException("Native PHP views must still work.");
     }
 
-    if (!str_contains(sendPage("POST", 1, "add(3)"), "Count 3")
+    $updated = sendPage("POST", 1, "add(3)");
+    if (!str_contains($updated, "Count 3")
+        || !preg_match('/name="atom-state" content="([^"]+)"/', $updated, $matches)
+        || !str_contains(sendPage("POST", 1, "add(4)", $matches[1]), "Count 7")
         || sendPage("POST", 1, "add(4, true)") !== ""
         || http_response_code() !== 303
         || !str_contains(sendPage("GET", 2), "Count 0")
-        || !str_contains(sendPage("GET", 1), "Count 7")) {
+        || !str_contains(sendPage("GET", 1), "Count 0")) {
         throw new RuntimeException("Unexpected action, redirect or session state.");
     }
 

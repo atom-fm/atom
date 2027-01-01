@@ -31,11 +31,16 @@ $send = static function (string $method, int $item, array $body = []) use ($sess
     return (new CounterPage($item))->toResponse($request)->getContent();
 };
 
-foreach ([["GET", 1, 0], ["POST", 1, 1], ["GET", 2, 0], ["GET", 1, 1]] as [$method, $item, $expected]) {
-    $html = $send($method, $item, ["_action" => "increment", "_state" => "ignored"]);
+$state = "";
+foreach ([["GET", 1, 0], ["POST", 1, 1], ["POST", 1, 2], ["GET", 2, 0], ["GET", 1, 0]] as [$method, $item, $expected]) {
+    $html = $send($method, $item, ["_action" => "increment", "_state" => $state]);
     if (!str_contains($html, "<button") || !str_contains($html, "Count {$expected}")) {
         throw new RuntimeException("Unexpected counter: {$html}");
     }
+    if (!preg_match('/name="atom-state" content="([^"]+)"/', $html, $matches)) {
+        throw new RuntimeException("Expected a snapshot.");
+    }
+    $state = $matches[1];
 }
 foreach (["", "viewData", "increment(1)", "item.increment", []] as $name) {
     try {
@@ -71,12 +76,15 @@ $update = $visit("first", "POST");
 if ($update->headers->get("X-Atom-Uri") !== "/articles/second"
     || !str_contains($update->getContent(), 'href="/articles/second"')
     || !str_contains($update->getContent(), "second 1")
-    || !str_contains($visit("second")->getContent(), "second 1")
+    || !str_contains($visit("second")->getContent(), "second 0")
     || !str_contains($visit("first")->getContent(), "first 0")) {
     throw new RuntimeException("Unexpected URI or page state after navigation.");
 }
 $redirect = $visit("first", "POST", false);
 if ($redirect->getStatusCode() !== 303 || $redirect->headers->get("Location") !== "/articles/second") {
     throw new RuntimeException("Expected a redirect to the updated article.");
+}
+if (!str_contains($visit("second")->getContent(), "second 1") || !str_contains($visit("second")->getContent(), "second 0")) {
+    throw new RuntimeException("Expected a one-time snapshot after redirect.");
 }
 echo "Laravel page discovery, URI and destination state checks passed.\n";

@@ -55,7 +55,7 @@ final readonly class AtomView
     }
 
     /** @param array<string, mixed> $data */
-    public function render(string $name, array $data = [], int $status = 200): ResponseInterface
+    public function render(string $name, array $data = [], int $status = 200, ?\Closure $finish = null): ResponseInterface
     {
         if (!preg_match('~\A[A-Za-z0-9_-]+(?:/[A-Za-z0-9_-]+)*\z~', $name)) {
             throw new InvalidArgumentException("Invalid view name: {$name}");
@@ -66,19 +66,20 @@ final readonly class AtomView
         $path = $adjacent !== null && is_file($adjacent)
             ? $adjacent
             : $this->aliases->get("@src/Web/{$template}");
-        return $this->renderFile($path, $data, $status);
+        return $this->renderFile($path, $data, $status, $finish);
     }
 
-    public function renderPage(Page $page, array $data): ResponseInterface
+    public function renderPage(Page $page, array $data, ?\Closure $finish = null): ResponseInterface
     {
         $directory = $this->directory === null ? null : $this->aliases->get($this->directory);
-        return $this->renderFile((new PageViewLocator())->locate($page, $directory), $data, $page->status);
+        return $this->renderFile((new PageViewLocator())->locate($page, $directory), $data, $page->status, $finish);
     }
 
-    private function renderFile(string $path, array $data, int $status): ResponseInterface
+    private function renderFile(string $path, array $data, int $status, ?\Closure $finish = null): ResponseInterface
     {
         $response = $this->responses->createResponse($status);
-        $response->getBody()->write($this->renderer->renderFile($path, $data));
+        $html = $this->renderer->renderFile($path, $data);
+        $response->getBody()->write($finish === null ? $html : $finish($html));
 
         return $response->withHeader("Content-Type", "text/html; charset=UTF-8");
     }

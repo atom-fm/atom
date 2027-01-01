@@ -32,16 +32,16 @@ final readonly class AtomView
     }
 
     /** @param array<string, mixed> $data */
-    public function render(ResponseInterface $response, string $name, array $data = []): ResponseInterface
+    public function render(ResponseInterface $response, string $name, array $data = [], ?\Closure $finish = null): ResponseInterface
     {
         if (!preg_match('~\A[A-Za-z0-9_-]+(?:/[A-Za-z0-9_-]+)*\z~', $name)) {
             throw new InvalidArgumentException("Invalid view name: {$name}");
         }
 
-        return $this->renderFile($response, "{$this->directory}/{$name}.atom.html", $data);
+        return $this->renderFile($response, "{$this->directory}/{$name}.atom.html", $data, $finish);
     }
 
-    public function renderPage(ResponseInterface $response, ControllerPage $page, string $csrfToken): ResponseInterface
+    public function renderPage(ResponseInterface $response, ControllerPage $page, string $csrfToken, ?\Closure $finish = null): ResponseInterface
     {
         $data = [
             "this" => $page,
@@ -51,21 +51,22 @@ final readonly class AtomView
         ] + $page->viewData();
         if ($page instanceof Page) {
             $file = (new PageViewLocator())->locate($page, $this->directory);
-            return $this->renderFile($response, $file, $data);
+            return $this->renderFile($response, $file, $data, $finish);
         }
         if ($page::TEMPLATE !== null) {
-            return $this->render($response, $page::TEMPLATE, $data);
+            return $this->render($response, $page::TEMPLATE, $data, $finish);
         }
 
         $type = new ReflectionClass($page);
         $path = dirname($type->getFileName()) . "/" . $type->getShortName() . ".atom.html";
-        return $this->renderFile($response, $path, $data);
+        return $this->renderFile($response, $path, $data, $finish);
     }
 
     /** @param array<string, mixed> $data */
-    private function renderFile(ResponseInterface $response, string $file, array $data): ResponseInterface
+    private function renderFile(ResponseInterface $response, string $file, array $data, ?\Closure $finish = null): ResponseInterface
     {
-        $response->getBody()->write($this->renderer->renderFile($file, $data));
+        $html = $this->renderer->renderFile($file, $data);
+        $response->getBody()->write($finish === null ? $html : $finish($html));
         return $response->withHeader("Content-Type", "text/html; charset=UTF-8");
     }
 }

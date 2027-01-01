@@ -11,6 +11,7 @@ use Atom\Di\Exception\ScopedDependencyException;
 use Atom\Di\Exception\UnrecoverableDependencyException;
 use Closure;
 use Fiber;
+use LogicException;
 use ReflectionClass;
 use ReflectionFunction;
 use ReflectionFunctionAbstract;
@@ -21,9 +22,14 @@ use WeakMap;
 
 final class Injector
 {
-    private static ?InjectionContext $factoryContext = null;
+    private ?InjectionContext $activeContext = null;
     /** @var WeakMap<Fiber, InjectionContext>|null */
-    private static ?WeakMap $fiberFactoryContexts = null;
+    private ?WeakMap $fiberContexts = null;
+
+    private bool $disposed = false;
+    private ?DisposalStack $disposables = null;
+    /** @var WeakMap<Disposable, true>|null Shared identity check for factories and aliases in this injector tree. */
+    private ?WeakMap $claimed = null;
 
     /** @var array<string, Provider> */
     private array $providers = [];
@@ -64,7 +70,53 @@ final class Injector
      */
     public function createChild(iterable|Bindings $providers = []): self
     {
+        $this->assertActive();
         return new self($providers, $this);
+    }
+
+    public function dispose(): void
+    {
+        if ($this->disposed) {
+            return;
+        }
+        $this->disposed = true;
+        try {
+            $this->disposables?->dispose();
+        } finally {
+            $this->singletons = [];
+            $this->providers = [];
+            $this->bindings = null;
+            $this->constructorPlans = [];
+            $this->typeFactories = [];
+        }
+    }
+
+    private function assertActive(): void
+    {
+        if ($this->disposed) {
+            throw new LogicException("The injector has been disposed.");
+        }
+        $this->parent?->assertActive();
+    }
+
+    /** @internal */
+    public function track(Disposable $service): void
+    {
+        $this->assertActive();
+        ($this->disposables ??= new DisposalStack())->add($service);
+    }
+
+    private function remember(Disposable $service, InjectionContext|self|null $owner): void
+    {
+        if ($this->parent !== null) {
+            $this->parent->remember($service, $owner);
+            return;
+        }
+        $this->claimed ??= new WeakMap();
+        if (!isset($this->claimed[$service])) {
+            $this->claimed[$service] = true;
+            $owner?->track($service);
+        }
     }
 
     public function has(string $token): bool
@@ -76,7 +128,7 @@ final class Injector
 
     public function get(string $token, ?InjectionContext $context = null): mixed
     {
-        return $this->resolve($token, $context ?? self::implicitContext());
+        return $this->resolve($token, $context ?? $this->implicitContext());
     }
 
     /**
@@ -85,14 +137,15 @@ final class Injector
      */
     public function decoratedProvider(string $token, Closure $decorate): Provider
     {
+        $this->assertActive();
         $provider = $this->localProvider($token)
             ?? throw new DependencyResolutionException("No local provider found for token '{$token}'.");
         $cached = $this->singletons[$token] ?? null;
         if ($cached !== null && $cached["revision"] === ($this->bindings?->revision($token) ?? 0)) {
-            return Provider::value($token, $decorate($cached["instance"]));
+            return $this->decorateValue($token, $cached["instance"], $decorate);
         }
         if ($provider->kind === ProviderKind::Value && $provider->lifetime === ProviderLifetime::Singleton) {
-            return Provider::value($token, $decorate($provider->value));
+            return $this->decorateValue($token, $provider->value, $decorate);
         }
         return Provider::factory(
             $token,
@@ -101,10 +154,19 @@ final class Injector
         );
     }
 
+    private function decorateValue(string $token, mixed $original, Closure $decorate): Provider
+    {
+        $instance = $decorate($original);
+        if ($instance instanceof Disposable && $instance !== $original) {
+            $this->remember($instance, $this);
+        }
+        return Provider::value($token, $instance);
+    }
+
     /** Resolve explicit services and type factories without falling back to autowiring. */
     public function getIfProvided(string $token, ?InjectionContext $context = null): mixed
     {
-        return $this->resolve($token, $context ?? self::implicitContext(), optional: true, autowire: false);
+        return $this->resolve($token, $context ?? $this->implicitContext(), optional: true, autowire: false);
     }
 
     private function resolve(
@@ -113,8 +175,14 @@ final class Injector
         bool $optional = false,
         bool $autowire = true
     ): mixed {
+        $this->assertActive();
+        $context->assertActive();
         if ($context->has($token)) {
-            return $context->get($token);
+            $value = $context->get($token);
+            if ($value instanceof Disposable) {
+                $this->remember($value, null);
+            }
+            return $value;
         }
 
         $owner = $this->findProviderOwner($token) ?? $this;
@@ -141,7 +209,9 @@ final class Injector
 
             $typeFactory = $this->findTypeFactory($token);
             if ($typeFactory !== null) {
-                return $this->resolveToken($token, $context, fn(): mixed => $typeFactory->create($token, $this, $context));
+                return $this->resolveToken($token, $context, fn() => $this->createFromFactory(
+                    $context, fn() => $typeFactory->create($token, $this, $context)
+                ));
             }
 
             if (!$autowire || ($optional && !(new ReflectionClass($token))->isInstantiable())) {
@@ -163,7 +233,7 @@ final class Injector
             $provider->token,
             $context,
             fn(): mixed => $owner->resolveProvider($provider, $context),
-            $provider->lifetime === ProviderLifetime::Singleton
+            $provider->lifetime === ProviderLifetime::Singleton ? $owner : null
         );
 
         if ($provider->lifetime === ProviderLifetime::Singleton && $revision === ($owner->bindings?->revision($token) ?? 0)) {
@@ -182,11 +252,17 @@ final class Injector
      */
     public function instantiate(string $className, array $parameters = [], ?InjectionContext $context = null): object
     {
-        $context ??= self::implicitContext();
+        $this->assertActive();
+        $context ??= $this->implicitContext();
+        $context->assertActive();
         [$reflection, $constructor, $plan] = $this->constructorPlans[$className] ??= $this->constructorPlan($className);
         $arguments = $constructor === null ? [] : $this->resolveParameters($constructor, $parameters, $context, $plan);
 
-        return $reflection->newInstanceArgs($arguments);
+        $instance = $reflection->newInstanceArgs($arguments);
+        if ($instance instanceof Disposable) {
+            $this->remember($instance, $context);
+        }
+        return $instance;
     }
 
     /** @return array{ReflectionClass, ?ReflectionMethod, list<array{ReflectionParameter, string, ?string, bool}>} */
@@ -230,7 +306,9 @@ final class Injector
             $callback = [$callback, "__invoke"];
         }
 
-        $context ??= self::implicitContext();
+        $this->assertActive();
+        $context ??= $this->implicitContext();
+        $context->assertActive();
         $reflection = $this->reflectCallable($callback);
         $arguments = $this->resolveParameters($reflection, $parameters, $context);
 
@@ -244,37 +322,51 @@ final class Injector
 
     private function resolveProvider(Provider $provider, InjectionContext $context): mixed
     {
-        return match ($provider->kind) {
-            ProviderKind::Type => $this->instantiate($provider->value, context: $context),
-            ProviderKind::Value => $provider->value,
-            ProviderKind::Factory => $this->resolveFactory($provider->value, $context),
-            ProviderKind::Existing => $this->get($provider->value, $context),
-        };
+        if ($provider->kind === ProviderKind::Type) {
+            return $this->instantiate($provider->value, context: $context);
+        }
+        if ($provider->kind === ProviderKind::Existing) {
+            return $this->get($provider->value, $context);
+        }
+        if ($provider->kind === ProviderKind::Value) {
+            if ($provider->value instanceof Disposable) {
+                $this->remember($provider->value, null);
+            }
+            return $provider->value;
+        }
+        return $this->createFromFactory($context, fn() => ($provider->value)($this, $context));
     }
 
-    private function resolveFactory(callable $factory, InjectionContext $context): mixed
+    private function createFromFactory(InjectionContext $context, Closure $create): mixed
     {
-        if ($context->resolvingSingleton() === null) {
-            return $factory($this, $context);
+        $instance = $this->withContext($context, $create);
+        if ($instance instanceof Disposable) {
+            $this->remember($instance, $context);
         }
+        return $instance;
+    }
 
-        // Factories can call the injector without explicitly forwarding their context.
+    /** Use the supplied scope for implicit lookups within the callback, including nested factories. */
+    public function withContext(InjectionContext $context, Closure $callback): mixed
+    {
+        $this->assertActive();
+        $context->assertActive();
         $fiber = Fiber::getCurrent();
         if ($fiber === null) {
-            $previous = self::$factoryContext;
-            self::$factoryContext = $context;
+            $previous = $this->activeContext;
+            $this->activeContext = $context;
             try {
-                return $factory($this, $context);
+                return $callback();
             } finally {
-                self::$factoryContext = $previous;
+                $this->activeContext = $previous;
             }
         }
 
-        $contexts = self::$fiberFactoryContexts ??= new WeakMap();
+        $contexts = $this->fiberContexts ??= new WeakMap();
         $previous = $contexts[$fiber] ?? null;
         $contexts[$fiber] = $context;
         try {
-            return $factory($this, $context);
+            return $callback();
         } finally {
             if ($previous === null) {
                 unset($contexts[$fiber]);
@@ -284,14 +376,20 @@ final class Injector
         }
     }
 
-    private static function implicitContext(): InjectionContext
+    private function implicitContext(): InjectionContext
     {
         $fiber = Fiber::getCurrent();
-        $context = $fiber === null ? self::$factoryContext : (self::$fiberFactoryContexts[$fiber] ?? null);
-        return $context ?? new InjectionContext();
+        for ($owner = $this; $owner !== null; $owner = $owner->parent) {
+            $context = $fiber === null ? $owner->activeContext : ($owner->fiberContexts[$fiber] ?? null);
+            if ($context !== null) {
+                return $context;
+            }
+        }
+        // A standalone lookup gets fresh scoped instances, owned by the calling injector.
+        return new InjectionContext($this);
     }
 
-    private function resolveToken(string $token, InjectionContext $context, callable $resolve, bool $singleton = false): mixed
+    private function resolveToken(string $token, InjectionContext $context, callable $resolve, ?self $singletonOwner = null): mixed
     {
         if ($context->isResolving($token)) {
             throw new CircularDependencyException(
@@ -300,7 +398,7 @@ final class Injector
             );
         }
 
-        $context->enter($token, $singleton);
+        $context->enter($token, $singletonOwner !== null, $singletonOwner);
 
         try {
             return $resolve();

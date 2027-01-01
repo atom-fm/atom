@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Atom\Session;
 
-interface SessionInterface
+interface SessionInterface extends \Atom\Page\StateSessionInterface
 {
     public function start(): void;
 

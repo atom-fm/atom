@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Atom\Page;
 
-use Atom\Http\HttpException;
 use InvalidArgumentException;
 use RuntimeException;
 
@@ -54,7 +53,7 @@ final readonly class BrowserPageStateStore implements PageStateStoreInterface
                 }
             }
         }
-        throw new HttpException(400, "Invalid page state. Reload the page.");
+        throw new InvalidPageStateException("Invalid page state. Reload the page.");
     }
 
     private function mac(string $scope, string $body): string
@@ -71,7 +70,7 @@ final readonly class BrowserPageStateStore implements PageStateStoreInterface
     {
         $bytes = base64_decode(strtr($value, "-_", "+/"), true);
         if ($bytes === false || $this->encode($bytes) !== $value) {
-            throw new HttpException(400, "Invalid page state. Reload the page.");
+            throw new InvalidPageStateException("Invalid page state. Reload the page.");
         }
         return $bytes;
     }

@@ -59,8 +59,15 @@ if (!str_contains($html, "<button") || !preg_match('/name="_csrf" value="([^"]+)
     throw new RuntimeException("Expected a rendered component and token.");
 }
 $form = ["_csrf" => $matches[1], "_action" => "increment"];
-foreach ([[1, $form, 1], [2, null, 0], [1, null, 1]] as [$id, $body, $count]) {
-    if (!str_contains($send(new CounterPage($id), $body)->getContent(), "Count {$count}")) {
+foreach ([[1, $form, 1], [1, $form, 2], [2, null, 0], [1, null, 0]] as [$id, $body, $count]) {
+    if ($body !== null) {
+        if (!preg_match('/name="atom-state" content="([^"]+)"/', $html, $state)) {
+            throw new RuntimeException("Expected a snapshot.");
+        }
+        $body["_state"] = $state[1];
+    }
+    $html = $send(new CounterPage($id), $body)->getContent();
+    if (!str_contains($html, "Count {$count}")) {
         throw new RuntimeException("Unexpected state for item {$id}.");
     }
 }
@@ -105,12 +112,15 @@ $updated = $visit("first", $matches[1]);
 if ($updated->headers->get("X-Atom-Uri") !== "/articles/second"
     || !str_contains($updated->getContent(), 'href="/articles/second"')
     || !str_contains($updated->getContent(), "second 1")
-    || !str_contains($visit("second")->getContent(), "second 1")
+    || !str_contains($visit("second")->getContent(), "second 0")
     || !str_contains($visit("first")->getContent(), "first 0")) {
     throw new RuntimeException("Updated URI and state snapshot did not agree.");
 }
 $redirect = $visit("first", $matches[1], false);
 if ($redirect->getStatusCode() !== 303 || $redirect->headers->get("Location") !== "/articles/second") {
     throw new RuntimeException("Expected a redirect to the updated article.");
+}
+if (!str_contains($visit("second")->getContent(), "second 1") || !str_contains($visit("second")->getContent(), "second 0")) {
+    throw new RuntimeException("Expected a one-time snapshot after redirect.");
 }
 echo "Symfony path binding, state transfer and URL generation passed.\n";

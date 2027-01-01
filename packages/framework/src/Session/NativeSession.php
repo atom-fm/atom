@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Atom\Session;
 
+use Atom\RequestCleanup;
 use Atom\Http\Cookie;
 use Atom\Http\CookieJar;
 use Atom\Http\Request;
@@ -20,7 +21,8 @@ final class NativeSession implements SessionInterface
         private readonly SessionOptions $options,
         private readonly Request $request,
         private readonly CookieJar $cookies,
-        private readonly ?ClockInterface $clock = null
+        private readonly ?ClockInterface $clock = null,
+        private readonly ?RequestCleanup $cleanup = null
     ) {
     }
 
@@ -34,6 +36,8 @@ final class NativeSession implements SessionInterface
             throw new RuntimeException("A PHP session is already active outside the current Atom request.");
         }
 
+        // Reject a retained, closed scope before changing PHP's session state.
+        $this->cleanup?->defer($this->finish(...));
         $requestedId = $this->requestSessionId();
         session_name($this->options->name);
         session_id($requestedId ?? "");
@@ -132,8 +136,19 @@ final class NativeSession implements SessionInterface
             return;
         }
 
-        session_write_close();
+        if (!session_write_close()) {
+            throw new RuntimeException("PHP session could not be closed.");
+        }
         $this->started = false;
+    }
+
+    private function finish(): void
+    {
+        // Streaming callbacks can reopen the session after the pre-header save.
+        $this->save();
+        if (session_status() === PHP_SESSION_NONE) {
+            $_SESSION = [];
+        }
     }
 
     private function enforceIdleTimeout(): void

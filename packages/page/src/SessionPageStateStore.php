@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace Atom\Page;
 
-use Atom\Http\HttpException;
-use Atom\Session\SessionInterface;
 use InvalidArgumentException;
 use LengthException;
 
@@ -17,7 +15,7 @@ final readonly class SessionPageStateStore implements PageStateStoreInterface
     private const string KEY = "_atom_page_snapshots";
 
     public function __construct(
-        private SessionInterface $session,
+        private StateSessionInterface $session,
         private ?BrowserPageStateStore $protection = null,
         private int $maxCount = self::DEFAULT_COUNT,
         private int $maxBytes = self::DEFAULT_BYTES
@@ -63,7 +61,7 @@ final readonly class SessionPageStateStore implements PageStateStoreInterface
     {
         $entry = $this->session->get(self::KEY, [])[$token] ?? null;
         if ($entry === null || $entry[0] !== $scope) {
-            throw new HttpException(400, "Page state expired. Reload the page.");
+            throw new InvalidPageStateException("Page state expired. Reload the page.");
         }
         return $this->protection?->load($scope, $entry[1]) ?? $entry[1];
     }

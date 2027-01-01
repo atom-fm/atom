@@ -7,6 +7,8 @@ namespace Atom\Symfony;
 use Atom\Page\CompiledPageRoute;
 use Atom\Page\InvalidPageParameterException;
 use Atom\Page\PageLifecycle;
+use Atom\Page\PageStateManager;
+use Atom\Page\StateSession;
 use Closure;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -53,12 +55,10 @@ final readonly class PageController
                     array_diff_key($values, $this->plan->placeholders),
                 );
                 if ($request->headers->get("X-Requested-With") !== "Atom") {
-                    $key = "atom.page." . (new PageLifecycle($next, $name, parameters: $input))->key;
-                    if ($state === "") {
-                        $request->getSession()->remove($key);
-                    } else {
-                        $request->getSession()->set($key, $state);
-                    }
+                    $key = (new PageLifecycle($next, $name, parameters: $input))->key;
+                    $session = $request->getSession();
+                    $manager = new PageStateManager(new StateSession($session->get(...), $session->set(...)));
+                    $manager->redirect($key, $state);
                     return new RedirectResponse($url, 303);
                 }
                 $next->useRoute($input, $this->router, $name);

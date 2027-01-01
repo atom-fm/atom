@@ -49,6 +49,46 @@ An alias resolves its target with the target's lifetime. Use one context per
 request, job, or other operation. You can also seed the context with an existing
 value using `$context->set(RequestState::class, $state)`.
 
+## Dispose services
+
+Implement `Atom\Di\Disposable` with a public `dispose(): void` method on a
+service that owns resources. Register it normally. Only resolved instances
+are tracked, and aliases share the original instance's lifetime.
+
+| Service | Owner |
+| --- | --- |
+| Singleton | Injector that owns the registration |
+| Scoped | Current injection context |
+| Transient, including autowired types | Current context or the singleton being constructed |
+| Value binding or `$context->set()` | Caller |
+
+A factory transfers ownership of its result to DI. Use a value binding for
+an externally owned object. Without an explicit context, a standalone
+lookup gets fresh scoped instances and the injector owns their disposal.
+
+```php
+$injector = new Atom\Di\Injector($bindings);
+try {
+    $context = new Atom\Di\InjectionContext();
+    try {
+        $injector->withContext($context, static function () use ($injector): void {
+            $injector->get(ReportWriter::class)->write();
+        });
+    } finally {
+        $context->dispose();
+    }
+} finally {
+    $injector->dispose();
+}
+```
+
+`withContext()` makes implicit lookups use that context until the callback
+returns or throws. It restores the previous context and leaves disposal to
+the caller. Dispose child injectors before their parent. Each owner releases
+services once in reverse creation order and rejects further resolutions.
+If disposal fails, the remaining services still run and the first failure
+is rethrown. Repeated disposal is harmless.
+
 ## Inject named values and invoke callables
 
 Use `#[Inject]` for a named token. Pass named arguments to `instantiate()` or

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Atom\Di;
 
 use Atom\Di\Exception\ScopedDependencyException;
+use LogicException;
 use WeakMap;
 
 final class InjectionContext
@@ -15,12 +16,53 @@ final class InjectionContext
     private WeakMap $scopedInstances;
     /** @var string[] */
     private array $resolving = [];
-    /** @var array<string, true> */
+    /** @var array<string, Injector|true> */
     private array $resolvingSingletons = [];
 
-    public function __construct()
+    private bool $disposed = false;
+    private ?DisposalStack $disposables = null;
+
+    public function __construct(private readonly ?Injector $fallbackOwner = null)
     {
         $this->scopedInstances = new WeakMap();
+    }
+
+    public function dispose(): void
+    {
+        if ($this->disposed) {
+            return;
+        }
+        if ($this->resolving !== []) {
+            throw new LogicException("Cannot dispose a context during resolution.");
+        }
+        $this->disposed = true;
+        try {
+            $this->disposables?->dispose();
+        } finally {
+            $this->instances = [];
+            $this->scopedInstances = new WeakMap();
+        }
+    }
+
+    /** @internal */
+    public function assertActive(): void
+    {
+        if ($this->disposed) {
+            throw new LogicException("The injection context has been disposed.");
+        }
+    }
+
+    /** @internal Transients constructed for a singleton share its owner. */
+    public function track(Disposable $service): void
+    {
+        $this->assertActive();
+        $token = $this->resolvingSingleton();
+        $owner = $token === null ? $this->fallbackOwner : $this->resolvingSingletons[$token];
+        if ($owner instanceof Injector) {
+            $owner->track($service);
+        } else {
+            ($this->disposables ??= new DisposalStack())->add($service);
+        }
     }
 
     /**
@@ -35,6 +77,7 @@ final class InjectionContext
     /** @internal */
     public function setScoped(Injector $owner, string $token, int $revision, mixed $instance): void
     {
+        $this->assertActive();
         $instances = $this->scopedInstances[$owner] ?? [];
         $instances[$token] = ["revision" => $revision, "instance" => $instance];
         $this->scopedInstances[$owner] = $instances;
@@ -47,6 +90,7 @@ final class InjectionContext
 
     public function get(string $token): mixed
     {
+        $this->assertActive();
         if ($this->has($token)) {
             $this->assertCanResolveScoped($token);
         }
@@ -74,6 +118,7 @@ final class InjectionContext
 
     public function set(string $token, mixed $instance): void
     {
+        $this->assertActive();
         $this->instances[$token] = $instance;
     }
 
@@ -82,11 +127,12 @@ final class InjectionContext
         return in_array($token, $this->resolving, true);
     }
 
-    public function enter(string $token, bool $singleton = false): void
+    public function enter(string $token, bool $singleton = false, ?Injector $owner = null): void
     {
+        $this->assertActive();
         $this->resolving[] = $token;
         if ($singleton) {
-            $this->resolvingSingletons[$token] = true;
+            $this->resolvingSingletons[$token] = $owner ?? true;
         }
     }
 

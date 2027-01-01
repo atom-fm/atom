@@ -75,7 +75,7 @@ final class ProductsPage extends Page
 
 Put `ProductsPage.atom.html` beside the class or pass a template directory to `controllerMap()`. Override `template()` to select another file. Yii still renders the layout and registers client scripts.
 
-The adapter restores session state and binds typed inputs before calling `init()`. Use `#[FromRoute]` for path parameters and `#[FromQuery]` for query inputs. Use `#[Uri]` to synchronize a property in both directions. Generate a link with `$page->url(["page" => 2])`. A form action that changes the URL returns updated HTML with `X-Atom-Uri` to Atom Client or a 303 redirect to an ordinary browser submission.
+The adapter restores the submitted snapshot and binds typed inputs before calling `init()`. Use `#[FromRoute]` for path parameters and `#[FromQuery]` for query inputs. Use `#[Uri]` to synchronize a property in both directions. Generate a link with `$page->url(["page" => 2])`. A form action that changes the URL returns updated HTML with `X-Atom-Uri` to Atom Client or a 303 redirect to an ordinary browser submission.
 
 ## Existing controllers
 
@@ -127,7 +127,7 @@ Place CounterPage.atom.html beside the class. Use the configured CSRF field name
 </main>
 ~~~
 
-Call `$this->respond("form")` for a named view. Override viewData() to add variables. Set #[Uri] properties from route arguments before responding. Session state is scoped by class, controller action and URI values.
+Call `$this->respond("form")` for a named view. Override viewData() to add variables. Set #[Uri] properties from route arguments before responding. Page state is scoped by class, controller action and URI values.
 
 Only annotated POST actions run. The [shared lifecycle](https://github.com/atom-fm/page#shared-page-lifecycle) handles typed arguments and nested targets such as form.submit(true). Keep authorization and input validation in your application. Return null or void to render again. Return `new Atom\Yii1\Redirect("/products")` to save state before Yii sends a 303 redirect. Calling Yii's terminating redirect inside an action would skip persistence.
 
@@ -196,3 +196,10 @@ The adapter also sets the native Yii layout title before rendering.
 
 Call `$this->notFound("Product not found.")` from `init()` or a page action to
 stop processing and return HTTP 404. The message is optional.
+
+## View state
+
+Signed browser snapshots are the default. Atom Client returns the current token on
+each action. Tabs have independent snapshots and a fresh GET resets page state.
+See [shared view state settings](https://github.com/atom-fm/page#view-state)
+for encryption, session storage, signing keys and history limits.

@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Atom\Page;
 
-use Atom\Config\Env;
 use Atom\Di\InjectionContext;
 use Atom\Di\Injector;
+use Atom\Http\HttpException;
 use Atom\Http\Request;
 use Atom\Session\SessionInterface;
 use RuntimeException;
@@ -18,13 +18,18 @@ final readonly class PageStateTransport
     public function load(string $page, Request $request, ?string $token): ?string
     {
         if ($token === null || $token === "") return null;
-        return $this->store()->load($page . "\0" . $request->getPath(), $token);
+        try {
+            return $this->store()->load($page . "\0" . $request->getPath(), $token);
+        } catch (InvalidPageStateException $error) {
+            throw new HttpException(400, $error->getMessage(), previous: $error);
+        }
     }
 
     public function capture(Page $page, ?Request $request, PageStateSerializerInterface $serializer): string
     {
-        $raw = $serializer instanceof JsonPageStateSerializer && Env::get("ATOM_STATE_ENCRYPT") === "1"
-            && !$this->injector->has(PageStateStoreInterface::class);
+        $raw = $serializer instanceof JsonPageStateSerializer
+            && !$this->injector->has(PageStateStoreInterface::class)
+            && PageStateOptions::fromEnvironment()->encrypt;
         $state = $raw ? $serializer->serializeForEncryption($page) : $serializer->serialize($page);
         return $this->save($page, $request, $state);
     }
@@ -41,51 +46,10 @@ final readonly class PageStateTransport
             return $this->injector->get(PageStateStoreInterface::class, $this->context);
         }
 
-        $mode = Env::get("ATOM_STATE_STORE", "page");
-        $encrypt = Env::get("ATOM_STATE_ENCRYPT", "0");
-        if (!in_array($mode, ["page", "session"], true) || !in_array($encrypt, ["0", "1"], true)) {
-            throw new RuntimeException("Expected ATOM_STATE_STORE=page|session and ATOM_STATE_ENCRYPT=0|1.");
-        }
-        if ($mode === "session" && $encrypt === "0") {
-            return $this->history();
-        }
-
-        $key = Env::get("ATOM_STATE_KEY");
-        if ($key === null || $key === "") {
-            if ($mode === "session") {
-                throw new RuntimeException("Encrypted session storage requires an independent ATOM_STATE_KEY.");
-            }
-            $session = $this->session();
-            $key = $session->get("_atom_state_key");
-            if ($key === null) {
-                $key = bin2hex(random_bytes(32));
-                $session->put("_atom_state_key", $key);
-            }
-        }
-        if (!is_string($key) || !preg_match('/\A[0-9a-fA-F]{64}\z/', $key)) {
-            throw new RuntimeException("ATOM_STATE_KEY must contain 64 hexadecimal characters.");
-        }
-        $browser = new BrowserPageStateStore(pack("H*", $key), $encrypt === "1");
-        return $mode === "session" ? $this->history($browser) : $browser;
-    }
-
-    private function history(?BrowserPageStateStore $protection = null): SessionPageStateStore
-    {
-        return new SessionPageStateStore(
-            $this->session(),
-            $protection,
-            $this->limit("ATOM_STATE_HISTORY_COUNT", SessionPageStateStore::DEFAULT_COUNT),
-            $this->limit("ATOM_STATE_HISTORY_BYTES", SessionPageStateStore::DEFAULT_BYTES)
-        );
-    }
-
-    private function limit(string $name, int $default): int
-    {
-        $value = Env::get($name);
-        if ($value === null) return $default;
-        $limit = filter_var($value, FILTER_VALIDATE_INT, ["options" => ["min_range" => 1]]);
-        if ($limit === false) throw new RuntimeException("$name must be a positive integer.");
-        return $limit;
+        return (new PageStateManager(new StateSession(
+            fn(string $name) => $this->session()->get($name),
+            fn(string $name, mixed $value) => $this->session()->put($name, $value),
+        )))->store();
     }
 
     private function session(): SessionInterface

@@ -116,6 +116,15 @@ final class DbTest extends TestCase
         }
     }
 
+    public function testRollbackLeavesUnusedConnectionsLazy(): void
+    {
+        $connection = new PdoConnection(static function (): PDO {
+            self::fail("Cleanup opened an unused database connection.");
+        }, new SqliteCompiler());
+        $connection->rollBackIfActive();
+        $this->expectNotToPerformAssertions();
+    }
+
     public function testTransactionPreservesUniqueViolationAfterAutomaticRollback(): void
     {
         $connection = self::memory();

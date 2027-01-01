@@ -30,7 +30,32 @@ final readonly class PageLifecycle
     /** Restore for a host error view without dispatching or saving. */
     public function restore(?string $state): void
     {
-        $this->serializer->deserialize($this->page, $state);
+        PageStateManager::deserialize($this->page, $this->serializer, $state);
+    }
+
+    /**
+     * The host applies the supplied HTML filter only to rendered pages.
+     * A snapshot passed directly by the host is trusted internal URI navigation.
+     */
+    public function respond(
+        PageRequest $request,
+        ?string $snapshot,
+        string $responseType,
+        Closure $render,
+        PageStateManager $manager,
+        ?Closure $onInvalidForm = null,
+        ?Closure $onSaved = null,
+        ?Closure $initialize = null,
+        ?Closure $onUri = null,
+    ): object|string {
+        try {
+            $state = $snapshot ?? $manager->load($this->key, $request);
+        } catch (InvalidPageStateException $error) {
+            throw new InvalidPageActionInputException($error->getMessage(), previous: $error);
+        }
+        $finish = fn(string $html) => $manager->capture($this->key, $html, $this->page, $this->serializer);
+        return $this->run($request, $state, $responseType, fn() => $render($finish), null,
+            $onInvalidForm, $onSaved, $initialize, $onUri);
     }
 
     /**
@@ -38,7 +63,7 @@ final readonly class PageLifecycle
      * @param null|Closure(array, string): (object|string|null) $onUri Render or redirect with the new URL values and snapshot.
      * @param class-string $responseType Native action response class or interface
      * @param Closure(): (object|string) $render
-     * @param Closure(?string): void $persist Null removes the session entry.
+     * @param null|Closure(?string): void $persist Null removes the session entry.
      * @param null|Closure(ActionResult): object $onSaved Translate the outcome into a native response.
      * @param null|Closure(): void $onInvalidForm Set the host response status before rendering.
      */
@@ -47,7 +72,7 @@ final readonly class PageLifecycle
         ?string $state,
         string $responseType,
         Closure $render,
-        Closure $persist,
+        ?Closure $persist,
         ?Closure $onInvalidForm = null,
         ?Closure $onSaved = null,
         ?Closure $initialize = null,
@@ -103,6 +128,7 @@ final readonly class PageLifecycle
         }
 
         $result ??= $render();
+        if ($persist === null) return $result;
         $next = $this->serializer->serialize($this->page);
         if ($next !== "" || $state !== null) {
             $persist($next === "" ? null : $next);

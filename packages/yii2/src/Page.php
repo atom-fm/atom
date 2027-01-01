@@ -6,6 +6,8 @@ namespace Atom\Yii2;
 
 use Atom\Page\PageActionException;
 use Atom\Page\PageLifecycle;
+use Atom\Page\PageStateManager;
+use Atom\Page\StateSession;
 use Atom\Page\PageParameters;
 use Yii;
 use yii\web\Controller;
@@ -72,12 +74,10 @@ abstract class Page
         );
 
         if (Yii::$app->request->headers->get("X-Requested-With") !== "Atom") {
-            $key = "atom.page." . (new PageLifecycle($next, $this->scope, parameters: $parameters))->key;
-            if ($state === "") {
-                Yii::$app->session->remove($key);
-            } else {
-                Yii::$app->session->set($key, $state);
-            }
+            $key = (new PageLifecycle($next, $this->scope, parameters: $parameters))->key;
+            $session = Yii::$app->session;
+            $manager = new PageStateManager(new StateSession($session->get(...), $session->set(...)));
+            $manager->redirect($key, $state);
             return $controller->redirect($url, 303);
         }
 
