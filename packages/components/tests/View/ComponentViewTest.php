@@ -106,7 +106,7 @@ final class ComponentViewTest extends TestCase
         );
 
         $this->assertStringContainsString(
-            '<link rel="stylesheet" href="/atom/components/resources/atom.css?v=45">',
+            '<link rel="stylesheet" href="/atom/components/resources/atom.css?v=46">',
             $html
         );
         $this->assertStringContainsString('<script src="/atom/client/resources/atom.js?v=' . Client::ATOM_VERSION . '"></script>', $html);

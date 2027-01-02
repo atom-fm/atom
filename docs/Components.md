@@ -866,7 +866,39 @@ notice and redirect, or return `null` to re-render. No forwarding Page action is
 required. Plain Page actions remain available when custom orchestration is needed.
 HTML attributes are forwarded to the outer form. `method="get"` and `action` are
 supported for search forms; GET forms emit neither CSRF nor page-action inputs.
-Keep the element self-closing; markup belongs in the form's template.
+Keep the element self-closing.
+
+For a small form without an adjacent template, mark public editable properties
+with `Atom\Components\FormField`. Each property renders one component with
+the property's name and the declared label, in declaration order.
+
+```php
+use Atom\Components\FormField;
+
+#[FormField("TextField", "Name", attributes: ["autocomplete" => "name"])]
+public string $name = "";
+
+#[FormField("SelectField", "Visibility", optionsFrom: "visibilityOptions()")]
+public string $visibility = "private";
+```
+
+`optionsFrom` accepts a public form property name or a no-argument method
+written with parentheses. Use `visibleWhen` with a public boolean form property
+to render a field only when that property is true. An adjacent or explicitly configured template takes
+priority. A missing explicitly configured template still reports an error.
+
+Dialog scrolls its body independently and keeps its header and `Dialog.Actions`
+footer visible. Give a `FormView` an ID and use the HTML `form` attribute to
+submit it from the footer. This also supplies a submit button for generated fields.
+
+```html
+<Dialog :model="$this->detailsDialog" title="Edit details" closable>
+    <FormView :form="$this->detailsForm" id="details-editor" submit="detailsForm.save" />
+    <Dialog.Actions>
+        <Button type="submit" form="details-editor" variant="primary">Save</Button>
+    </Dialog.Actions>
+</Dialog>
+```
 
 Group feature pages and forms together, for example:
 

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
-import { resolve, sep } from "node:path";
+import { extname, resolve, sep } from "node:path";
 
 const { chromium } = await import(process.env.ATOM_PLAYWRIGHT_MODULE || "playwright");
 const root = fileURLToPath(new URL("../../", import.meta.url));
@@ -10,7 +10,8 @@ const server = createServer(async (request, response) => {
     try {
         const path = resolve(root, `.${new URL(request.url, "http://localhost").pathname}`);
         if (!path.startsWith(root.endsWith(sep) ? root : root + sep)) throw new Error("Invalid path");
-        response.setHeader("Content-Type", path.endsWith(".js") ? "application/javascript" : "text/html");
+        const contentTypes = { ".js": "application/javascript", ".css": "text/css" };
+        response.setHeader("Content-Type", contentTypes[extname(path)] ?? "text/html");
         response.end(await readFile(path));
     } catch {
         response.writeHead(404).end();
@@ -293,6 +294,39 @@ try {
     assert.deepEqual(errors, []);
     if (process.env.ATOM_SCREENSHOT) await page.screenshot({ path: process.env.ATOM_SCREENSHOT, fullPage: true });
     console.log("PASS: lookup, date picker, custom element lifecycle, number input, responsive navigation, strength, scroll spy, switch icons, and overlay focus.");
+    const dialogPage = await browser.newPage({ viewport: { width: 375, height: 450 }, reducedMotion: "reduce" });
+    await dialogPage.goto(`http://127.0.0.1:${server.address().port}/tests/Client/fixtures/components-demo.html`);
+    await dialogPage.addStyleTag({ url: "/src/Resources/atom.css" });
+    await dialogPage.evaluate(() => {
+        document.body.innerHTML = `<div class="atom-dialog-backdrop modal">
+            <section class="atom-dialog modal-content" role="dialog" aria-label="Edit details">
+                <header class="modal-header">Edit details</header>
+                <div class="modal-body">
+                    <form id="editor" style="min-height: 900px"><input name="name" value="Birch"></form>
+                </div>
+                <footer class="modal-footer"><button type="submit" form="editor">Save</button></footer>
+            </section>
+        </div>`;
+        document.querySelector("#editor").addEventListener("submit", event => {
+            event.preventDefault();
+            document.body.dataset.saved = new FormData(event.currentTarget).get("name");
+        });
+    });
+    const header = dialogPage.locator(".modal-header");
+    const footer = dialogPage.locator(".modal-footer");
+    const headerBefore = await header.boundingBox();
+    const footerBefore = await footer.boundingBox();
+    assert.ok(headerBefore.y >= 0);
+    assert.ok(footerBefore.y + footerBefore.height <= 450);
+    const scrollTop = await dialogPage.locator(".modal-body").evaluate(body => {
+        body.scrollTop = 300;
+        return body.scrollTop;
+    });
+    assert.equal(scrollTop, 300);
+    assert.deepEqual(await header.boundingBox(), headerBefore);
+    assert.deepEqual(await footer.boundingBox(), footerBefore);
+    await dialogPage.getByRole("button", { name: "Save" }).click();
+    assert.equal(await dialogPage.locator("body").getAttribute("data-saved"), "Birch");
 } finally {
     await browser.close();
     await new Promise(resolve => server.close(resolve));

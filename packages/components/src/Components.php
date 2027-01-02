@@ -71,7 +71,7 @@ use Atom\View\Render\ViewRenderer;
 final readonly class Components
 {
     public const DEFAULT_RESOURCE_PATH = "/atom/components/resources";
-    public const STYLES_VERSION = "45";
+    public const STYLES_VERSION = "46";
     public const SCRIPTS_VERSION = "19";
 
     public static function renderer(): ViewRenderer

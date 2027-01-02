@@ -12,7 +12,10 @@
 .atom-dialog {
     width: min(100%, 520px);
     max-height: min(720px, calc(100vh - 48px));
-    overflow: auto;
+    max-height: min(720px, calc(100dvh - 48px));
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
     box-shadow: 0 22px 60px rgba(15, 23, 42, 0.24);
     animation: atom-dialog-in 180ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
@@ -34,7 +37,12 @@
     width: min(100%, 760px);
 }
 
+.atom-dialog > :is(.modal-header, .modal-footer) {
+    flex: none;
+}
+
 .atom-dialog > .modal-body {
+    flex: 1 1 auto;
     min-height: 0;
     overflow-y: auto;
 }
